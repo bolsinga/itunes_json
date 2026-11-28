@@ -33,7 +33,7 @@ struct ArchiveReportTests {
     #expect(report.trackCount == 2)
     #expect(report.sections.allSatisfy { $0.lines.isEmpty })
     #expect(report.text.contains("Snapshot t: 2 music tracks."))
-    #expect(report.text.contains("Compilations with no Album Artist: none"))
+    #expect(report.text.contains("Albums that split into several albums: none"))
   }
 
   @Test func tracksThatAreNotMusicAreNotCounted() {
@@ -69,20 +69,6 @@ struct ArchiveReportTests {
     let lines = section(report, "Persistent IDs")
     #expect(lines.count == 1)
     #expect(lines[0].hasPrefix("7: dropped"))
-  }
-
-  @Test func compilationsWithNoAlbumArtistAreCountedByAlbumAndIncludeInvalidTracks() {
-    let report = ArchiveReport(
-      tag: "t",
-      tracks: [
-        track(id: 1, album: "Hits", artist: "A", compilation: true),
-        track(id: 2, album: "Hits", artist: "B", compilation: true, year: 0),
-        track(id: 3, album: "Mix", artist: "C", compilation: true),
-        track(
-          id: 4, album: "Owned", albumArtist: "Various Artists", artist: "D", compilation: true),
-      ])
-    #expect(
-      section(report, "Compilations") == ["3 track(s) in 2 group(s)", "2  Hits", "1  Mix"])
   }
 
   @Test func splitAlbumNamesTheTracksThatAreNotLikeTheRest() {

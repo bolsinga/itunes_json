@@ -52,14 +52,6 @@ struct ArchiveReport: Sendable {
           "\($0.persistentID.map(String.init) ?? ""): \($0.detail)"
         }))
 
-    // Compilations that get the owner `Various Artists`. A track that is not valid is counted.
-    let compilations = reduction.entries.filter { $0.albumOwner.isCompilationFallback }
-    let byAlbum = Dictionary(grouping: compilations, by: { $0.album ?? "" })
-    sections.append(
-      Section(
-        title: "Compilations with no Album Artist",
-        lines: Self.countLines(byAlbum.mapValues(\.count), total: compilations.count)))
-
     // Albums that would be several albums. A track that is not valid has no track count to compare.
     sections.append(
       Section(

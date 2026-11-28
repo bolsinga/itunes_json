@@ -191,9 +191,8 @@ struct ArchiveWriterTests {
       try await query(
         db, "SELECT s.itunesid, a.name FROM songs s JOIN artists a ON a.id = s.artistid ORDER BY 1")
         == [["1", "First"], ["2", "Second"]])
-    #expect(
-      try await query(db, "SELECT itunesid, code FROM findings ORDER BY itunesid")
-        == [["1", "compilationNoAlbumArtist"], ["2", "compilationNoAlbumArtist"]])
+    // A compilation by several artists has no Album Artist, and that is not a finding.
+    #expect(try await query(db, "SELECT code FROM findings").isEmpty)
   }
 
   @Test func albumAndArtistThatNoSongUsesAreRemovedWithAFinding() async throws {

@@ -162,7 +162,7 @@ struct ArchiveReaderTests {
     // The scenario has what the carried state is for.
     let findings = (expected["findings"] ?? []).map { $0[3] }
     for code in [
-      "sortNameFilled", "invalidTrack", "duplicatePersistentID", "compilationNoAlbumArtist",
+      "sortNameFilled", "invalidTrack", "duplicatePersistentID",
       "countReset", "dateAddedChanged", "noPlayDate",
     ] {
       #expect(findings.contains(code), "\(code)")
