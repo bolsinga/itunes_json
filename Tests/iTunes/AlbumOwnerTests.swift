@@ -27,44 +27,29 @@ struct AlbumOwnerTests {
       id: 1, albumArtist: "Band", sortAlbumArtist: "Band, The", compilation: true
     ).albumOwner
     #expect(owner.name == SortableName(name: "Band", sorted: "Band, The"))
-    #expect(!owner.isCompilationFallback)
   }
 
   @Test func emptyAlbumArtistIsIgnored() {
     let owner = track(id: 1, albumArtist: "").albumOwner
     #expect(owner.name.name == "Artist")
-    #expect(!owner.isCompilationFallback)
   }
 
   @Test func compilationFallback() {
     let owner = track(id: 1, compilation: true).albumOwner
     #expect(owner.name.name == "Various Artists")
-    #expect(owner.isCompilationFallback)
   }
 
   @Test func trackArtistOwns() {
     let owner = track(id: 1, artist: nil, albumArtist: nil).albumOwner
     #expect(owner.name == SortableName())
     #expect(track(id: 2).albumOwner.name.name == "Artist")
-    #expect(!track(id: 2).albumOwner.isCompilationFallback)
   }
 
   @Test func variousArtistsAlbumArtistMatchesFallback() {
     let explicit = track(id: 1, albumArtist: "Various Artists", compilation: true)
     let fallback = track(id: 2, compilation: true)
     #expect(explicit.albumIdentity == fallback.albumIdentity)
-    #expect(!explicit.albumOwner.isCompilationFallback)
-    #expect([explicit, fallback].compilationNoAlbumArtistFindings.map(\.persistentID) == [2])
     #expect([explicit, fallback].albumSplitFindings.isEmpty)
-  }
-
-  @Test func compilationFindingPerTrack() {
-    let tracks = [
-      track(id: 9, compilation: true), track(id: 3, compilation: true), track(id: 5),
-    ]
-    let findings = tracks.compilationNoAlbumArtistFindings
-    #expect(findings.map(\.persistentID) == [3, 9])
-    #expect(findings.allSatisfy { $0.code == .compilationNoAlbumArtist })
   }
 
   @Test func partialAlbumArtistCompilationSplits() {

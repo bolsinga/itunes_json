@@ -355,14 +355,12 @@ struct ArchiveStateTests {
     #expect(again.findings.map(\.code) == ["sortNameFilled"])
   }
 
-  @Test func albumFindingsAreIncluded() {
+  @Test func compilationWithNoAlbumArtistIsNotAFinding() {
     var state = ArchiveState()
     var one = track(id: 1)
     one.compilation = true
     one.albumArtist = nil
-    let changes = state.apply(snapshot("t1", [one]))
-    #expect(changes.findings.map(\.code) == ["compilationNoAlbumArtist"])
-    #expect(changes.findings.first?.persistentID == 1)
+    #expect(state.apply(snapshot("t1", [one])).findings.isEmpty)
   }
 
   @Test func duplicateIDIsReportedAndOnePlayIsFolded() {

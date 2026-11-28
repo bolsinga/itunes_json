@@ -13,22 +13,18 @@ let variousArtistsName = "Various Artists"
 /// The artist an album belongs to. See RFC 0005, "Catalog rules".
 struct AlbumOwner: Hashable, Sendable {
   let name: SortableName
-  /// The owner is `Various Artists` because the track is a compilation with no Album Artist.
-  let isCompilationFallback: Bool
 }
 
 extension Track {
   /// In order: the non-empty Album Artist, `Various Artists` for a compilation, the track's artist.
   var albumOwner: AlbumOwner {
     if let albumArtist, !albumArtist.isEmpty {
-      return AlbumOwner(
-        name: SortableName(name: albumArtist, sorted: sortAlbumArtist ?? ""),
-        isCompilationFallback: false)
+      return AlbumOwner(name: SortableName(name: albumArtist, sorted: sortAlbumArtist ?? ""))
     }
     if albumIsCompilation == 1 {
-      return AlbumOwner(name: SortableName(name: variousArtistsName), isCompilationFallback: true)
+      return AlbumOwner(name: SortableName(name: variousArtistsName))
     }
-    return AlbumOwner(name: artistName ?? SortableName(), isCompilationFallback: false)
+    return AlbumOwner(name: artistName ?? SortableName())
   }
 
   var albumIdentity: AlbumIdentity {
@@ -49,7 +45,6 @@ struct AlbumIdentity: Hashable, Sendable {
 }
 
 enum AlbumFindingCode: String, Sendable {
-  case compilationNoAlbumArtist
   case albumSplit
 }
 
@@ -81,17 +76,6 @@ extension AlbumIdentity {
 }
 
 extension Array where Element == Track {
-  /// One finding for each compilation track that gets its owner from the fallback, by persistent ID.
-  var compilationNoAlbumArtistFindings: [AlbumFinding] {
-    filter { $0.albumOwner.isCompilationFallback }
-      .sorted { $0.persistentID < $1.persistentID }
-      .map {
-        AlbumFinding(
-          persistentID: $0.persistentID, code: .compilationNoAlbumArtist,
-          detail: "album=\($0.album ?? "") owner=\(variousArtistsName)")
-      }
-  }
-
   /// One finding for each album name and disc number that would become more than one album row
   /// for a reason in `AlbumSplitReason`.
   var albumSplitFindings: [AlbumFinding] {
