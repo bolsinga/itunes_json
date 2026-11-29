@@ -34,6 +34,9 @@ struct SnapshotChanges: Sendable {
   let plays: [PlayRow]
   /// The play states that are different now, by persistent ID.
   let playStates: [UInt: PlayState]
+  /// Music's own play count of each song that it changed, 0 included. The derived total of plays
+  /// is higher when Music dropped a count.
+  let musicCounts: [UInt: Int]
   let added: [DateRow]
   let released: [DateRow]
   /// The findings to write, after the repeats are left out.
@@ -69,6 +72,9 @@ struct PendingTrack: Codable, Hashable, Sendable {
 struct ArchiveState: Equatable, Sendable {
   /// The song's last accepted play count and date.
   var playStates = [UInt: PlayState]()
+  /// Music's own play count of each song, as of the last snapshot that had it. A count of 0 is
+  /// not kept.
+  var musicCounts = [UInt: Int]()
   /// The derived play total of each song, the `count` of its last play row.
   var playTotals = [UInt: Int]()
   var added = [UInt: String]()
