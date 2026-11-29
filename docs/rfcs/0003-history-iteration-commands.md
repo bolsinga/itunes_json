@@ -1,6 +1,6 @@
 # RFC 0003: History Iteration Commands and the Repository Layer
 
-Status: Documented (describes existing behavior)
+Status: Documented (describes existing behavior; `archive` is described as RFC 0005 replaced it)
 
 ## Summary
 
@@ -51,8 +51,8 @@ Observed by running the commands on the author's full history: about two decades
 - **CPU.** There is no cap in the code, and none is needed for CPU. Swift's cooperative thread pool is sized to the machine's CPU count, so only about that many tasks run at once, however many are queued. A run keeps most cores busy and follows the hardware on its own. A hand-picked limit would not. If a limit is ever added, it should come from `ProcessInfo.processInfo.activeProcessorCount`.
 - **Reading.** `tagDatum()` reads one tag at a time (one `git` subprocess at a time) into an unbounded stream, and the tasks decode and transform in parallel. Nothing makes the reader wait for the tasks.
 - **`query` and `batch`.** Peak memory is a small multiple of one snapshot and does not grow with the number of snapshots. Decoding and transforming keep up with the reads, so no backlog of raw data builds up. A normalized database or SQL costs more memory than a flat database. The tags that are read are all processed in parallel, and the results are written or printed as they arrive.
-- **`archive`.** Memory grows with the length of the history. It builds a flat in-memory database for every tag and collects all of them before applying any, because it needs them in tag order (see `archive` above). This is by design, and is acceptable because `archive` is the one-time transformation of the git history into the SQLite database. The nightly backup does not read the history.
-- **Consumers.** Only `batch` handles results as they arrive, writing a file for each one. `archive`, `patch`, `repair` and `query` collect every result and sort them by tag first, so holding them all is part of their design. If `batch`'s writes were slower than the producers, finished results would queue in the unbounded result stream. Limiting the number of tasks would not prevent that, because a finished task leaves the group at once. The producers would have to wait for the consumer. In practice `batch`'s writes kept up, even when it wrote a large amount of SQL, so no wait is needed.
+- **`archive`.** Memory does not grow with the length of the history. It reads the snapshots in tag order, a few at a time (a window of 4), decodes them to `[Track]` and applies one at a time. What it holds across snapshots is the state of the fold (`ArchiveState`).
+- **Consumers.** Only `batch` handles results as they arrive, writing a file for each one. `patch`, `repair` and `query` collect every result and sort them by tag first, so holding them all is part of their design. If `batch`'s writes were slower than the producers, finished results would queue in the unbounded result stream. Limiting the number of tasks would not prevent that, because a finished task leaves the group at once. The producers would have to wait for the consumer. In practice `batch`'s writes kept up, even when it wrote a large amount of SQL, so no wait is needed.
 
 `Repository.databases(_ format:)` (`Repository+Databases.swift`) builds on this. Each tag becomes an open in-memory `Database` for the given `DatabaseFormat` (normalized or flat). The logging token is suffixed with the tag name so log lines can be told apart.
 
@@ -91,29 +91,18 @@ On the author's full history, `--db` (normalized) cannot build a database for th
 
 ### `archive`
 
-`Archive/ArchiveCommand.swift`. Options are `--clear`, `--lax-schema`, `--output-directory`, `--file-name` (default `itunes`) and the repository.
+`Archive/ArchiveCommand.swift`. Options are `--clear`, `--report`, `--verify`, `--output-directory`, `--file-name` (default `itunes`) and the repository. RFC 0005 describes what it does and why. It replaced SQL that folded flat per-snapshot databases into the archive, which did not finish on the full history, and which this RFC described before.
 
 1. If `--clear` is given, it deletes `<dir>/<file-name>.db`.
-2. It opens or creates the normalized database file with `format.database(tracks: [])`.
-3. It builds a flat in-memory database for every tag with `repository.databases(.flat(...))`. The results are collected and sorted by tag, oldest first.
-4. For each one, `Database.archive(into:)` runs `ATTACH DATABASE '<path>' AS archive`. It turns on `PRAGMA foreign_keys` for that connection, so the archive tables are checked as they are written, and then runs six transactions of raw SQL, each in its own transaction: `updateArtists`, `updateAlbums`, `updateAdded`, `updateReleased`, `updateSongs`, `updatePlays`. After the last snapshot, `PRAGMA foreign_key_check` on the archive must find nothing, or `archive` fails.
+2. It opens the database file and creates the archive schema, or refuses one of another schema version (`prepareArchive`).
+3. It reads the snapshots after the newest one the archive has (`Repository.snapshots(after:)`), in tag order, a few at a time.
+4. For each one, it reduces the snapshot to valid tracks and findings (`CatalogReduction`), folds the plays (`PlayFold`), updates the in-memory state (`ArchiveState.apply`), and writes the changes in one transaction (`ArchiveWriter`). A rebuild and an update use the same step.
 
-The SQL is in private string constants at the top of the file. It tracks entities by `itunesid` (the persistent ID). It keeps `artistids` and `albumids` mapping tables so that renamed artists or albums keep one row. It uses `EXCEPT` against the archive to insert only new or changed data. `updatePlays` adds a row to `archive.plays` only when the (itunesid, date, count) differs from `archive.lastplays`. It also contains two heuristics:
+`--report` prints what is wrong in the newest snapshot, and `--verify` rebuilds the history into a temporary database and compares it with the archive. The hidden `--id-changes` lists the tracks whose persistent ID may have changed.
 
-- For tracks on one album with the same play date, it offsets the timestamp by the earlier track's duration. Most shared play dates are between tracks of different albums, which this does not cover ([#929](https://github.com/bolsinga/itunes_json/issues/929)).
-- For tracks whose date moves by a whole number of hours (less than 12), it keeps the old date. This corrects the time-zone/DST quirk that `Date+Quirk.swift` also handles.
+### The "Future" goal
 
-### The "Future" goal and its limits
-
-The README's Future goal: back up into a single existing database instead of many snapshots. That database would hold every play time. History reaches back to 2006-01-01. `archive` is the one-time transformation of the git history into the SQLite database. The nightly backup does not repeat that transformation. Current limitations:
-
-- It is not wired into `backup`, and there is no incremental path for adding only the newest snapshot to the archive.
-- The history needs the lax flags and still does not archive completely (see the failure described below).
-- The archive SQL is long, hard to review, and has no unit tests. It is rebuilt from history on each run rather than adding the latest snapshot incrementally. (The SQL itself can be re-run, because of the `EXCEPT` guards.)
-- All flat snapshot databases are held open in memory at once, then sorted. This costs memory in proportion to history length, which is acceptable for a one-time run.
-- On the author's full history, `archive` does not finish, even with every `--lax-schema` flag. Each flat snapshot database is built first, and a snapshot with a track that lacks a track number, track count, year or duration fails (`MissingValuesError`, RFC 0004): tracks with year 0 from 2014-12-01 ([#935](https://github.com/bolsinga/itunes_json/issues/935)) and tracks with no track count from 2026-09-02 ([#936](https://github.com/bolsinga/itunes_json/issues/936)). Behind those, the archive SQL stops with `UNIQUE constraint failed: artistids.itunesid`: an artist's sort name is set on some tracks before others, and the rename in `updateArtists` lands on an artist row that already exists. The `artistids` and `albumids` mapping tables have no lax form ([#921](https://github.com/bolsinga/itunes_json/issues/921)). The snapshots that have two entries with one `persistentID` ([#924](https://github.com/bolsinga/itunes_json/issues/924)) also fail the normalized build.
-- Duplicate-date and DST handling is heuristic. Data problems in the history (the README says "needs some work to properly fix some issues") would produce wrong plays rows.
-- The `archive` path argument is interpolated into the `ATTACH` SQL string without escaping. A path containing a single quote would break it.
+The README's Future goal: back up into a single existing database instead of many snapshots. `archive` is the one-time transformation of the git history into the SQLite database, and it can be run again to add the snapshots since. It is not wired into `backup`, so the nightly backup does not add its snapshot to the archive.
 
 ### Concurrency model
 
@@ -139,19 +128,17 @@ The README's Future goal: back up into a single existing database instead of man
 
 ### Tests
 
-`Tests/iTunes` uses Swift Testing (`@Test`) against target `iTunesTests`. The suite covers `Tag`, `StructuredTag`, `TagListExtraction` (the tag filter), git name and string helpers (`StringGitName`, `StringPruning`), `GitBackupName`, `Play`, `TransformError`, `SQLiteStatement` and `DatabaseRow`, plus the database layer (schema, SQL code, strict tables, missing values, foreign keys, journal mode and the corrections file). `ArchiveForeignKeysTests` runs `Database.archive` on a one-track database. Run them with `swift test`.
+`Tests/iTunes` uses Swift Testing (`@Test`) against target `iTunesTests`. The suite covers `Tag`, `StructuredTag`, `TagListExtraction` (the tag filter), git name and string helpers (`StringGitName`, `StringPruning`), `GitBackupName`, `Play`, `TransformError`, `SQLiteStatement` and `DatabaseRow`, plus the database layer (schema, SQL code, strict tables, missing values, foreign keys, journal mode and the corrections file). The archive has its own tests: the catalog reduction, the play fold, the state, the writer, the reader, the driver, the report and the comparison with a rebuild. Run them with `swift test`.
 
 Not covered:
 
 - `Repository`, `transformTracks`, `databases` and the query transforms. They need a real git repository.
 - `Batch`, `QueryCommand` and `ArchiveCommand`.
-- The archive SQL beyond that one track, so renames, duplicate dates and the play heuristics are untested.
 
 ## Open questions
 
-1. After the one-time `archive` run, how should the nightly backup add only the newest snapshot to the archive? The README's Future goal says it should.
-2. What data fixes would let `archive` run on the full history without `--lax-schema`? The open Data issues (#921, #924, #929, #935, #936) are the blockers.
+1. `archive` can add the snapshots since its last run. Should the nightly backup add its own snapshot to the archive after committing it? The README's Future goal says it should.
+2. (Answered by RFC 0005: `archive` runs on the full history. The data problems are findings, and the tracks that lack a number are reported until they are fixed in Music.)
 3. Does `transformTracks` need a bound? CPU use does not need one. A bound on results waiting for a consumer is only needed if `batch`'s writes ever fall behind its producers. There is also a `limit` constant in `tagDatum` that could become a `--limit` option.
-4. Should the archive SQL be tested against fixture snapshots? The `Repository` layer could be made testable by taking a `Git` stub.
+4. Should the `Repository` layer be made testable by taking a `Git` stub? The archive's rules are tested on `[Track]` values, and its reading of a repository is not.
 5. Should subcommand help strings move into `Localizable.xcstrings`?
-6. Should the `ATTACH` path be bound or escaped?
