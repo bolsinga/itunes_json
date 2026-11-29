@@ -116,4 +116,33 @@ struct AlbumOwnerTests {
     #expect(
       tracks.albumSplitFindings.map { String($0.detail.prefix(7)) } == ["album=A", "album=B"])
   }
+
+  @Test func songsOfOneAlbumWithTheSameNumberAndDifferentNamesAreLogged() {
+    let tracks = [
+      Track(album: "Album", artist: "A", name: "One", persistentID: 2, trackNumber: 3),
+      Track(album: "Album", artist: "A", name: "Two", persistentID: 1, trackNumber: 3),
+      Track(album: "Album", artist: "A", name: "Other", persistentID: 3, trackNumber: 4),
+    ]
+    let findings = tracks.duplicateTrackNumberFindings
+    #expect(findings.count == 1)
+    #expect(findings[0].code == .duplicateTrackNumber)
+    #expect(findings[0].persistentID == nil)
+    #expect(findings[0].related == [1, 2])
+    #expect(
+      findings[0].detail == "album=Album discNumber=1 trackNumber=3 songs=\"Two\" [1], \"One\" [2]")
+  }
+
+  @Test func sameNameIsTheSameTrackAndEachDiscHasItsOwnNumbers() {
+    let sameName = [
+      Track(album: "Album", artist: "A", name: "Song", persistentID: 1, trackNumber: 1),
+      Track(album: "Album", artist: "A", name: "Song", persistentID: 2, trackNumber: 1),
+    ]
+    let discs = [
+      Track(
+        album: "Discs", artist: "A", discNumber: 1, name: "One", persistentID: 3, trackNumber: 1),
+      Track(
+        album: "Discs", artist: "A", discNumber: 2, name: "Two", persistentID: 4, trackNumber: 1),
+    ]
+    #expect((sameName + discs).duplicateTrackNumberFindings.isEmpty)
+  }
 }

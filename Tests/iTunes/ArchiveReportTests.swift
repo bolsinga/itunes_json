@@ -16,14 +16,15 @@ struct ArchiveReportTests {
     artist: String? = "Artist", compilation: Bool? = nil,
     dateAdded: String? = "2020-01-01T00:00:00Z",
     playCount: Int? = nil, podcast: Bool? = nil, size: UInt64? = 100, sortArtist: String? = nil,
-    trackCount: Int? = 2,
+    trackCount: Int? = 2, trackNumber: Int? = 1,
     year: Int? = 2000
   ) -> Track {
     Track(
       album: album, albumArtist: albumArtist, artist: artist, compilation: compilation,
       dateAdded: dateAdded, name: name, persistentID: id, playCount: playCount, podcast: podcast,
       size: size,
-      sortArtist: sortArtist, totalTime: 1000, trackCount: trackCount, trackNumber: 1, year: year)
+      sortArtist: sortArtist, totalTime: 1000, trackCount: trackCount, trackNumber: trackNumber,
+      year: year)
   }
 
   private func section(_ report: ArchiveReport, _ title: String) -> [String] {
@@ -31,7 +32,8 @@ struct ArchiveReportTests {
   }
 
   @Test func aCleanSnapshotHasNothingToFix() {
-    let report = ArchiveReport(tag: "t", tracks: [track(id: 1), track(id: 2, name: "Other")])
+    let report = ArchiveReport(
+      tag: "t", tracks: [track(id: 1), track(id: 2, name: "Other", trackNumber: 2)])
     #expect(report.trackCount == 2)
     #expect(report.sections.allSatisfy { $0.lines.isEmpty })
     #expect(report.text.contains("Snapshot t: 2 music tracks."))
@@ -105,6 +107,21 @@ struct ArchiveReportTests {
     #expect(lines.count == 2)
     #expect(lines[0].hasPrefix("album=Split discNumber=1 reasons=sameOwnerDiffers"))
     #expect(lines[1] == "  \"Odd\" by Artist [3]")
+  }
+
+  @Test func songsWithTheSameTrackNumberAreListedUnlessTheyHaveTheSameName() {
+    let report = ArchiveReport(
+      tag: "t",
+      tracks: [
+        track(id: 1, name: "One", album: "Box", trackNumber: 3),
+        track(id: 2, name: "Two", album: "Box", trackNumber: 3),
+        // The same track under two IDs is not this.
+        track(id: 3, name: "Same", album: "Box", trackNumber: 4),
+        track(id: 4, name: "Same", album: "Box", trackNumber: 4),
+      ])
+    let lines = section(report, "Songs of one album")
+    #expect(
+      lines == ["album=Box discNumber=1 trackNumber=3 songs=\"One\" [1], \"Two\" [2]"])
   }
 
   @Test func sortNamesThatAreOnSomeTracksAreListedIncludingInvalidTracks() {

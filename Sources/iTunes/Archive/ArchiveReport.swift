@@ -65,6 +65,12 @@ struct ArchiveReport: Sendable {
             }
         }))
 
+    // Songs of one album that have the same track number.
+    sections.append(
+      Section(
+        title: "Songs of one album that have the same track number",
+        lines: reduction.tracks.duplicateTrackNumberFindings.map(\.detail)))
+
     // The same track in the library more than once, under different persistent IDs. Each entry has
     // its own play count, so the plays of one track are split, or counted twice.
     let byTrack = Dictionary(grouping: reduction.entries) {

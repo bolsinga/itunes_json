@@ -21,13 +21,14 @@ struct ArchiveWriterTests {
     artist: String? = "Artist", compilation: Bool? = nil,
     dateAdded: String? = "2020-01-01T00:00:00Z",
     playCount: Int? = nil, playDate: String? = nil, releaseDate: String? = nil,
-    sortAlbum: String? = nil, sortArtist: String? = nil, trackCount: Int? = 2
+    sortAlbum: String? = nil, sortArtist: String? = nil, trackCount: Int? = 2,
+    trackNumber: Int? = 1
   ) -> Track {
     Track(
       album: album, albumArtist: albumArtist, artist: artist, compilation: compilation,
       dateAdded: dateAdded, name: name, persistentID: id, playCount: playCount,
       playDateUTC: playDate, releaseDate: releaseDate, sortAlbum: sortAlbum, sortArtist: sortArtist,
-      totalTime: 1000, trackCount: trackCount, trackNumber: 1, year: 2000)
+      totalTime: 1000, trackCount: trackCount, trackNumber: trackNumber, year: 2000)
   }
 
   private func snapshot(_ tag: String, _ tracks: [Track]) -> iTunes.Tag<[Track]> {
@@ -250,7 +251,7 @@ struct ArchiveWriterTests {
       db, &state, "t1",
       [
         track(id: 1, name: "A", album: "Hits", artist: "First", compilation: true),
-        track(id: 2, name: "B", album: "Hits", artist: "Second", compilation: true),
+        track(id: 2, name: "B", album: "Hits", artist: "Second", compilation: true, trackNumber: 2),
       ])
     #expect(
       try await query(
