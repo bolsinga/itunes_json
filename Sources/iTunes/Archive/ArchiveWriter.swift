@@ -214,12 +214,12 @@ extension Database {
     // Songs.
     let upsertSong = try prepare(
       """
-      INSERT INTO songs (itunesid, name, sortname, artistid, albumid, composer, tracknumber, year, duration, comments, lastseen)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO songs (itunesid, name, sortname, artistid, albumid, composer, tracknumber, year, duration, comments, genre, lastseen)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(itunesid) DO UPDATE SET name = excluded.name, sortname = excluded.sortname,
         artistid = excluded.artistid, albumid = excluded.albumid, composer = excluded.composer,
         tracknumber = excluded.tracknumber, year = excluded.year, duration = excluded.duration,
-        comments = excluded.comments, lastseen = excluded.lastseen
+        comments = excluded.comments, genre = excluded.genre, lastseen = excluded.lastseen
       """)
     defer { upsertSong.close() }
     for track in changes.songs {
@@ -234,7 +234,7 @@ extension Database {
           .integer(artistIDs[artist.name] ?? 0), .integer(albumIDs[track.albumIdentity] ?? 0),
           .string(track.songComposer), .integer(Int64(track.trackNumber ?? 0)),
           .integer(Int64(track.year ?? 0)), .integer(Int64(track.totalTime ?? 0)),
-          .string(track.songComments), .string(changes.tag),
+          .string(track.songComments), .string(track.songGenre), .string(changes.tag),
         ])
     }
   }

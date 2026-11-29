@@ -22,11 +22,11 @@ struct ArchiveWriterTests {
     dateAdded: String? = "2020-01-01T00:00:00Z",
     playCount: Int? = nil, playDate: String? = nil, releaseDate: String? = nil,
     sortAlbum: String? = nil, sortArtist: String? = nil, trackCount: Int? = 2,
-    trackNumber: Int? = 1
+    trackNumber: Int? = 1, genre: String? = nil
   ) -> Track {
     Track(
       album: album, albumArtist: albumArtist, artist: artist, compilation: compilation,
-      dateAdded: dateAdded, name: name, persistentID: id, playCount: playCount,
+      dateAdded: dateAdded, genre: genre, name: name, persistentID: id, playCount: playCount,
       playDateUTC: playDate, releaseDate: releaseDate, sortAlbum: sortAlbum, sortArtist: sortArtist,
       totalTime: 1000, trackCount: trackCount, trackNumber: trackNumber, year: 2000)
   }
@@ -296,6 +296,31 @@ struct ArchiveWriterTests {
     #expect(
       try await query(db, "SELECT kept, now, adopted FROM dateaddedchanges")
         == [["2020-01-01T00:00:01Z", "2021-06-01T00:00:01Z", "1"]])
+  }
+
+  @Test func genreIsTheNewestOneTheSongHad() async throws {
+    let db = try await database()
+    var state = ArchiveState()
+    try await write(
+      db, &state, "t1",
+      [track(id: 1, genre: "Rock"), track(id: 2, name: "Other", trackNumber: 2, genre: "Jazz")])
+    // Music changes one, clears the other.
+    try await write(
+      db, &state, "t2",
+      [track(id: 1, genre: "Alternative"), track(id: 2, name: "Other", trackNumber: 2)])
+    #expect(
+      try await query(db, "SELECT itunesid, genre FROM songs ORDER BY itunesid")
+        == [["1", "Alternative"], ["2", ""]])
+    // A song that is gone keeps the genre it had last.
+    try await write(db, &state, "t3", [track(id: 2, name: "Other", trackNumber: 2, genre: "Pop")])
+    #expect(
+      try await query(db, "SELECT itunesid, genre FROM songs ORDER BY itunesid")
+        == [["1", "Alternative"], ["2", "Pop"]])
+    #expect(
+      try await query(db, "SELECT genre FROM tracks ORDER BY itunesid") == [
+        ["Alternative"], ["Pop"],
+      ]
+    )
   }
 
   @Test func songThatLeavesStaysAndIsListedAsRemoved() async throws {
