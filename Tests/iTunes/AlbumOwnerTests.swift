@@ -145,4 +145,37 @@ struct AlbumOwnerTests {
     ]
     #expect((sameName + discs).duplicateTrackNumberFindings.isEmpty)
   }
+
+  @Test func variousArtistsWithoutTheFlagIsLogged() {
+    let tracks = [
+      track(id: 1, artist: "A", albumArtist: "Various Artists"),
+      track(id: 2, artist: "B", albumArtist: "Various Artists"),
+    ]
+    let findings = tracks.compilationFlagFindings
+    #expect(findings.count == 1)
+    #expect(findings[0].code == .compilationFlagMismatch)
+    #expect(findings[0].persistentID == nil)
+    #expect(findings[0].detail.contains("reason=variousArtistsNotCompilation"))
+    #expect(findings[0].detail.hasSuffix("songArtists=2 tracks=2"))
+  }
+
+  @Test func flagWithOneArtistIsLoggedForEachDisc() {
+    let tracks = [
+      track(id: 1, artist: "Band", compilation: true, discNumber: 1),
+      track(id: 2, artist: "Band", compilation: true, discNumber: 2),
+    ]
+    let details = tracks.compilationFlagFindings.map(\.detail)
+    #expect(details.count == 2)
+    #expect(details.allSatisfy { $0.contains("reason=compilationWithOneArtist") })
+    #expect(details[0].contains("discNumber=1") && details[1].contains("discNumber=2"))
+  }
+
+  @Test func compilationOfSeveralArtistsAndPlainAlbumAreNotLogged() {
+    let compilation = [
+      track(id: 1, album: "Hits", artist: "A", compilation: true),
+      track(id: 2, album: "Hits", artist: "B", compilation: true),
+    ]
+    let plain = [track(id: 3, album: "Solo", artist: "C")]
+    #expect((compilation + plain).compilationFlagFindings.isEmpty)
+  }
 }

@@ -124,6 +124,14 @@ struct ArchiveReportTests {
       lines == ["album=Box discNumber=1 trackNumber=3 songs=\"One\" [1], \"Two\" [2]"])
   }
 
+  @Test func albumWhoseFlagAndOwnerDisagreeIsListed() {
+    let report = ArchiveReport(
+      tag: "t", tracks: [track(id: 1, album: "Box", artist: "Band", compilation: true)])
+    let lines = section(report, "Albums whose compilation flag")
+    #expect(lines.count == 1)
+    #expect(lines[0].hasPrefix("album=Box discNumber=1 owner=Various Artists compilation=true"))
+  }
+
   @Test func sortNamesThatAreOnSomeTracksAreListedIncludingInvalidTracks() {
     let report = ArchiveReport(
       tag: "t",
