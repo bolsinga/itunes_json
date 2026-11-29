@@ -50,10 +50,6 @@ struct ArchiveCommand: AsyncParsableCommand {
   @Flag(help: .hidden)
   var idChanges: Bool = false
 
-  /// Print what is wrong in the newest snapshot, which is the data to fix in Music.
-  @Flag(help: "Print what is wrong in the newest snapshot, which is the data to fix in Music.")
-  var report: Bool = false
-
   /// Compare the archive with a rebuild of its snapshots.
   @Flag(help: "Compare the archive with a rebuild of its snapshots, and fail if they differ.")
   var verify: Bool = false
@@ -108,14 +104,9 @@ struct ArchiveCommand: AsyncParsableCommand {
   }
 
   func validate() throws {
-    if !report && !idChanges && outputDirectory == nil {
+    if !idChanges && outputDirectory == nil {
       throw ValidationError("Missing expected argument '--output-directory <output-directory>'")
     }
-  }
-
-  private func runReport() async throws {
-    let snapshot = try await repository.newestSnapshot()
-    print(ArchiveReport(tag: snapshot.tag, tracks: snapshot.item).text)
   }
 
   private func runIDChanges() async throws {
@@ -126,7 +117,6 @@ struct ArchiveCommand: AsyncParsableCommand {
 
   func run() async throws {
     if idChanges { return try await runIDChanges() }
-    if report { return try await runReport() }
     if verify { return try await runVerify() }
     if clear { _ = try? FileManager.default.removeItem(at: outputFile) }
     try await runArchive()
