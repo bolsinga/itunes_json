@@ -65,6 +65,26 @@ struct ArchiveReport: Sendable {
             }
         }))
 
+    // The same track in the library more than once, under different persistent IDs. Each entry has
+    // its own play count, so the plays of one track are split, or counted twice.
+    let byTrack = Dictionary(grouping: reduction.entries) {
+      TrackKey(
+        artist: $0.artistName?.name ?? "", album: $0.album ?? "", name: $0.name,
+        trackNumber: $0.trackNumber ?? 0)
+    }.filter { $0.value.count > 1 }
+    sections.append(
+      Section(
+        title: "Tracks that are in the library more than once",
+        lines: byTrack.isEmpty
+          ? []
+          : ["\(byTrack.count) track(s)"]
+            + byTrack.sorted { $0.key < $1.key }.flatMap { key, entries in
+              ["\(key.artist) — \(key.album) — \(key.name) (track \(key.trackNumber))"]
+                + entries.sorted { $0.persistentID < $1.persistentID }.map {
+                  "  \($0.persistentID): \($0.playCount ?? 0) plays, added \($0.dateAdded ?? "never"), \($0.size.map { "\($0) bytes" } ?? "no size")"
+                }
+            }))
+
     // Sort names, for every track including the ones that are not valid.
     var sortFindings = [CatalogFinding]()
     _ = CatalogReduction.fillSortNames(reduction.entries, findings: &sortFindings)
@@ -78,6 +98,20 @@ struct ArchiveReport: Sendable {
     self.tag = tag
     self.trackCount = music.count
     self.sections = sections
+  }
+
+  /// What makes two entries the same track. Swift compares strings by canonical equivalence, so the
+  /// accents stored decomposed or precomposed are the same name here.
+  private struct TrackKey: Hashable, Comparable {
+    let artist: String
+    let album: String
+    let name: String
+    let trackNumber: Int
+
+    static func < (lhs: Self, rhs: Self) -> Bool {
+      (lhs.artist, lhs.album, lhs.name, lhs.trackNumber)
+        < (rhs.artist, rhs.album, rhs.name, rhs.trackNumber)
+    }
   }
 
   /// One line for each group, the biggest first, and the total as the first line.
