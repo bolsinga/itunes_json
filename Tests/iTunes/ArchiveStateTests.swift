@@ -442,7 +442,7 @@ struct ArchiveStateTests {
     var one = track(id: 1, artist: "A")
     one.compilation = true
     one.albumArtist = nil
-    var two = track(id: 2, name: "Other", artist: "B")
+    var two = track(id: 2, name: "Other", artist: "B", trackNumber: 2)
     two.compilation = true
     two.albumArtist = nil
     #expect(state.apply(snapshot("t1", [one, two])).findings.isEmpty)

@@ -46,6 +46,7 @@ struct AlbumIdentity: Hashable, Sendable {
 
 enum AlbumFindingCode: String, Sendable {
   case albumSplit
+  case duplicateTrackNumber
   case compilationFlagMismatch
 }
 

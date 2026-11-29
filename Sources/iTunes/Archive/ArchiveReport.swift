@@ -65,6 +65,11 @@ struct ArchiveReport: Sendable {
             }
         }))
 
+    // Songs of one album that have the same track number.
+    sections.append(
+      Section(
+        title: "Songs of one album that have the same track number",
+        lines: reduction.tracks.duplicateTrackNumberFindings.map(\.detail)))
     // A compilation that is not flagged, or a flag on an album that has one artist.
     sections.append(
       Section(
