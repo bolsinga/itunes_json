@@ -1,6 +1,6 @@
 # RFC 0005: A Derived Archive Database
 
-Status: Accepted (approved 2026-11-27). `archive` is implemented. Removing `patch` and `repair` is not done.
+Status: Accepted (approved 2026-11-27). Implemented: `archive` is the derived archive, and `patch` and `repair` are removed.
 
 ## Summary
 
@@ -94,7 +94,7 @@ The rule from the author's notes is that a play count only increases, and when i
 
 A song with no state, a count of 0 and no date has never been played, and gets no state. `seendate` is empty only while `seencount` is 0.
 
-Cases 4 and 6 are what `Play.normalize` already does, so the new code keeps the two interpretations the author reached while repairing plays. Case 6 is the one that existing code calls `updateCount`. It is decided that a count that drops while the date moves forward is a reset followed by plays, so the song's total keeps growing across the reset. Cases 5 and 7 are among the ones it drops with an `invalid...` check, which stops the song's fold at that observation. The difference is that here a dropped observation does not abandon the song. It either leaves the baseline alone (5, 9) or moves it down (7), so the next snapshot is compared with something real, and a reset or a lost date no longer makes the later plays invisible.
+Cases 4 and 6 are what `Play.normalize` (removed with `repair`) did, so the new code keeps the two interpretations the author reached while repairing plays. Case 6 is the one that existing code calls `updateCount`. It is decided that a count that drops while the date moves forward is a reset followed by plays, so the song's total keeps growing across the reset. Cases 5 and 7 are among the ones it drops with an `invalid...` check, which stops the song's fold at that observation. The difference is that here a dropped observation does not abandon the song. It either leaves the baseline alone (5, 9) or moves it down (7), so the next snapshot is compared with something real, and a reset or a lost date no longer makes the later plays invisible.
 
 A play is a delta. Snapshots are not one per play, so a song can be played several times between two of them. The row has the last known date, and the earlier plays of that delta are in the time between the previous date and this one. This is the shape the author describes, and it replaces the row-per-play shape that the finer granularity would have given.
 
@@ -239,14 +239,14 @@ Each snapshot does not become a flat database on the way to the archive. The ste
 ### What happens to the existing commands
 
 - **`archive`:** new implementation, same name (done). Its SQL constants, `Database.archive(into:)` and its `--lax-schema` option are gone, and the step is the default. The lax flags and the `artistids` and `albumids` tables stay in the schema that `backup`, `batch` and `query` use, which the archive does not share.
-- **`patch` and `repair`:** not needed to build the database. They can stay while the new `archive` is checked against the history, then be removed. What they do for the database moves as follows:
+- **`patch` and `repair`:** not needed to build the database, and removed (done), together with `backup --patch-url` and the corrections file. What they did for the database moved as follows:
 
   | What repair does | In this design |
   |---|---|
   | Library fixes (titles, track and disc numbers, years, durations, artists) so old snapshots pass a strict check | Not needed. The attributes come from the newest data. |
   | `replaceDateAddeds`, `replaceDateReleased` | The `added` and `released` rules above. |
-  | `replacePlay` | The play fold. `Play.normalize` is replaced by the same cases. |
-  | `replace-persistent-ids` | No equivalent yet. A track whose ID changes is a new song with a new history. See the open questions. |
+  | `replacePlay` | The play fold. `Play.normalize` was replaced by the same cases, and is removed. |
+  | `replace-persistent-ids` | No equivalent. A song that is gone is linked to the one that replaced it (`successors`), and its plays are carried. See the open questions. |
 
 - **`batch` and `query`:** unchanged. They remain the way to look at the data.
 - **`backup`:** unchanged. Once the archive is trusted it may gain an option that applies the new snapshot to the database after committing it.

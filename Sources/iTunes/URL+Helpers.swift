@@ -11,8 +11,4 @@ extension URL {
   var filename: String {
     self.lastPathComponent
   }
-
-  var parentDirectory: URL {
-    self.deletingLastPathComponent()
-  }
 }

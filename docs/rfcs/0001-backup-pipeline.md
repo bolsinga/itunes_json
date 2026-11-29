@@ -4,11 +4,11 @@ Status: Documented (describes existing behavior)
 
 ## Summary
 
-`tunes backup` (the default subcommand) reads the user's Music library, converts each item to a `Track`, optionally reduces and patches the list, sorts it, and writes it out as JSON, SQL code, or a SQLite database. With `--json-git` the JSON is committed to a git repository and tagged with the snapshot date. Existing tags are never overwritten. This RFC covers that path, the build and CI setup, and the permission notes from the README.
+`tunes backup` (the default subcommand) reads the user's Music library, converts each item to a `Track`, optionally reduces the list, sorts it, and writes it out as JSON, SQL code, or a SQLite database. With `--json-git` the JSON is committed to a git repository and tagged with the snapshot date. Existing tags are never overwritten. This RFC covers that path, the build and CI setup, and the permission notes from the README.
 
 ## Motivation
 
-The git history of `itunes.json` is the long-lived record of listening history. Later commands (`patch`, `repair`, `batch`, `query`, `archive`) read that history, so the commit and tag format is a de facto on-disk contract. The same JSON feeds the web generator described in README.md. A contributor changing `Track`, tag naming, or the git flow needs to know what other code depends on them.
+The git history of `itunes.json` is the long-lived record of listening history. Later commands (`batch`, `query`, `archive`) read that history, so the commit and tag format is a de facto on-disk contract. The same JSON feeds the web generator described in README.md. A contributor changing `Track`, tag naming, or the git flow needs to know what other code depends on them.
 
 ## Detailed design
 
@@ -16,7 +16,7 @@ The git history of `itunes.json` is the long-lived record of listening history. 
 
 - swift-tools-version 6.4. Platforms are macOS 27 and iOS 27.
 - Library `iTunes` (`Sources/iTunes`) holds all logic. Executable `tunes` (`Sources/tunes/Program.swift`) is only an `@main` shim that calls `Program.main()`.
-- The real root command is `Sources/iTunes/Program.swift` (`Program`, an `AsyncParsableCommand`). Its subcommands are `BackupCommand`, `PatchCommand`, `RepairCommand`, `BatchCommand`, `QueryCommand` and `ArchiveCommand`. `defaultSubcommand` is `BackupCommand`, so `tunes --json-git ...` and `tunes backup ...` are equivalent.
+- The real root command is `Sources/iTunes/Program.swift` (`Program`, an `AsyncParsableCommand`). Its subcommands are `BackupCommand`, `BatchCommand`, `QueryCommand` and `ArchiveCommand`. `defaultSubcommand` is `BackupCommand`, so `tunes --json-git ...` and `tunes backup ...` are equivalent.
 - Dependencies are all pinned with `exact:`: swift-argument-parser, GitLibrary (bolsinga), PackageBuildInfo (bolsinga) and swift-collections.
 - `PackageBuildInfoPlugin` runs as a build plugin on `iTunes`. `Sources/iTunes/Version.swift` exposes `iTunesVersion = PackageBuild.info.version`. This version string goes into every commit message.
 - A localized string catalog lives at `Sources/iTunes/Resources/Localizable.xcstrings`. It is used for the `tunes` command name and abstract.
@@ -38,7 +38,6 @@ The iOS build matters because the library must compile on iOS. That is why the i
 ```
 BackupCommand.run()
   -> Source.gather(reduce:)               Source+Tracks.swift
-  -> [Track].backupPatch(patchURL)        Track+Patch.swift   (only if --patch-url)
   -> Destination.emit(tracks)             Destination+Tracks.swift
        guard non-empty -> sorted() -> Destination.data(for:) -> write
 ```
@@ -67,11 +66,10 @@ After gathering, `Source.gather(reduce:)` does three things:
 | `--itunes` / `--musickit` | `Source`. Default is itunes. |
 | `--json` (default), `--json-git`, `--sql-code`, `--db`, `--flat` | `DestinationContext`. |
 | `--reduce` | Minimal, music-only tracks. |
-| `--report` | Prints what is wrong in the data now (RFC 0005, `ArchiveReport`) instead of writing anything. It reads the library with the same source, `--reduce` and `--patch-url`, and ignores the destination. |
+| `--report` | Prints what is wrong in the data now (RFC 0005, `ArchiveReport`) instead of writing anything. It reads the library with the same source and `--reduce`, and ignores the destination. |
 | `--lax-artists`, `--lax-albums`, `--lax-songs`, `--lax-plays` | `[SchemaFlag]`, mapped to the `SchemaOptions` option set (`SchemaFlag.swift`, `SchemaOptions.swift`). They apply to the normalized schema only, so `--sql-code` and `--db`. `--flat` ignores them. |
 | `--output-directory <dir>` | Created (with intermediate directories) if missing. |
 | `--file-name <name>` | Defaults to `iTunes-yyyy-MM-dd` (`String+DefaultName.swift`). The extension comes from the destination: `.json`, `.sql` or `.db`. |
-| `--patch-url <file>` | Applies a Patch JSON to the tracks before output (`Track+Patch.swift`). |
 
 `validate()` rules:
 
@@ -104,7 +102,6 @@ Sequence (`Git.backup` in `Git+Backup.swift`):
 - `Backup.noChanges` appends `-empty` (`Backup.swift`). In that case no commit is made, and the tag points at the current HEAD. Example: `iTunes-2026-11-25.01-empty`. The `-empty` suffix is ignored when computing the next number.
 - `Backup.changes` creates a commit whose message is `"<tagName>\n<version>"`. The second line is the `PackageBuildInfo` version of the tool, and the commit is then tagged with `tagName`.
 - `TagParser` has two regexes: `tagPrefixAndStamp` matches `<prefix>-YYYY-MM-DD[.NN]` and `tagVersion` matches `<root>-V<n>` or `<root>.V<n>`. `StructuredTag` (`root`, `version`, `stamp`) renders as `root-V<version>-<stamp>`. Ordering is by root, then version, then stamp. Its `next` bumps the version. `Tag<Item>` and the `Tagged` protocol (`Tag.swift`, `Tagged.swift`) pair a tag name with an item (for example `Tag<Data>`).
-- `Git+Write+TagData.swift` is a different writer. It replays `[Tag<Data>]` onto a new branch from an initial commit, using the same `<tag>\n<version>` message and the same empty-diff handling. It tags each commit, but unlike the backup path it does not add `-empty` suffixes. It is used by the repair flow (`Repository+Read+TagData.swift` reads the stream of tags), not by `backup`. The push, tag-push and gc calls in it are commented out.
 
 ### Permissions and scheduling (README.md)
 
@@ -119,7 +116,7 @@ Sequence (`Git.backup` in `Git+Backup.swift`):
 - A failed push leaves a local commit and tag. The next run still works and picks the next name.
 - Version numbers in commit messages change whenever the package is released. Tools that parse history should not rely on them.
 - Existing history was produced with older tag shapes. The regexes accept `-` or `.` before the version, which is why they look loose.
-- `--reduce` changes the JSON contents. Mixing reduced and unreduced backups in one repo creates noisy diffs and may confuse `patch` and `batch`.
+- `--reduce` changes the JSON contents. Mixing reduced and unreduced backups in one repo creates noisy diffs and may confuse `batch`.
 
 ## Open questions
 

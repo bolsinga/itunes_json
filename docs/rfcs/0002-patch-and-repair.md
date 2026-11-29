@@ -1,6 +1,6 @@
 # RFC 0002: Patch and Repair
 
-Status: Documented (describes existing behavior)
+Status: Removed. `patch` and `repair` were removed once the archive (RFC 0005) no longer needed them. This describes what they did, and is kept for the record. The code is in the git history before the PR that removed it.
 
 ## Summary
 

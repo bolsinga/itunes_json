@@ -12,37 +12,11 @@ The json output of this program is also used as input to [web generator](https:/
 
 ## Other Modes
 
-These modes are useful when there is listening history in a git repository created by this program. It allows the data to be mined, create patches, and repair the data. Iterations over the data will allow it to populate the database tables with strict schema enabled.
+These modes are useful when there is listening history in a git repository created by this program. It allows the data to be mined. Iterations over the data will allow it to populate the database tables with strict schema enabled.
 
 There are two database formats.
 - Normalized: It has four tables: artists, albums, songs, plays. They each reference each other via IDs. The intent is that an artist only appears once, etc.
 - Flat: It has a single table, which is all the tracks that are SQL encodable (aka music tracks), with the columns non unique. This will be useful for more data mining.
-
-### patch
-This will create patch files for the repair tool to use. It makes the assumption that the current data found in the Music application is correct. It then will go through the backups in git history to find "patches" to tracks with the same persistent ID.
-
-- `replace-durations` - Replace track durations.
-- `replace-persistent-ids` - Replace track persistent IDs. This should be used with caution.
-- `replace-date-addeds` - Replace date added for a track (uses history as truth).
-- `replace-composers` - Replace composer for a track.
-- `replace-comments` - Replace comments for a track.
-- `replace-date-released` - Replace date released for a track (uses history as truth).
-- `replace-album-title` - Replace album title for a track.
-- `replace-year` - Replace year for a track.
-- `replace-track-number` - Replace track number for a track.
-- `replace-id-song-title` - Replace a song title. It does no string comparison and always sets it (different behavior than `replace-song-title`).
-- `replace-id-disc-count` - Replace a disc count, using persistent ID, no other criteria.
-- `replace-id-disc-number` - Replace a disc number, using persistent ID, no other criteria.
-- `replace-artist` - Replace an artist name, using persistent ID, no other criteria.
-- `replace-play` - Replace play date and count (uses history as truth).
-- `library-repairs` - A single Patch for all the Patches above that use the library as the source of truth.
-- `history-repairs` - A single Patch for all the Patches above that use history as the source of truth (except for replace-play).
-- `all-repairs` - A single Patch combining `library-repairs` and `history-repairs`.
-
-### repair
-This will repair a git repository with listening history, given a file created with the patch tool (`--patch-url`, a `.json` or `.db` file). It has the same options as the patch tool, found above, except for `library-repairs`, `history-repairs` and `all-repairs`. The repairs are written to a new git branch (`--destination-branch`, which defaults to the option name), with each tag recreated at a bumped version.
-
-A patch file can also be built by hand. A `.db` patch file holds its corrections in `correct_*` tables, which are written by `patch --database --database-url <file>`. These are necessary for songs that are no longer in the library, or those that need to be repaired, but have nothing in the history to automate the creation of a patch file. See [RFC 0002](docs/rfcs/0002-patch-and-repair.md) for the format.
 
 ### batch
 This will iterate through a git repository with listening history and either create a directory full of sql code or a database file (normalized or flat) for each tag found in the repository. This is used to find bad data as the schema is made more strict.
