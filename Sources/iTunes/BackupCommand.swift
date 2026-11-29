@@ -8,7 +8,7 @@ import ArgumentParser
 import Foundation
 
 /// The destination type for the Track data.
-enum DestinationContext: EnumerableFlag {
+enum Destination: EnumerableFlag {
   /// Emit a JSON string representing the Tracks.
   case json
   /// Emit JSON representing the Tracks and add to a git repository
@@ -42,7 +42,7 @@ struct BackupCommand: AsyncParsableCommand {
 
   /// Output destination type.
   @Flag(help: "Output Destination type. Format Track data will be written out as.") var destination:
-    DestinationContext = .json
+    Destination = .json
   /// Should Tracks be reduced
   @Flag(
     help:
@@ -108,17 +108,25 @@ struct BackupCommand: AsyncParsableCommand {
     return .file(outputFile)
   }
 
-  private var context: Destination {
+  /// An empty track list throws, so a failed or unauthorized read cannot overwrite a backup or
+  /// create an empty commit.
+  private func emit(_ tracks: [Track]) async throws {
+    enum EmitError: Error {
+      case noTracks
+    }
+    guard !tracks.isEmpty else { throw EmitError.noTracks }
+
+    let data = try tracks.sorted().jsonData()
     switch destination {
     case .json:
-      return .json(output)
+      try output.emit(data)
     case .jsonGit:
       guard let outputDirectory else {
         preconditionFailure(".jsonGit requires an output directory. failed validation")
       }
-      return .jsonGit(
-        GitBackupContext(
-          repository: Repository(directory: outputDirectory), version: Self.configuration.version))
+      try await GitBackupContext(
+        repository: Repository(directory: outputDirectory), version: Self.configuration.version
+      ).write(data: data)
     }
   }
 
@@ -127,6 +135,6 @@ struct BackupCommand: AsyncParsableCommand {
       print(ArchiveReport(tag: "live", tracks: try await tracks()).text)
       return
     }
-    try await context.emit(tracks())
+    try await emit(tracks())
   }
 }

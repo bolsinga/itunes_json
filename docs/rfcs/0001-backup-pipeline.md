@@ -38,8 +38,8 @@ The iOS build matters because the library must compile on iOS. That is why the i
 ```
 BackupCommand.run()
   -> Source.gather(reduce:)               Source+Tracks.swift
-  -> Destination.emit(tracks)             Destination+Tracks.swift
-       guard non-empty -> sorted() -> Destination.data(for:) -> write
+  -> BackupCommand.emit(tracks)
+       guard non-empty -> sorted() -> jsonData() -> Output.emit or GitBackupContext.write
 ```
 
 ### Sources (Source.swift, Source+Tracks.swift)
@@ -64,7 +64,7 @@ After gathering, `Source.gather(reduce:)` does three things:
 | Option | Meaning |
 |---|---|
 | `--itunes` / `--musickit` | `Source`. Default is itunes. |
-| `--json` (default), `--json-git` | `DestinationContext`. |
+| `--json` (default), `--json-git` | `Destination`. |
 | `--reduce` | Minimal, music-only tracks. |
 | `--report` | Prints what is wrong in the data now (RFC 0005, `ArchiveReport`) instead of writing anything. It reads the library with the same source and `--reduce`, and ignores the destination. |
 | `--output-directory <dir>` | Created (with intermediate directories) if missing. |
@@ -75,7 +75,7 @@ After gathering, `Source.gather(reduce:)` does three things:
 - `--json-git` requires `--output-directory`, which is the repository.
 - With no output directory, `--json` writes UTF-8 to stdout.
 
-`Destination` (`Destination.swift`) is the internal mirror of `DestinationContext`. The cases are `.json(Output)` and `.jsonGit(GitBackupContext)`. `Output` (`Output.swift`) is `.file(URL)` or `.standardOut`. Files are written with `.atomic`. An empty track list throws `noTracks`, so a failed or unauthorized read cannot overwrite a backup or create an empty commit. (`--sql-code`, `--db` and `--flat` wrote SQL and databases of the schema in RFC 0004, and were removed.)
+`Destination` (`BackupCommand.swift`) is `.json` or `.jsonGit`. `Output` (`Output.swift`) is `.file(URL)` or `.standardOut`. Files are written with `.atomic`. An empty track list throws `noTracks`, so a failed or unauthorized read cannot overwrite a backup or create an empty commit. (`--sql-code`, `--db` and `--flat` wrote SQL and databases of the schema in RFC 0004, and were removed.)
 
 ### Git backup (`--json-git`)
 
