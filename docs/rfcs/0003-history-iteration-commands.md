@@ -28,14 +28,14 @@ Status: Documented. `batch`, `query` and `transformTracks` were removed once `ar
 
 ### `archive`
 
-`Archive/ArchiveCommand.swift`. Options are `--clear`, `--report`, `--verify`, `--output-directory`, `--file-name` (default `itunes`) and the repository. RFC 0005 describes what it does and why. It replaced SQL that folded flat per-snapshot databases into the archive, which did not finish on the full history, and which this RFC described before.
+`Archive/ArchiveCommand.swift`. Options are `--clear`, `--verify`, `--output-directory`, `--file-name` (default `itunes`) and the repository. RFC 0005 describes what it does and why. It replaced SQL that folded flat per-snapshot databases into the archive, which did not finish on the full history, and which this RFC described before.
 
 1. If `--clear` is given, it deletes `<dir>/<file-name>.db`.
 2. It opens the database file and creates the archive schema, or refuses one of another schema version (`prepareArchive`).
 3. It reads the snapshots after the newest one the archive has (`Repository.snapshots(after:)`), in tag order, a few at a time.
 4. For each one, it reduces the snapshot to valid tracks and findings (`CatalogReduction`), folds the plays (`PlayFold`), updates the in-memory state (`ArchiveState.apply`), and writes the changes in one transaction (`ArchiveWriter`). A rebuild and an update use the same step.
 
-`--report` prints what is wrong in the newest snapshot, and `--verify` rebuilds the history into a temporary database and compares it with the archive. The hidden `--id-changes` lists the tracks whose persistent ID may have changed.
+`--verify` rebuilds the history into a temporary database and compares it with the archive. The hidden `--id-changes` lists the tracks whose persistent ID may have changed.
 
 ### The "Future" goal
 

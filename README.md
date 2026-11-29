@@ -3,7 +3,7 @@ This uses the [iTunesLibrary framework](https://developer.apple.com/documentatio
 
 It can backup to a file or commit to a git repository for listening history. The files will be committed to git with a tag indicating the snapshot date (as well as a version). It will not write over existing tags.
 
-The archive database (below) is built from that git history.
+`tunes backup --report` prints what is wrong in the library right now, which is the data to fix in Music, and does not back anything up. The archive database (below) is built from that git history.
 
 To have a regular backup schedule, run this as a LaunchAgent. In macOS Sequoia, it must be run in an application bundle with permission to use the Music Library, or it will re-request Music Library permission on every launch. The `iTunesJson` directory is that application: an Xcode project that gives `tunes` a bundle identifier and `NSAppleMusicUsageDescription`, and uses this package as a local package.
 
@@ -17,7 +17,6 @@ The archive is useful when there is listening history in a git repository create
 This will iterate through a git repository and build an archive database of all the artists, albums, songs and plays. Each snapshot is applied in order, oldest first, and a snapshot that the archive already has is not applied again, so running it again only adds the newer snapshots. The database follows [RFC 0005](docs/rfcs/0005-derived-archive.md): the catalog comes from the newest data, and the play counts, play dates and dates added come from the history. Problems in the data are written to the `findings` table, and not fixed.
 
 - `--clear` deletes the database first, to build it again from the whole history. A database of another schema version has to be built again this way.
-- `--report` prints what is wrong in the newest snapshot, which is the data to fix in Music.
 - `--verify` rebuilds the history into a temporary database and fails if it differs from the archive.
 
 ## Future

@@ -66,7 +66,7 @@ After gathering, `Source.gather(reduce:)` does three things:
 | `--itunes` / `--musickit` | `Source`. Default is itunes. |
 | `--json` (default), `--json-git` | `Destination`. |
 | `--reduce` | Minimal, music-only tracks. |
-| `--report` | Prints what is wrong in the data now (RFC 0005, `ArchiveReport`) instead of writing anything. It reads the library with the same source and `--reduce`, and ignores the destination. |
+| `--report` | Prints what is wrong in the library now (RFC 0005, `ArchiveReport`) instead of writing anything: the data to fix in Music. The library is what the next snapshot will have, so it is also a preview of it. It reads the library with the same source and `--reduce`, and ignores the destination. |
 | `--output-directory <dir>` | Created (with intermediate directories) if missing. |
 | `--file-name <name>` | Defaults to `iTunes-yyyy-MM-dd` (`String+DefaultName.swift`). The extension comes from the destination: `.json`. |
 
