@@ -104,7 +104,7 @@ extension ArchiveState {
       }
     }
 
-    let linked = linkSuccessors(tag: tag, plays: &folded.plays)
+    let linked = linkSuccessors(tag: tag, into: &folded)
 
     let records = record(findings + folded.findings, tag: tag)
     return SnapshotChanges(
@@ -154,6 +154,7 @@ extension ArchiveState {
       } else {
         playDateOwners[play.date] = id
       }
+      notePlayBeforeAdded(of: id, at: play.date, tag: tag, into: &folded)
     }
     if let finding = step.finding {
       folded.findings.append((.play(persistentID: id, finding), tag))
@@ -178,7 +179,7 @@ extension ArchiveState {
   /// more than one song in the library is left alone, because there is no newest one.
   ///
   /// The plays are added to `plays` as a row of the replacement, dated as the song's last play.
-  private mutating func linkSuccessors(tag: String, plays: inout [PlayRow]) -> [SuccessorRow] {
+  private mutating func linkSuccessors(tag: String, into folded: inout Folded) -> [SuccessorRow] {
     var linked = [SuccessorRow]()
     let groups = keyMembers.values.filter { $0.count > 1 }.sorted { $0.min() ?? 0 < $1.min() ?? 0 }
     for members in groups {
@@ -197,14 +198,37 @@ extension ArchiveState {
           lastPlayDates[successor] = date
           // The successor has a play at the date now, as the song has.
           sharedPlayDates[date, default: []].formUnion([playDateOwners[date] ?? id, successor])
-          plays.append(
+          folded.plays.append(
             PlayRow(persistentID: successor, date: date, delta: carried, count: count, tag: tag))
+          notePlayBeforeAdded(of: successor, at: date, tag: tag, into: &folded)
         }
         linked.append(
           SuccessorRow(persistentID: id, successor: successor, tag: tag, carried: carried))
       }
     }
     return linked
+  }
+
+  /// Writes a `playBeforeAdded` finding, once for a song, for a play that is dated more than a day
+  /// before the date added. It is a sign that the date added was reset, or that the plays came from
+  /// another ID of the same track. The date added stays as it is.
+  private mutating func notePlayBeforeAdded(
+    of id: UInt, at date: String, tag: String, into folded: inout Folded
+  ) {
+    let key = SongFindingKey(
+      persistentID: id, code: TimelineFindingCode.playBeforeAdded.rawValue)
+    guard lastDetails[key] == nil,
+      !folded.findings.contains(where: { $0.0.persistentID == id && $0.0.code == key.code }),
+      let added = added[id], let addedDate = added.iso8601Date, let playDate = date.iso8601Date,
+      addedDate.timeIntervalSince(playDate) > 24 * 60 * 60
+    else { return }
+    folded.findings.append(
+      (
+        .timeline(
+          TimelineFinding(
+            persistentID: id, code: .playBeforeAdded,
+            detail: "play at \(date), added \(added)")), tag
+      ))
   }
 
   /// Whether a date added that differs from the first one is not the change that was last

@@ -179,6 +179,16 @@ enum ArchiveSchema {
       SELECT itunesid, successor FROM chain
       WHERE successor NOT IN (SELECT itunesid FROM successors)
     ;
+    CREATE VIEW IF NOT EXISTS playsbeforeadded AS
+      SELECT s.itunesid AS itunesid, s.name AS name, a.name AS artist, MIN(p.date) AS firstplay,
+        ad.date AS added, julianday(ad.date) - julianday(MIN(p.date)) AS days
+        FROM plays p
+        JOIN songs s ON s.itunesid = p.itunesid
+        JOIN artists a ON a.id = s.artistid
+        JOIN added ad ON ad.itunesid = s.itunesid
+      GROUP BY s.itunesid
+      HAVING days > 1
+    ;
     CREATE VIEW IF NOT EXISTS removedsongs AS
       SELECT * FROM songs
       WHERE lastseen != (SELECT value FROM archivestate WHERE key = 'lasttag')

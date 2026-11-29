@@ -10,6 +10,7 @@ import Foundation
 enum TimelineFindingCode: String, Sendable {
   case dateAddedChanged
   case sharedPlayDate
+  case playBeforeAdded
 }
 
 /// What the timeline rules noticed about one song. See RFC 0005, "Shared play dates" and "Date

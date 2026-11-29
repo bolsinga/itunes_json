@@ -61,7 +61,8 @@ struct ArchiveWriterTests {
       db, "SELECT name FROM sqlite_master WHERE type IN ('table', 'view') ORDER BY name")
     for name in [
       "added", "albums", "archivestate", "artists", "findings", "lastplays", "playstate", "plays",
-      "released", "removedsongs", "sharedplaydates", "songs", "successors", "finalsuccessors",
+      "playsbeforeadded", "released", "removedsongs", "sharedplaydates", "songs", "successors",
+      "finalsuccessors",
       "tracks",
     ] {
       #expect(names.contains([name]), "\(name)")
@@ -228,6 +229,20 @@ struct ArchiveWriterTests {
     #expect(
       try await query(db, "SELECT itunesid, count FROM lastplays ORDER BY 1")
         == [["1", "5"], ["2", "5"], ["3", "5"], ["4", "6"]])
+  }
+
+  @Test func playsBeforeTheDateAddedAreListed() async throws {
+    let db = try await database()
+    var state = ArchiveState()
+    try await write(
+      db, &state, "t1",
+      [
+        track(id: 1, dateAdded: "2026-04-01T10:00:00Z", playCount: 2, playDate: Self.mar1),
+        track(id: 2, name: "Other", playCount: 1, playDate: Self.mar9, trackNumber: 2),
+      ])
+    #expect(
+      try await query(db, "SELECT itunesid, name, artist, firstplay, added FROM playsbeforeadded")
+        == [["1", "Song", "Artist", Self.mar1, "2026-04-01T10:00:00Z"]])
   }
 
   @Test func songThatLeavesStaysAndIsListedAsRemoved() async throws {
