@@ -55,7 +55,11 @@ This will iterate through a git repository with listening history and execute th
 - `flat` - This will query the flat databases, written to standard out.
 
 ### archive
-This will iterate through a git repository and create an archive (normalized) database of all the artists, albums, songs, and plays. It needs some work to properly fix some issues with the data. Right now the full history does not archive: it needs the lax schema flags, and some tracks in it lack a year or a track count (see the Data issues on GitHub and [RFC 0003](docs/rfcs/0003-history-iteration-commands.md)). Once this is straightened out, this logic will be used to backup the music data nightly into the archive (normalized) database.
+This will iterate through a git repository and build an archive database of all the artists, albums, songs and plays. Each snapshot is applied in order, oldest first, and a snapshot that the archive already has is not applied again, so running it again only adds the newer snapshots. The database follows [RFC 0005](docs/rfcs/0005-derived-archive.md): the catalog comes from the newest data, and the play counts, play dates and dates added come from the history. Problems in the data are written to the `findings` table, and not fixed.
+
+- `--clear` deletes the database first, to build it again from the whole history. A database of another schema version has to be built again this way.
+- `--report` prints what is wrong in the newest snapshot, which is the data to fix in Music.
+- `--verify` rebuilds the history into a temporary database and fails if it differs from the archive.
 
 ## Future
 Back up to a single already existing database file, instead of many snapshots of data. Music will only tell you the last time a song was played. This database will have all the times it was played. I have backup data dating to 01/01/2006 to work with.

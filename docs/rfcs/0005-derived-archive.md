@@ -1,6 +1,6 @@
 # RFC 0005: A Derived Archive Database
 
-Status: Accepted (approved 2026-11-27; implementation is in progress, see the PRs labeled RFC 0005)
+Status: Accepted (approved 2026-11-27). `archive` is implemented. Removing `patch` and `repair` is not done.
 
 ## Summary
 
@@ -238,7 +238,7 @@ Each snapshot does not become a flat database on the way to the archive. The ste
 
 ### What happens to the existing commands
 
-- **`archive`:** new implementation, same name. Its SQL constants and its lax flags go away.
+- **`archive`:** new implementation, same name (done). Its SQL constants, `Database.archive(into:)` and its `--lax-schema` option are gone, and the step is the default. The lax flags and the `artistids` and `albumids` tables stay in the schema that `backup`, `batch` and `query` use, which the archive does not share.
 - **`patch` and `repair`:** not needed to build the database. They can stay while the new `archive` is checked against the history, then be removed. What they do for the database moves as follows:
 
   | What repair does | In this design |
