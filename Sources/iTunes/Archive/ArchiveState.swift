@@ -37,13 +37,14 @@ struct SuccessorRow: Hashable, Sendable {
   let carried: Int
 }
 
-/// A row to add to `dateaddedchanges`: the date added of a song is not the one that was kept.
+/// A row to add to `dateaddedchanges`: the date added of a song is not the one that was kept. For a
+/// purchased track the date added now is kept from then on.
 struct DateAddedChangeRow: Hashable, Sendable {
   let persistentID: UInt
   let tag: String
-  /// The date added that is kept.
-  let first: String
-  /// The date added of the song's last change, or `first` when it is the first change.
+  /// The date added that was kept before this change.
+  let kept: String
+  /// The date added of the song's last change, or `kept` when it is the first change.
   let previous: String
   let now: String
   /// `now` minus `previous`, in seconds. It is 0 if a date cannot be read.
@@ -56,12 +57,12 @@ struct DateAddedChangeRow: Hashable, Sendable {
   let trackType: String
 
   init(
-    persistentID: UInt, tag: String, first: String, previous: String, now: String,
+    persistentID: UInt, tag: String, kept: String, previous: String, now: String,
     dateModified: String, kind: String, trackType: String
   ) {
     self.persistentID = persistentID
     self.tag = tag
-    self.first = first
+    self.kept = kept
     self.previous = previous
     self.now = now
     if let before = previous.iso8601Date, let after = now.iso8601Date {

@@ -72,7 +72,7 @@ extension ArchiveState {
           if first.differsBeyondQuirk(from: date), isNewDateAddedChange(date, of: id) {
             dateAddedChanges.append(
               DateAddedChangeRow(
-                persistentID: id, tag: tag, first: first,
+                persistentID: id, tag: tag, kept: first,
                 previous: lastDateAddedChange(of: id) ?? first,
                 now: date, dateModified: track.dateModified ?? "", kind: track.kind ?? "",
                 trackType: track.trackType ?? ""))
@@ -81,8 +81,13 @@ extension ArchiveState {
                 .timeline(
                   TimelineFinding(
                     persistentID: id, code: .dateAddedChanged,
-                    detail: "first \(first), now \(date)")), tag
+                    detail: "kept \(first), now \(date)")), tag
               ))
+            // Music fixes the date added of what it sold, so the latest one is the one to keep.
+            if track.isPurchased {
+              added[id] = date
+              newAdded.append(DateRow(persistentID: id, date: date))
+            }
           }
         } else {
           added[id] = date
@@ -347,4 +352,9 @@ extension String {
     case .orderedAscending, .orderedDescending: return true
     }
   }
+}
+
+extension Track {
+  /// A track bought from the store, which Music keeps up to date.
+  fileprivate var isPurchased: Bool { kind?.hasPrefix("Purchased") == true }
 }
