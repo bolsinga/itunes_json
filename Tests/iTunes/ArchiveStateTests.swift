@@ -319,6 +319,22 @@ struct ArchiveStateTests {
     #expect(fifth.plays.map(\.delta) == [4])
   }
 
+  @Test func playFindingIsNotWrittenAgainWhenItsDatesMovedByWholeHours() {
+    var state = ArchiveState()
+    func dateBackward(_ tag: String, _ date: String) -> Int {
+      state.apply(snapshot(tag, [track(id: 1, playCount: 12, playDate: date)])).findings
+        .filter { $0.code == "dateBackward" }.count
+    }
+    // The count dropped, and then the date is back while the count is the same.
+    _ = state.apply(snapshot("t1", [track(id: 1, playCount: 13, playDate: Self.mar9)]))
+    _ = state.apply(snapshot("t2", [track(id: 1, playCount: 12, playDate: Self.feb3)]))
+    #expect(dateBackward("t3", "2026-02-03T11:11:12Z") == 1)
+    // The same date, an hour later, is not new.
+    #expect(dateBackward("t4", "2026-02-03T12:11:12Z") == 0)
+    // A date that moved further is.
+    #expect(dateBackward("t5", Self.mar1) == 1)
+  }
+
   @Test func findingsWithDifferentCodesDoNotHideEachOther() {
     var state = ArchiveState()
     func tracks() -> [Track] {
