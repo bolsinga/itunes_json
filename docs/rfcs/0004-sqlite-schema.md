@@ -8,7 +8,7 @@ Status: Removed. This is the schema of the databases that `backup --sql-code`, `
 
 ## Motivation
 
-The schema lives only in Swift string literals. The README example query uses the `plays.count` column (see Example queries), and the commented-out queries in `database_building_scripts/db.sh` target an older schema. Contributors need one reference for the DDL, constraints, lax flags and known sharp edges.
+The schema lives only in Swift string literals. The README example query uses the `plays.count` column (see Example queries), and the commented-out queries in `database_building_scripts/db.sh` (since removed) target an older schema. Contributors need one reference for the DDL, constraints, lax flags and known sharp edges.
 
 ## Detailed design
 
@@ -257,7 +257,7 @@ Indexes on the child columns of a foreign key also speed up deletes. With `PRAGM
 
 ### Example queries
 
-An older schema had `plays.songid` and `plays.delta` columns. Queries that use them, such as the commented-out ones in `database_building_scripts/db.sh` (`songid`, `delta`, `songs.id`, `tracks.sid`, `newer.tracks` with song/track columns), fail with errors like `no such column: p.delta`. A query that lists plays in order, like the one in the README, is:
+An older schema had `plays.songid` and `plays.delta` columns. Queries that use them, such as the commented-out ones in `database_building_scripts/db.sh` (since removed) (`songid`, `delta`, `songs.id`, `tracks.sid`, `newer.tracks` with song/track columns), fail with errors like `no such column: p.delta`. A query that lists plays in order, like the one in the README, is:
 
 ```sql
 SELECT s.name AS song, a.name AS artist, p.date, p.count

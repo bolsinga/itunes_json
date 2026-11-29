@@ -8,7 +8,6 @@ Swift package that snapshots the Music library to JSON, commits each snapshot to
 - `Sources/tunes/Program.swift` is only an `@main` shim.
 - `Tests/iTunes/` uses Swift Testing (`@Test`).
 - `iTunesJson/` is the Xcode app that wraps the package so macOS remembers the Music Library permission. Its project uses the package at the repo root as a local package (`relativePath = ..`), and `iTunesJson/iTunesJson/Program.swift` only calls `iTunes.Program.main()`.
-- `database_building_scripts/db.sh` is an old helper script for databases that `tunes` no longer builds (see RFC 0004).
 
 ## Build and test
 
