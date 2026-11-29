@@ -264,7 +264,7 @@ Each open issue labeled Data has a plan. They fall into four kinds.
 | [#328](https://github.com/bolsinga/itunes_json/issues/328) DST shift | Not fixable here | A bug in Music. The history has the values, and the archive reads a shift of 1 to 4 whole hours as the same date. |
 | [#935](https://github.com/bolsinga/itunes_json/issues/935) year 0, [#936](https://github.com/bolsinga/itunes_json/issues/936) no track count | Fix it in Music | The track is excluded and reported until the next snapshot is good. |
 
-**Fix it in Music.** #935 and #936 are a class of issue whose fix is to correct the track in the Music app, so that the next snapshot is good. The archive does nothing special for them beyond the `invalidTrack` finding. The author expected the newest Music data to have them fixed already. On 2026-11-28 it had not: 132 music tracks were still invalid, all in the newest snapshot, and they are listed by `backup --report`. They are in this class and are fixed the same way, and when a track becomes valid its history is folded, with no rebuild (see "Invalid tracks").
+**Fix it in Music.** #935 and #936 are a class of issue whose fix is to correct the track in the Music app, so that the next snapshot is good. The archive does nothing special for them beyond the `invalidTrack` finding. Any that are left in the library are listed by `backup --report`. When a track becomes valid its history is folded, with no rebuild (see "Invalid tracks").
 
 ## Alternatives considered
 
@@ -294,7 +294,7 @@ The rules were untested on the full history, so these were run first, on 2026-11
 5. **Candidates for a changed ID.** `archive --id-changes` (hidden), which reads every snapshot, lists them. See "Open questions".
 6. **`plays.count` is the running sum of `plays.delta`.** It holds for every song.
 7. **`albumSplit` by reason.** There are 3 left: 2 where the owners of a compilation differ and 1 where one owner has several variants.
-8. **`invalidTrack` in the newest snapshot.** Not zero. See "Fix it in Music".
+8. **`invalidTrack` in the newest snapshot.** Some tracks were still invalid. They are fixed in Music (see "Fix it in Music").
 9. **`sortNameFilled`.** There are 8, so the report is kept (#941).
 10. **Fixtures with a known problem.** The Neil Young sort name (#921) and a duplicate ID (#924) are in the tests.
 
