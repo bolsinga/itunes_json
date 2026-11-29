@@ -1,6 +1,6 @@
 # RFC 0004: SQLite Schema and SQL Generation
 
-Status: Documented (describes existing behavior). The `archive` database no longer uses this schema; see RFC 0005.
+Status: Removed. This is the schema of the databases that `backup --sql-code`, `--db` and `--flat`, and `batch` and `query`, built. They were removed once the archive (RFC 0005) had its own schema, so this is kept for the record. The code is in the git history before the PR that removed it.
 
 ## Summary
 
@@ -8,13 +8,13 @@ Status: Documented (describes existing behavior). The `archive` database no long
 
 ## Motivation
 
-The schema lives only in Swift string literals. The README example query uses the `plays.count` column (see Example queries), and the commented-out queries in `database_building_scripts/db.sh` target an older schema. Contributors need one reference for the DDL, constraints, lax flags and known sharp edges.
+The schema lives only in Swift string literals. The README example query uses the `plays.count` column (see Example queries), and the commented-out queries in `database_building_scripts/db.sh` (since removed) target an older schema. Contributors need one reference for the DDL, constraints, lax flags and known sharp edges.
 
 ## Detailed design
 
 ### Pipeline
 
-- `Track.isSQLEncodable` (Track+SQLEncodable.swift) drops podcasts, voice memos, TV shows, apps, books, video, PDFs, iTunes LP/Extras, streams, QuickTime movies, tracks with no artist (`artist ?? albumArtist`), and remote tracks with no kind and zero time. Both formats use it.
+- `Track.isMusic` (Track+SQLEncodable.swift) drops podcasts, voice memos, TV shows, apps, books, video, PDFs, iTunes LP/Extras, streams, QuickTime movies, tracks with no artist (`artist ?? albumArtist`), and remote tracks with no kind and zero time. Both formats use it.
 - Normalized: `Track.trackRow` builds a `TrackRow` (RowAlbum, RowArtist, RowSong, optional RowPlay, RowAdd, RowRelease). `TrackRowEncoder` hands rows to `*TableBuilder`s (protocol `TableBuilder`: `schema(constraints:)`, `rows`, `statements`, `argumentBuilder`).
 - Table order is fixed: artists, albums, songs, added, released, plays, then views (`TracksDBEncoder.encode`, `TracksSQLSourceEncoder.sqlStatements`). Both start with `PRAGMA foreign_keys = ON;`.
 - Flat: `FlatDBEncoder` runs one transaction: schema, then one prepared INSERT per track. It throws `errorNoItems` for an empty list. It does not set the foreign key pragma (it has no keys).
@@ -211,7 +211,7 @@ The `CHECK`s on track number, track count, year and duration (`> 0`) can no long
 
 The goal is a database with no made-up values: every track has a track number, track count, year and duration, each greater than zero. A track that lacks one is a data problem, so generation fails with an error naming every such track and what it lacks (`MissingValuesError`, Track+RequiredValues.swift), for the normalized tables (strict and lax), the `--sql-code` output and the flat table alike. Absent, zero and negative numbers all count as missing. Nothing is written as `-1`, and the lax flags do not change this, because they only remove `UNIQUE` and `CHECK` constraints and the check is made before any row is built. The columns are `NOT NULL`, and NULL is not used for unknown values. A `CHECK` accepts NULL and `UNIQUE` treats NULLs as distinct, so NULL would hide the problem the error exposes.
 
-Music leaves out the disc count and disc number for many single-disc albums, which means `1` and `1`, so a missing or zero value is written as `1`. Compilation defaults to `0`, and composer, comments and sort names to `''`. A track with no artist is not written (`isSQLEncodable`). A missing album name is written as the empty name and fails the strict albums check (`CHECK(length(name) > 0)`). A play row with a count but no date has the date `''` and is logged as `noPlayDate`, and a track with no added or release date has no row in `added` or `released`.
+Music leaves out the disc count and disc number for many single-disc albums, which means `1` and `1`, so a missing or zero value is written as `1`. Compilation defaults to `0`, and composer, comments and sort names to `''`. A track with no artist is not written (`isMusic`). A missing album name is written as the empty name and fails the strict albums check (`CHECK(length(name) > 0)`). A play row with a count but no date has the date `''` and is logged as `noPlayDate`, and a track with no added or release date has no row in `added` or `released`.
 
 Where the data lacks values, in the author's history: audio tracks are almost always complete, and names, artists, albums, track numbers and durations are missing in none of the snapshots sampled. Two groups are not. Tracks with a year of `0` ([#935](https://github.com/bolsinga/itunes_json/issues/935)) and recently added tracks with no track count ([#936](https://github.com/bolsinga/itunes_json/issues/936)) are in the library data and not read from the wrong place: `Track+MediaItem.swift` leaves out a zero track count, disc count and disc number, and copies a zero year, track number and duration as they are. Until those are corrected in the data (a patch, see RFC 0002), generation on the full history fails on them. Separately, some snapshots have two library entries with one `persistentID` ([#924](https://github.com/bolsinga/itunes_json/issues/924)), which `songs` rejects because `itunesid` is its primary key.
 
@@ -257,7 +257,7 @@ Indexes on the child columns of a foreign key also speed up deletes. With `PRAGM
 
 ### Example queries
 
-An older schema had `plays.songid` and `plays.delta` columns. Queries that use them, such as the commented-out ones in `database_building_scripts/db.sh` (`songid`, `delta`, `songs.id`, `tracks.sid`, `newer.tracks` with song/track columns), fail with errors like `no such column: p.delta`. A query that lists plays in order, like the one in the README, is:
+An older schema had `plays.songid` and `plays.delta` columns. Queries that use them, such as the commented-out ones in `database_building_scripts/db.sh` (since removed) (`songid`, `delta`, `songs.id`, `tracks.sid`, `newer.tracks` with song/track columns), fail with errors like `no such column: p.delta`. A query that lists plays in order, like the one in the README, is:
 
 ```sql
 SELECT s.name AS song, a.name AS artist, p.date, p.count

@@ -17,8 +17,8 @@ extension Track: Comparable {
   fileprivate var compareTrackNumber: Int { trackNumber ?? 1 }
 
   static func < (lhs: Track, rhs: Track) -> Bool {
-    let lhEncodable = lhs.isSQLEncodable
-    let rhEncodable = rhs.isSQLEncodable
+    let lhEncodable = lhs.isMusic
+    let rhEncodable = rhs.isMusic
 
     if lhEncodable == rhEncodable {
       let lhArtist = lhs.compareArtist

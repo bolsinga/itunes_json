@@ -61,7 +61,7 @@ struct IDChangeFinder: Sendable {
   /// Adds the music of the next snapshot. An ID that two entries have is read from the first one.
   mutating func add(_ snapshot: Tag<[Track]>) {
     var seen = Set<UInt>()
-    for track in snapshot.item where track.isSQLEncodable {
+    for track in snapshot.item where track.isMusic {
       guard seen.insert(track.persistentID).inserted else { continue }
       let sighting = Sighting(
         index: snapshots, tag: snapshot.tag,

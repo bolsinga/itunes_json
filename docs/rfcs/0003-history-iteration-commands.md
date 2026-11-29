@@ -65,7 +65,7 @@ The README's Future goal: back up into a single existing database instead of man
 
 ### Tests
 
-`Tests/iTunes` uses Swift Testing (`@Test`) against target `iTunesTests`. The suite covers `Tag`, `StructuredTag`, `TagListExtraction` (the tag filter), git name and string helpers (`StringGitName`, `StringPruning`), `GitBackupName`, `SQLiteStatement` and `DatabaseRow`, plus the database layer (schema, SQL code, strict tables, missing values, foreign keys and journal mode). The archive has its own tests: the catalog reduction, the play fold, the state, the writer, the reader, the driver, the report and the comparison with a rebuild. Run them with `swift test`.
+`Tests/iTunes` uses Swift Testing (`@Test`) against target `iTunesTests`. The suite covers `Tag`, `StructuredTag`, `TagListExtraction` (the tag filter), git name and string helpers (`StringGitName`, `StringPruning`), `GitBackupName` and the journal mode of `Database`. The archive has its own tests: the catalog reduction, the play fold, the state, the writer, the reader, the driver, the report and the comparison with a rebuild. Run them with `swift test`.
 
 Not covered:
 

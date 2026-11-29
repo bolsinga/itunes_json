@@ -9,7 +9,7 @@ import Foundation
 
 extension Track {
   var reducedTrack: Track? {
-    guard self.isSQLEncodable else { return nil }
+    guard self.isMusic else { return nil }
     return self.pruned
   }
 }

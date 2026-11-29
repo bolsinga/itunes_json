@@ -23,7 +23,7 @@ struct ArchiveReport: Sendable {
   let sections: [Section]
 
   init(tag: String, tracks: [Track]) {
-    let music = tracks.filter(\.isSQLEncodable)
+    let music = tracks.filter(\.isMusic)
     let reduction = CatalogReduction(Tag(tag: tag, item: music))
     let names = Dictionary(
       reduction.entries.map { ($0.persistentID, $0) }, uniquingKeysWith: { first, _ in first })

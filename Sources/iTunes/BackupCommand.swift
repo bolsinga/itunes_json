@@ -8,17 +8,11 @@ import ArgumentParser
 import Foundation
 
 /// The destination type for the Track data.
-enum DestinationContext: EnumerableFlag {
+enum Destination: EnumerableFlag {
   /// Emit a JSON string representing the Tracks.
   case json
   /// Emit JSON representing the Tracks and add to a git repository
   case jsonGit
-  /// Emit Normalized SQLite code that represents the Tracks.
-  case sqlCode
-  /// Emit a Normalized sqlite3 database that represents the Tracks.
-  case db
-  /// Emit a Flat sqlite3 database that represents the Tracks.
-  case flat
 
   fileprivate func outputFile(using directory: URL, name: String?) -> URL? {
     let name = name ?? "iTunes".defaultDestinationName
@@ -29,15 +23,10 @@ enum DestinationContext: EnumerableFlag {
     switch self {
     case .json, .jsonGit:
       "json"
-    case .sqlCode:
-      "sql"
-    case .db, .flat:
-      "db"
     }
   }
 }
 
-extension SchemaConstraints: EnumerableFlag {}
 extension Source: EnumerableFlag {}
 
 struct BackupCommand: AsyncParsableCommand {
@@ -53,24 +42,17 @@ struct BackupCommand: AsyncParsableCommand {
 
   /// Output destination type.
   @Flag(help: "Output Destination type. Format Track data will be written out as.") var destination:
-    DestinationContext = .json
+    Destination = .json
   /// Should Tracks be reduced
   @Flag(
     help:
       "Reduce Tracks to minimum required fields and music related only. Defaults to false."
   ) var reduce: Bool = false
 
-  /// Lax normalized database schema table constraints. Only applicable with --sql-code or --db.
-  @Flag(
-    help:
-      "Lax normalized database schema table constraints. Only applicable with --sql-code or --db."
-  )
-  var laxSchema: [SchemaFlag] = []
-
   /// Report what is wrong in the data, and do not back it up.
   @Flag(
     help:
-      "Print what is wrong in the library data now, as the archive finds it, and do not back it up. Uses the same Input Source, --reduce and --patch-url as a backup, and ignores the destination."
+      "Print what is wrong in the library data now, as the archive finds it, and do not back it up. Uses the same Input Source and --reduce as a backup, and ignores the destination."
   ) var report: Bool = false
 
   /// Optional Output Directory for output file.
@@ -108,10 +90,6 @@ struct BackupCommand: AsyncParsableCommand {
     // A report writes nothing, so it has no destination to check.
     guard !report else { return }
     switch destination {
-    case .db, .flat:
-      if outputFile == nil {
-        throw ValidationError("\(destination) requires an outputFile to be set")
-      }
     case .jsonGit:
       if outputDirectory == nil {
         throw ValidationError("\(destination) requires an outputDirectory to be set")
@@ -130,30 +108,25 @@ struct BackupCommand: AsyncParsableCommand {
     return .file(outputFile)
   }
 
-  private var context: Destination {
+  /// An empty track list throws, so a failed or unauthorized read cannot overwrite a backup or
+  /// create an empty commit.
+  private func emit(_ tracks: [Track]) async throws {
+    enum EmitError: Error {
+      case noTracks
+    }
+    guard !tracks.isEmpty else { throw EmitError.noTracks }
+
+    let data = try tracks.sorted().jsonData()
     switch destination {
     case .json:
-      return .json(output)
+      try output.emit(data)
     case .jsonGit:
       guard let outputDirectory else {
         preconditionFailure(".jsonGit requires an output directory. failed validation")
       }
-      return .jsonGit(
-        GitBackupContext(
-          repository: Repository(directory: outputDirectory), version: Self.configuration.version))
-    case .sqlCode:
-      return .sqlCode(
-        SQLCodeContext(output: output, schemaOptions: laxSchema.schemaOptions, loggingToken: nil))
-    case .db:
-      guard let outputFile else {
-        preconditionFailure(".db requires an output file. failed validation")
-      }
-      return .db(
-        .normalized(
-          DatabaseContext(storage: .file(outputFile), schemaOptions: laxSchema.schemaOptions)))
-    case .flat:
-      guard let outputFile else { fatalError(".flat requires an output file. failed validation") }
-      return .db(.flat(FlatTracksDatabaseContext(storage: .file(outputFile))))
+      try await GitBackupContext(
+        repository: Repository(directory: outputDirectory), version: Self.configuration.version
+      ).write(data: data)
     }
   }
 
@@ -162,6 +135,6 @@ struct BackupCommand: AsyncParsableCommand {
       print(ArchiveReport(tag: "live", tracks: try await tracks()).text)
       return
     }
-    try await context.emit(tracks())
+    try await emit(tracks())
   }
 }

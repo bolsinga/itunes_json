@@ -22,3 +22,14 @@ enum Output {
     }
   }
 }
+
+extension Output {
+  func emit(_ data: Data) throws {
+    switch self {
+    case .file(let url):
+      try data.write(to: url, options: .atomic)
+    case .standardOut:
+      print("\(try data.asUTF8String())")
+    }
+  }
+}

@@ -54,22 +54,6 @@ struct DatabaseJournalTests {
     await db.close()
   }
 
-  // The bytes from a file database and from a memory database both read as rollback journal files.
-  @Test(arguments: [true, false])
-  func serializedDatabaseIsNotWAL(_ useFile: Bool) async throws {
-    let directory = try makeDirectory()
-    defer { try? FileManager.default.removeItem(at: directory) }
-
-    let storage: DatabaseStorage =
-      useFile ? .file(directory.appending(path: "journal.db")) : .memory
-    let db = try Database(context: Database.Context(storage: storage, loggingToken: nil))
-    try await fill(db)
-    let data = try await db.data()
-    await db.close()
-
-    #expect(fileFormatVersions(data) == [1, 1])
-  }
-
   // Opening a database file that is already in WAL mode puts it back in the rollback journal
   // mode.
   @Test func existingWALFileIsReturnedToTheRollbackJournal() async throws {

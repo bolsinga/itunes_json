@@ -3,8 +3,7 @@ This uses the [iTunesLibrary framework](https://developer.apple.com/documentatio
 
 It can backup to a file or commit to a git repository for listening history. The files will be committed to git with a tag indicating the snapshot date (as well as a version). It will not write over existing tags.
 
-It can also emit SQL (normalized only) or a SQLite3 database (normalized or flat). `tunes backup --sql-code | sqlite3 /tmp/itunes.db` The schema is described in [RFC 0004](docs/rfcs/0004-sqlite-schema.md). Then you can get information such as last playdates in order: `SELECT s.name, a.name, p.date, p.count FROM songs s, artists a, plays p WHERE s.artistid=a.id AND p.itunesid=s.itunesid ORDER BY p.date;` The `plays` table holds the play count Music reports, not the number of plays since the last backup.
-The normalized schema is strict by default. In order to allow work to be done while the data may be incomplete, there are options to create the tables with lax schema constraints.
+The archive database (below) is built from that git history.
 
 To have a regular backup schedule, run this as a LaunchAgent. In macOS Sequoia, it must be run in an application bundle with permission to use the Music Library, or it will re-request Music Library permission on every launch. The `iTunesJson` directory is that application: an Xcode project that gives `tunes` a bundle identifier and `NSAppleMusicUsageDescription`, and uses this package as a local package.
 
@@ -13,10 +12,6 @@ The json output of this program is also used as input to [web generator](https:/
 ## Archive
 
 The archive is useful when there is listening history in a git repository created by this program. It allows the data to be mined.
-
-`backup --db` and `backup --flat` write two database formats.
-- Normalized: It has four tables: artists, albums, songs, plays. They each reference each other via IDs. The intent is that an artist only appears once, etc.
-- Flat: It has a single table, which is all the tracks that are SQL encodable (aka music tracks), with the columns non unique. This will be useful for more data mining.
 
 ### archive
 This will iterate through a git repository and build an archive database of all the artists, albums, songs and plays. Each snapshot is applied in order, oldest first, and a snapshot that the archive already has is not applied again, so running it again only adds the newer snapshots. The database follows [RFC 0005](docs/rfcs/0005-derived-archive.md): the catalog comes from the newest data, and the play counts, play dates and dates added come from the history. Problems in the data are written to the `findings` table, and not fixed.
