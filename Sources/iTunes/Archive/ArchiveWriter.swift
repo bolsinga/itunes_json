@@ -12,11 +12,23 @@ extension Logger {
   fileprivate static let archiveWriter = Logger(category: "archiveWriter")
 }
 
-enum ArchiveWriteError: Error, Equatable {
+enum ArchiveWriteError: Error, Equatable, CustomStringConvertible {
   /// The snapshot is not newer than the last one that was applied.
   case notNewer(tag: String, lastTag: String)
+  /// The archive was written by a version of the schema that this one cannot update.
+  case schemaVersion(found: String, expected: String)
   case noArtist(persistentID: UInt)
   case noAlbumName(persistentID: UInt)
+
+  var description: String {
+    switch self {
+    case .notNewer(let tag, let lastTag): "\(tag) is not newer than the last snapshot, \(lastTag)."
+    case .schemaVersion(let found, let expected):
+      "The archive has schema version \(found), and this version needs \(expected). Build it again with --clear."
+    case .noArtist(let id): "The track \(id) has no artist."
+    case .noAlbumName(let id): "The track \(id) has no album name."
+    }
+  }
 }
 
 extension Database {
@@ -25,6 +37,15 @@ extension Database {
   func prepareArchive() throws {
     try execute("PRAGMA foreign_keys = ON")
     try transaction { db in
+      // An archive of another schema version has other tables, and `CREATE TABLE IF NOT EXISTS`
+      // would leave them as they are. It has to be built again.
+      let exists = try db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'archivestate'")
+      defer { exists.close() }
+      if !(try db.run(exists, []).isEmpty),
+        let found = try db.readArchiveState("schemaversion"), found != ArchiveSchema.version
+      {
+        throw ArchiveWriteError.schemaVersion(found: found, expected: ArchiveSchema.version)
+      }
       try db.execute(ArchiveSchema.tables)
       try db.execute(ArchiveSchema.views)
       try db.setArchiveState("schemaversion", ArchiveSchema.version)
@@ -231,11 +252,13 @@ extension Database {
     let upsertState = try prepare(
       "INSERT INTO playstate (itunesid, seencount, seendate) VALUES (?, ?, ?) ON CONFLICT(itunesid) DO UPDATE SET seencount = excluded.seencount, seendate = excluded.seendate"
     )
+    let updateMusicCount = try prepare("UPDATE playstate SET musiccount = ? WHERE itunesid = ?")
     defer {
       insertAdded.close()
       insertReleased.close()
       insertPlay.close()
       upsertState.close()
+      updateMusicCount.close()
     }
     for row in changes.added {
       try run(insertAdded, [.string(String(row.persistentID)), .string(row.date)])
@@ -255,6 +278,10 @@ extension Database {
       try run(
         upsertState,
         [.string(String(id)), .integer(Int64(state.seenCount)), .string(state.seenDate)])
+    }
+    // The row is there, because a song with a count has a state.
+    for (id, count) in changes.musicCounts.sorted(by: { $0.key < $1.key }) {
+      try run(updateMusicCount, [.integer(Int64(count)), .string(String(id))])
     }
   }
 }

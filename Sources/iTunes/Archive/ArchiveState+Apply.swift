@@ -89,11 +89,19 @@ extension ArchiveState {
       fold(
         PlayObservation(count: track.playCount ?? 0, date: track.playDateUTC), of: id, tag: tag,
         into: &folded)
+
+      // Music's own count, which the derived total can be higher than.
+      let count = track.playCount ?? 0
+      if musicCounts[id, default: 0] != count {
+        musicCounts[id] = count == 0 ? nil : count
+        folded.musicCounts[id] = count
+      }
     }
 
     let records = record(findings + folded.findings, tag: tag)
     return SnapshotChanges(
       tag: tag, songs: reduction.tracks, plays: folded.plays, playStates: folded.states,
+      musicCounts: folded.musicCounts,
       added: newAdded, released: newReleased, findings: records,
       activeOtherFindings: activeOtherFindings.sorted {
         ($0.code, $0.detail) < ($1.code, $1.detail)
@@ -105,6 +113,7 @@ extension ArchiveState {
   private struct Folded {
     var plays = [PlayRow]()
     var states = [UInt: PlayState]()
+    var musicCounts = [UInt: Int]()
     var findings = [(Finding, String)]()
   }
 

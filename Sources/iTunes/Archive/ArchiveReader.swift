@@ -29,10 +29,13 @@ extension Database {
   fileprivate func readState() throws -> ArchiveState {
     var state = ArchiveState()
 
-    for row in try rows("SELECT itunesid, seencount, seendate FROM playstate") {
+    for row in try rows("SELECT itunesid, seencount, seendate, musiccount FROM playstate") {
       guard let id = row[0].persistentID, let count = row[1].integer, let date = row[2].string
       else { continue }
       state.playStates[id] = PlayState(seenCount: Int(count), seenDate: date)
+      if let musicCount = row[3].integer, musicCount != 0 {
+        state.musicCounts[id] = Int(musicCount)
+      }
     }
     for row in try rows("SELECT itunesid, MAX(count) FROM plays GROUP BY itunesid") {
       guard let id = row[0].persistentID, let count = row[1].integer else { continue }

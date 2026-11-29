@@ -161,6 +161,52 @@ struct ArchiveWriterTests {
     #expect(try await query(db, "SELECT count FROM lastplays") == [["45"]])
   }
 
+  @Test func musicCountIsKeptNextToTheDerivedTotal() async throws {
+    let db = try await database()
+    var state = ArchiveState()
+    try await write(db, &state, "t1", [track(id: 1, playCount: 40, playDate: Self.mar1)])
+    #expect(try await query(db, "SELECT musiccount FROM playstate") == [["40"]])
+    #expect(try await query(db, "SELECT itunesid FROM lostplays").isEmpty)
+    // Music drops the count and the song is played, which is a reset and a play.
+    try await write(db, &state, "t2", [track(id: 1, playCount: 3, playDate: Self.mar9)])
+    #expect(try await query(db, "SELECT musiccount FROM playstate") == [["3"]])
+    #expect(try await query(db, "SELECT count, musiccount FROM lastplays") == [["43", "3"]])
+    #expect(
+      try await query(db, "SELECT itunesid, playcount, musiccount, lost FROM lostplays")
+        == [["1", "43", "3", "40"]])
+    #expect(
+      try await query(db, "SELECT playcount, musicplaycount FROM tracks") == [
+        ["40", "3"], ["43", "3"],
+      ])
+    // Music drops the count to 0 and keeps the date.
+    try await write(db, &state, "t3", [track(id: 1, playCount: 0, playDate: Self.mar9)])
+    #expect(try await query(db, "SELECT musiccount FROM playstate") == [["0"]])
+    #expect(try await query(db, "SELECT lost FROM lostplays") == [["43"]])
+  }
+
+  @Test func musicCountIsKeptForAPlayThatIsWaitingForALaterDate() async throws {
+    let db = try await database()
+    var state = ArchiveState()
+    try await write(db, &state, "t1", [track(id: 1, playCount: 40, playDate: Self.mar1)])
+    // The count goes up and the date does not move, so the play waits.
+    try await write(db, &state, "t2", [track(id: 1, playCount: 41, playDate: Self.mar1)])
+    #expect(
+      try await query(db, "SELECT seencount, musiccount FROM playstate") == [["40", "41"]])
+    #expect(try await query(db, "SELECT count, musiccount FROM lastplays") == [["40", "41"]])
+    // The derived total is lower than Music's count, which is not a lost play.
+    #expect(try await query(db, "SELECT itunesid FROM lostplays").isEmpty)
+  }
+
+  @Test func archiveOfAnotherSchemaVersionIsRefused() async throws {
+    let db = try await database()
+    try await db.execute("UPDATE archivestate SET value = '1' WHERE key = 'schemaversion'")
+    await #expect(
+      throws: ArchiveWriteError.schemaVersion(found: "1", expected: ArchiveSchema.version)
+    ) {
+      try await db.prepareArchive()
+    }
+  }
+
   @Test func songThatLeavesStaysAndIsListedAsRemoved() async throws {
     let db = try await database()
     var state = ArchiveState()
@@ -274,7 +320,8 @@ struct ArchiveWriterTests {
 extension SnapshotChanges {
   fileprivate func with(tag: String) -> SnapshotChanges {
     SnapshotChanges(
-      tag: tag, songs: songs, plays: plays, playStates: playStates, added: added,
+      tag: tag, songs: songs, plays: plays, playStates: playStates, musicCounts: musicCounts,
+      added: added,
       released: released, findings: findings, activeOtherFindings: activeOtherFindings,
       partialAttributes: partialAttributes, pending: pending)
   }

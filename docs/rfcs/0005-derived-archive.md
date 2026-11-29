@@ -168,6 +168,7 @@ CREATE TABLE IF NOT EXISTS playstate (
   itunesid TEXT NOT NULL PRIMARY KEY,
   seencount INTEGER NOT NULL,
   seendate TEXT NOT NULL,            -- '' while nothing has been accepted (seencount is then 0)
+  musiccount INTEGER NOT NULL DEFAULT 0, -- Music's own play count, as of the last snapshot that had the song
   FOREIGN KEY(itunesid) REFERENCES songs(itunesid)
 ) STRICT;
 CREATE TABLE IF NOT EXISTS findings (
@@ -188,6 +189,8 @@ CREATE TABLE IF NOT EXISTS archivestate (
 - **`albums.artistid` is the album owner**, not the track's artist (see "Catalog rules"). `songs.artistid` stays the track's artist.
 - **`artistids` and `albumids` are removed.**
 - **The strict and lax flags do not apply to `archive`.** The rules produce data that satisfies the strict schema, so lax is not needed.
+- **Music's count next to the derived total (decided).** `plays.count` is the derived total, the plays that the history has. Music's own count is lower for a song whose count Music dropped (682 songs and 3,312 plays in the first full run), and the archive keeps both: `playstate.musiccount` is Music's count as of the last snapshot that had the song, and it is exact, which `seencount` is not for a play that waits for a later date. `lastplays` has `musiccount` next to `count`, and `tracks` has `musicplaycount` next to `playcount`. `lostplays` lists the songs whose derived total is higher than Music's count, with the difference. The derived total stays the default, since it is the listening history. A song whose derived total is lower than Music's count has a play that waits for a later date, and is not a lost play.
+- **Schema version.** The archive keeps `schemaversion` (now 2). An archive of another version has other tables, so `prepareArchive` refuses it, and the archive has to be built again with `--clear`.
 - **Views.** `lastplays` and `tracks` keep their meaning. `removedsongs` and `sharedplaydates` are new. The SQL is in `ArchiveSchema.swift`, and `Database.prepareArchive()` creates it and turns on foreign keys for the connection.
 
 ### Update and rebuild
