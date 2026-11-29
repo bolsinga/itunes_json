@@ -50,10 +50,11 @@ BackupCommand.run()
 - **iTunesLibrary** (`Track+MediaItem.swift`) builds each Track from an `ITLibMediaItem`. It uses `ITLibrary(apiVersion: "1.1")` and `allMediaItems`, in `Track.gatherAllTracks()`. The whole file is under `#if canImport(iTunesLibrary)`. Where the framework is absent, `Source.gather()` throws a local `iTunesError.notAvailable`. Most zero or unset numeric fields are omitted so they encode as absent. The exceptions are `year`, `trackNumber` and `totalTime`, which are copied as they are, so a zero is in the JSON (see "Missing values" in RFC 0004).
 - **MusicKit** (`Track+Song.swift`) calls `MusicAuthorization.request()` and logs the status with `Logger` (category `musickit.authorization`). It then issues a `MusicLibrarySectionedRequest<Album, Song>` and builds Tracks from the sections. Many fields are commented out because MusicKit does not provide them. MusicKit output is therefore sparser than iTunesLibrary output.
 
-After gathering, `Source.gather(reduce:)` does two things:
+After gathering, `Source.gather(reduce:)` does three things:
 
 1. With `--reduce`, `Track.reducedTrack` (`Track+Reduce.swift`) drops everything that is not `isSQLEncodable` (podcasts, voice memos, TV shows, apps, books, video, and so on; `Track+SQLEncodable.swift`). It then applies `Track.pruned` (`Track+Prune.swift`), which keeps only the fields the SQL schema and history need.
 2. `duplicateAndEmptyFieldsRemoved` (`Track+ReduceFields.swift`) turns empty strings into nil. It also drops `sort*` fields that merely repeat the unsorted field. This always runs, so git diffs stay small.
+3. `namesPrecomposed` (`Track+PrecomposedNames.swift`) turns the song name, album, artist and album artist into Unicode normalization form C, so accents are stored precomposed (`è` as U+00E8 and not `e` and U+0300). Both forms are valid UTF-8 and look the same, but SQLite, JSON and Java compare them as different, so a decomposed name does not match the same name stored precomposed (web_generator joins artists by name). It uses canonical equivalence only, so ligatures and full-width letters are left alone. The sort names, every other field and the location are not changed. A snapshot from before this has the names as Music gave them, and the history is not rewritten.
 
 ### Track (Track.swift and extensions)
 
