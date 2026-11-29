@@ -18,7 +18,7 @@ The schema lives only in Swift string literals. The README example query uses th
 - Normalized: `Track.trackRow` builds a `TrackRow` (RowAlbum, RowArtist, RowSong, optional RowPlay, RowAdd, RowRelease). `TrackRowEncoder` hands rows to `*TableBuilder`s (protocol `TableBuilder`: `schema(constraints:)`, `rows`, `statements`, `argumentBuilder`).
 - Table order is fixed: artists, albums, songs, added, released, plays, then views (`TracksDBEncoder.encode`, `TracksSQLSourceEncoder.sqlStatements`). Both start with `PRAGMA foreign_keys = ON;`.
 - Flat: `FlatDBEncoder` runs one transaction: schema, then one prepared INSERT per track. It throws `errorNoItems` for an empty list. It does not set the foreign key pragma (it has no keys).
-- Format selection: `DatabaseFormat.normalized(DatabaseContext)` or `.flat( FlatTracksDatabaseContext)`; `DatabaseStorage` is `.file(URL)` or `.memory` (`":memory:"`). `batch`, `query` and `archive` use `.memory` per tag.
+- Format selection: `DatabaseFormat.normalized(DatabaseContext)` or `.flat( FlatTracksDatabaseContext)`; `DatabaseStorage` is `.file(URL)` or `.memory` (`":memory:"`). `backup` uses `.file`. (`batch` and `query` used `.memory` per tag, and were removed.)
 
 ### SQL code vs .db file
 
@@ -36,7 +36,7 @@ A journal is the file SQLite uses to make a transaction all-or-nothing: if the p
 Where each kind of storage is used:
 
 - **File storage** is `backup --db`, `backup --flat`, `archive` (its own schema). The `backup` formats write into the file and then also serialize it with `sqlite3_serialize` and replace the file with those bytes, so only the file format matters, not the working journal. `archive` keeps one file open for the whole run and attaches it from each per-tag memory database. The mode is written into the file header when a connection sets it, and setting it on a file already in another mode converts that file, so a file left in WAL by another tool is returned to `DELETE` when opened here.
-- **Memory storage** is `batch --db`, `batch --flat` and `query`. A `:memory:` database has no file to journal, SQLite keeps its journal in memory whatever mode is requested, and the pragma is accepted and ignored. `sqlite3_serialize` of such a database writes a normal rollback-journal file header, so the `.db` files from `batch` are single files that need no care.
+- **Memory storage** was `batch --db`, `batch --flat` and `query`, which were removed. A `:memory:` database has no file to journal, SQLite keeps its journal in memory whatever mode is requested, and the pragma is accepted and ignored. `sqlite3_serialize` of such a database writes a normal rollback-journal file header, so the `.db` files from `batch` were single files that needed no care.
 
 `PRAGMA synchronous` sets how often SQLite forces data to the disk (an fsync) while committing. `FULL` is the default and the safest. `NORMAL` forces fewer of them. With a rollback journal, `NORMAL` leaves a small chance of a damaged file if the operating system or the power fails at exactly the wrong moment during a commit. A program crash alone is safe in every setting. It stays `NORMAL` because every database this tool writes can be rebuilt from the git history or the Music library by running the command again, so the faster setting is a reasonable trade. A database that becomes the only copy of its data should switch to `FULL`.
 
@@ -121,7 +121,7 @@ CREATE TABLE IF NOT EXISTS plays (
 
 Notes:
 
-- `artistids` and `albumids` are created empty by backup/batch. Only the old `archive` populated them (itunesid to artist/album id mapping), and the archive of RFC 0005 does not have them. They could be removed from this schema.
+- `artistids` and `albumids` are created empty by backup. Only the old `archive` populated them (itunesid to artist/album id mapping), and the archive of RFC 0005 does not have them. They could be removed from this schema.
 - `added` and `released` are always created strict (`TracksDBEncoder` passes `.strict`). `RowRelease.date` is nil for tracks without a release date; the `INSERT OR IGNORE` silently skips the NOT NULL violation, so `released` only has rows for tracks with a date. The `tracks` view uses `COALESCE(dr.date, '')`.
 - Dates are ISO 8601 strings (`Track.dateAdded`, `playDateUTC`, `releaseDate`) stored as TEXT; lexical order equals chronological order for UTC `Z` strings.
 - Booleans are integers: `compilation` is 0/1.
@@ -134,11 +134,11 @@ SQLite only enforces foreign keys on a connection that has run `PRAGMA foreign_k
 
 Where the setting is on:
 
-- `TracksDBEncoder` and `TracksSQLSourceEncoder` run it first, so a `--db` build and a `--sql-code` script are checked while they are written. This includes the normalized forms of `query` (`--tracks` and `--raw`), which build through `TracksDBEncoder` on an in-memory connection.
+- `TracksDBEncoder` and `TracksSQLSourceEncoder` run it first, so a `--db` build and a `--sql-code` script are checked while they are written.
 - `--sql-code` finds ids with subselects such as `(SELECT id FROM artists WHERE name = 'X')`. A missing row makes the subselect `NULL`, which the `NOT NULL` columns reject, so that path fails whether or not the pragma is on. The pragma is the only check on a value that is not `NULL`.
 - `--db` looks ids up in the in-memory dictionaries returned by the earlier tables and throws a `ForeignKeyLookupError` naming the row and its missing parent if a lookup misses (`AlbumTableBuilder` and `SongTableBuilder`), and does not write a made-up id. A miss cannot happen in practice: each dictionary is built from the same tracks that the dependent table is built from, so every key is present. A normalized database built from real history has no `-1` ids and `PRAGMA foreign_key_check;` finds nothing, in both the strict and the lax schema.
 
-Where it is off: the flat database and `query --flat` (they declare no keys). The archive (RFC 0005) turns it on for the connection it writes with, and its tests check `PRAGMA foreign_key_check`.
+Where it is off: the flat database (it declares no keys). The archive (RFC 0005) turns it on for the connection it writes with, and its tests check `PRAGMA foreign_key_check`.
 
 This is deliberate. The goal is a lenient pipeline that builds on imperfect data, and the keys are there to describe the relationships and to catch a bug in the generator, not to reject the library's data. Enforcement is therefore on while the generator writes, where a violation means a program bug, and left to the consumer afterward. A consumer that wants enforcement for its own writes runs the pragma on its own connection. `ForeignKeyTests` covers that a built file has no violations in either schema, that the file does not keep the setting, and that the declared keys let `foreign_key_check` find a broken row.
 
@@ -196,7 +196,7 @@ CREATE TABLE tracks (
 
 ### Strict vs lax
 
-`SchemaOptions` is an `OptionSet` built from CLI `--lax-schema` flags (`SchemaFlag`: `laxArtists`, `laxAlbums`, `laxSongs`, `laxPlays`; flags are repeatable). Empty set = strict (default); `SchemaOptions.laxSchema` = all four. Each table maps to `SchemaConstraints` (`.strict`/`.lax`). Flags apply to `backup --sql-code|--db`, `batch` and `query`; `added`/`released` and the flat table ignore them.
+`SchemaOptions` is an `OptionSet` built from CLI `--lax-schema` flags (`SchemaFlag`: `laxArtists`, `laxAlbums`, `laxSongs`, `laxPlays`; flags are repeatable). Empty set = strict (default); `SchemaOptions.laxSchema` = all four. Each table maps to `SchemaConstraints` (`.strict`/`.lax`). Flags apply to `backup --sql-code|--db`; `added`/`released` and the flat table ignore them.
 
 | Table | Lax removes |
 |-------|-------------|
@@ -237,7 +237,7 @@ The archive is not built from this schema any more. `archive` (RFC 0005) writes 
 
 An index is a second, sorted copy of one or more columns that lets SQLite jump to matching rows instead of reading the whole table. The cost is space, and time on every insert, because the index must be kept in step with the table. The schema declares no indexes of its own. The only ones are those SQLite creates for each primary key and each `UNIQUE` constraint. That is deliberate, and it fits how the databases are used.
 
-- **Per-tag databases are built, queried once and thrown away.** `batch` and `query` build an in-memory database for each git tag, run their SQL, and discard it. An index only pays off when many lookups share it. A query that reads the whole library (the `tracks` view, `lastplays`, a join of `songs` to `artists`) touches every row once, so an index does not speed it up, and building the index costs about as much as the query.
+- **Per-tag databases are built, queried once and thrown away.** `batch` and `query` (removed) built an in-memory database for each git tag, ran their SQL, and discarded it. An index only pays off when many lookups share it. A query that reads the whole library (the `tracks` view, `lastplays`, a join of `songs` to `artists`) touches every row once, so an index does not speed it up, and building the index costs about as much as the query.
 - **SQLite already covers the one join that matters.** The `tracks` view joins `plays` to `songs` on `itunesid`. In strict mode the index behind `UNIQUE(itunesid, date, count)` starts with `itunesid`, so it serves that join. With lax plays, which drops that `UNIQUE`, there is no index, and SQLite builds a temporary "automatic covering index" on `plays(itunesid)` for the length of the statement (`EXPLAIN QUERY PLAN` shows `SEARCH p USING AUTOMATIC COVERING INDEX (itunesid=?)`). This is on by default and the code never turns it off (`PRAGMA automatic_index`). So lax plays pays for an index only in the queries that need one.
 - **`lastplays` reads all of `plays` either way.** It numbers every row with a window function (`RANK() OVER (PARTITION BY itunesid ORDER BY date DESC)`) and keeps the first, so it has to scan the whole table. An index on `plays(itunesid, date)` lets SQLite skip some of the sorting, but the measured time did not change.
 - **The old archive was the one persistent database, and its work was also bulk (before RFC 0005).** `archive` compared a whole snapshot against the whole archive (`EXCEPT`, `INNER JOIN` on `itunesid`, the `lastplays` comparison). The `itunesid` columns it joins on are primary keys, so they are already indexed. The columns with no index (`songs.artistid`, `songs.albumid`, `albums.artistid`, `artistids.artistid`, `albumids.albumid`) are used by whole-table joins and `NOT IN` checks, where SQLite builds what it needs on the fly.
@@ -274,7 +274,7 @@ FROM plays p JOIN songs s ON s.itunesid = p.itunesid
 JOIN artists a ON a.id = s.artistid ORDER BY p.date;
 ```
 
-Usage: `tunes backup --sql-code | sqlite3 /tmp/itunes.db`; `tunes query --raw|--tracks|--flat '<sql>'` (a flag group) runs per git tag against an in-memory DB.
+Usage: `tunes backup --sql-code | sqlite3 /tmp/itunes.db`.
 
 ### Tests
 
