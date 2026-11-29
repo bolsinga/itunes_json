@@ -26,12 +26,24 @@ struct DateRow: Hashable, Sendable {
   let date: String
 }
 
+/// A row to add to `successors`: the song is gone, and `successor` is the song in the library that
+/// is the same track.
+struct SuccessorRow: Hashable, Sendable {
+  let persistentID: UInt
+  let successor: UInt
+  let tag: String
+  /// The plays added to the successor's total, which is 0 when the song's plays are a copy of the
+  /// successor's.
+  let carried: Int
+}
+
 /// What applying one snapshot changes. A later step writes it in one transaction.
 struct SnapshotChanges: Sendable {
   let tag: String
   /// Every valid track in the snapshot, to set in the catalog, ordered by persistent ID.
   let songs: [Track]
   let plays: [PlayRow]
+  let successors: [SuccessorRow]
   /// The play states that are different now, by persistent ID.
   let playStates: [UInt: PlayState]
   /// Music's own play count of each song that it changed, 0 included. The derived total of plays
@@ -85,12 +97,32 @@ struct ArchiveState: Equatable, Sendable {
   var attributes = [UInt: CatalogAttributes]()
   /// The first song that has a play at a date.
   var playDateOwners = [String: UInt]()
+  /// The date of the last play row of each song that has one.
+  var lastPlayDates = [UInt: String]()
+  /// The songs that have a play at a date that more than one song has.
+  var sharedPlayDates = [String: Set<UInt>]()
+  /// The track each song is, as of the newest snapshot that has it.
+  var songKeys = [UInt: SongKey]()
+  /// The songs that are each track, for a track that is more than one song.
+  var keyMembers = [SongKey: Set<UInt>]()
+  /// The song that replaced each song that is gone.
+  var successors = [UInt: UInt]()
   /// The detail of the last finding written for a song and code.
   var lastDetails = [SongFindingKey: String]()
   /// What each song that has no row has shown. It is empty for a song once it has a row.
   var pending = [UInt: PendingTrack]()
   /// The findings that are not about a song, and were in the previous snapshot.
   var activeOtherFindings = Set<OtherFindingKey>()
+
+  /// What makes two songs the same track. Names are compared as Swift compares strings, so an
+  /// accent in a decomposed form is the same as in a precomposed form.
+  struct SongKey: Hashable, Sendable {
+    let artist: String
+    let album: String
+    let name: String
+    let discNumber: Int
+    let trackNumber: Int
+  }
 
   struct SongFindingKey: Hashable, Sendable {
     let persistentID: UInt

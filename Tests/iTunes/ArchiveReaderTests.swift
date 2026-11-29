@@ -16,6 +16,8 @@ struct ArchiveReaderTests {
   private static let mar1 = "2026-03-01T10:21:22Z"
   private static let mar9 = "2026-03-09T10:31:32Z"
   private static let mar20 = "2026-03-20T10:41:42Z"
+  private static let jan15 = "2026-01-15T10:51:52Z"
+  private static let feb20 = "2026-02-20T10:01:02Z"
 
   private func track(
     id: UInt, name: String = "Song", album: String? = "Album", artist: String? = "Artist",
@@ -52,6 +54,8 @@ struct ArchiveReaderTests {
           track(id: 8, artist: "G", playCount: 4, playDate: nil),
           // Not in later snapshots.
           track(id: 9, artist: "H"),
+          // Replaced by another song in t2.
+          track(id: 20, name: "Moved", artist: "M", playCount: 3, playDate: Self.jan15),
         ]
       ),
       (
@@ -64,6 +68,7 @@ struct ArchiveReaderTests {
           track(id: 7, artist: "F", year: 0),
           track(id: 8, artist: "G", playCount: 4, playDate: Self.feb3),
           track(id: 9, artist: "H", playCount: 1, playDate: Self.feb3),
+          track(id: 21, name: "Moved", artist: "M"),
         ]
       ),
       (
@@ -74,6 +79,7 @@ struct ArchiveReaderTests {
           track(id: 3, artist: "B", playCount: 7, playDate: Self.mar9, year: 2001),
           track(id: 4, name: "Comp", album: "Hits", artist: "C", compilation: true),
           track(id: 7, artist: "F", year: 0),
+          track(id: 21, name: "Moved", artist: "M", playCount: 1, playDate: Self.feb20),
         ]
       ),
       (
@@ -115,8 +121,8 @@ struct ArchiveReaderTests {
   private func dump(_ db: Database) async throws -> [String: [[String]]] {
     var tables = [String: [[String]]]()
     for table in [
-      "artists", "albums", "songs", "added", "released", "plays", "playstate", "findings",
-      "archivestate",
+      "artists", "albums", "songs", "added", "released", "plays", "playstate", "successors",
+      "findings", "archivestate",
     ] {
       tables[table] =
         try await db.execute(query: "SELECT * FROM \(table) ORDER BY rowid", arguments: []).first?

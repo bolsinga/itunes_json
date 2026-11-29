@@ -60,7 +60,8 @@ struct ArchiveWriterTests {
       db, "SELECT name FROM sqlite_master WHERE type IN ('table', 'view') ORDER BY name")
     for name in [
       "added", "albums", "archivestate", "artists", "findings", "lastplays", "playstate", "plays",
-      "released", "removedsongs", "sharedplaydates", "songs", "tracks",
+      "released", "removedsongs", "sharedplaydates", "songs", "successors", "finalsuccessors",
+      "tracks",
     ] {
       #expect(names.contains([name]), "\(name)")
     }
@@ -207,12 +208,34 @@ struct ArchiveWriterTests {
     }
   }
 
+  @Test func songThatWasReplacedHasASuccessorAndLeavesTheTracksView() async throws {
+    let db = try await database()
+    var state = ArchiveState()
+    try await write(db, &state, "t1", [track(id: 1, playCount: 5, playDate: Self.mar1)])
+    try await write(db, &state, "t2", [track(id: 2)])
+    try await write(db, &state, "t3", [track(id: 3)])
+    try await write(db, &state, "t4", [track(id: 4, playCount: 1, playDate: Self.mar9)])
+    #expect(
+      try await query(db, "SELECT itunesid, successor, tag, carried FROM successors ORDER BY 1")
+        == [["1", "2", "t2", "5"], ["2", "3", "t3", "5"], ["3", "4", "t4", "5"]])
+    // The last one is where the chain ends.
+    #expect(
+      try await query(db, "SELECT itunesid, successor FROM finalsuccessors ORDER BY 1")
+        == [["1", "4"], ["2", "4"], ["3", "4"]])
+    #expect(try await query(db, "SELECT DISTINCT itunesid FROM tracks") == [["4"]])
+    // The plays of the first song were carried along the chain, and the last one adds to them.
+    #expect(
+      try await query(db, "SELECT itunesid, count FROM lastplays ORDER BY 1")
+        == [["1", "5"], ["2", "5"], ["3", "5"], ["4", "6"]])
+  }
+
   @Test func songThatLeavesStaysAndIsListedAsRemoved() async throws {
     let db = try await database()
     var state = ArchiveState()
     try await write(
-      db, &state, "t1", [track(id: 1, playCount: 5, playDate: Self.mar1), track(id: 2)])
-    try await write(db, &state, "t2", [track(id: 2)])
+      db, &state, "t1",
+      [track(id: 1, playCount: 5, playDate: Self.mar1), track(id: 2, name: "Other")])
+    try await write(db, &state, "t2", [track(id: 2, name: "Other")])
     #expect(
       try await query(db, "SELECT itunesid, lastseen FROM songs ORDER BY itunesid")
         == [["1", "t1"], ["2", "t2"]])
@@ -320,8 +343,8 @@ struct ArchiveWriterTests {
 extension SnapshotChanges {
   fileprivate func with(tag: String) -> SnapshotChanges {
     SnapshotChanges(
-      tag: tag, songs: songs, plays: plays, playStates: playStates, musicCounts: musicCounts,
-      added: added,
+      tag: tag, songs: songs, plays: plays, successors: successors, playStates: playStates,
+      musicCounts: musicCounts, added: added,
       released: released, findings: findings, activeOtherFindings: activeOtherFindings,
       partialAttributes: partialAttributes, pending: pending)
   }

@@ -51,11 +51,21 @@ extension Database {
     }
     for row in try rows(
       """
-      SELECT s.itunesid, s.lastseen, s.tracknumber, al.trackcount, s.year, s.duration
-      FROM songs s JOIN albums al ON al.id = s.albumid
+      SELECT s.itunesid, s.lastseen, s.tracknumber, al.trackcount, s.year, s.duration,
+        s.name, ar.name, al.name, al.discnumber
+      FROM songs s JOIN albums al ON al.id = s.albumid JOIN artists ar ON ar.id = s.artistid
       """)
     {
       guard let id = row[0].persistentID, let lastSeen = row[1].string else { continue }
+      if let name = row[6].string, let artist = row[7].string, let album = row[8].string,
+        let discNumber = row[9].integer, let trackNumber = row[2].integer
+      {
+        let key = ArchiveState.SongKey(
+          artist: artist, album: album, name: name, discNumber: Int(discNumber),
+          trackNumber: Int(trackNumber))
+        state.songKeys[id] = key
+        state.keyMembers[key, default: []].insert(id)
+      }
       state.lastSeen[id] = lastSeen
       state.attributes[id] = CatalogAttributes(
         trackNumber: row[2].integer.map(Int.init), trackCount: row[3].integer.map(Int.init),
@@ -67,6 +77,25 @@ extension Database {
     {
       guard let date = row[0].string, let id = row[1].persistentID else { continue }
       state.playDateOwners[date] = id
+    }
+    for row in try rows(
+      """
+      SELECT date, itunesid FROM plays
+      WHERE date IN (SELECT date FROM plays GROUP BY date HAVING COUNT(*) > 1)
+      """)
+    {
+      guard let date = row[0].string, let id = row[1].persistentID else { continue }
+      state.sharedPlayDates[date, default: []].insert(id)
+    }
+    for row in try rows(
+      "SELECT itunesid, date FROM plays WHERE id IN (SELECT MAX(id) FROM plays GROUP BY itunesid)")
+    {
+      guard let id = row[0].persistentID, let date = row[1].string else { continue }
+      state.lastPlayDates[id] = date
+    }
+    for row in try rows("SELECT itunesid, successor FROM successors") {
+      guard let id = row[0].persistentID, let successor = row[1].persistentID else { continue }
+      state.successors[id] = successor
     }
     // A finding is only written when it differs from the last one of its song and code.
     for row in try rows(
