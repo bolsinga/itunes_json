@@ -294,8 +294,8 @@ struct ArchiveWriterTests {
       try await query(db, "SELECT itunesid, date FROM added")
         == [["1", "2021-06-01T00:00:01Z"]])
     #expect(
-      try await query(db, "SELECT kept, now FROM dateaddedchanges")
-        == [["2020-01-01T00:00:01Z", "2021-06-01T00:00:01Z"]])
+      try await query(db, "SELECT kept, now, adopted FROM dateaddedchanges")
+        == [["2020-01-01T00:00:01Z", "2021-06-01T00:00:01Z", "1"]])
   }
 
   @Test func songThatLeavesStaysAndIsListedAsRemoved() async throws {

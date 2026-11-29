@@ -55,10 +55,12 @@ struct DateAddedChangeRow: Hashable, Sendable {
   let dateModified: String
   let kind: String
   let trackType: String
+  /// Whether `now` is the date added that is kept from then on.
+  let adopted: Bool
 
   init(
     persistentID: UInt, tag: String, kept: String, previous: String, now: String,
-    dateModified: String, kind: String, trackType: String
+    dateModified: String, kind: String, trackType: String, adopted: Bool
   ) {
     self.persistentID = persistentID
     self.tag = tag
@@ -74,6 +76,7 @@ struct DateAddedChangeRow: Hashable, Sendable {
     residual = shift - hours * 3600
     self.dateModified = dateModified
     self.kind = kind
+    self.adopted = adopted
     self.trackType = trackType
   }
 }
@@ -141,6 +144,8 @@ struct ArchiveState: Equatable, Sendable {
   var playDateOwners = [String: UInt]()
   /// The date of the last play row of each song that has one.
   var lastPlayDates = [UInt: String]()
+  /// The earliest date of the play rows of each song that has one.
+  var firstPlayDates = [UInt: String]()
   /// The songs that have a play at a date that more than one song has.
   var sharedPlayDates = [String: Set<UInt>]()
   /// The track each song is, as of the newest snapshot that has it.

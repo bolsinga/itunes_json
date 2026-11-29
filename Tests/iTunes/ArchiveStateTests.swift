@@ -173,9 +173,59 @@ struct ArchiveStateTests {
     #expect(state.added[1] == "2021-02-03T04:05:06Z")
   }
 
+  @Test func protectedTrackIsPurchased() {
+    var state = ArchiveState()
+    let kind = "Protected AAC audio file"
+    _ = state.apply(snapshot("t1", [track(id: 1, dateAdded: "2020-01-01T00:00:01Z", kind: kind)]))
+    let changes = state.apply(
+      snapshot("t2", [track(id: 1, dateAdded: "2020-01-01T00:00:00Z", kind: kind)]))
+    #expect(changes.dateAddedChanges.map(\.adopted) == [true])
+    #expect(state.added[1] == "2020-01-01T00:00:00Z")
+  }
+
+  @Test func purchasedTrackPlayedBeforeTheNewDateAddedKeepsTheKeptOne() {
+    var state = ArchiveState()
+    let kind = "Purchased AAC audio file"
+    _ = state.apply(
+      snapshot(
+        "t1",
+        [
+          track(
+            id: 1, dateAdded: "2005-01-25T00:00:00Z", playCount: 1,
+            playDate: "2005-03-06T00:52:04Z",
+            kind: kind)
+        ]))
+    // A reset that is after the first play is a change, and it is not kept.
+    let reset = state.apply(
+      snapshot(
+        "t2",
+        [
+          track(
+            id: 1, dateAdded: "2009-02-09T06:08:50Z", playCount: 1,
+            playDate: "2005-03-06T00:52:04Z",
+            kind: kind)
+        ]))
+    #expect(reset.added.isEmpty)
+    #expect(reset.findings.map(\.code) == ["dateAddedChanged"])
+    #expect(reset.dateAddedChanges.map(\.adopted) == [false])
+    #expect(state.added[1] == "2005-01-25T00:00:00Z")
+    // A change to a date that is before the first play is kept.
+    let fix = state.apply(
+      snapshot(
+        "t3",
+        [
+          track(
+            id: 1, dateAdded: "2005-01-25T00:00:09Z", playCount: 1,
+            playDate: "2005-03-06T00:52:04Z",
+            kind: kind)
+        ]))
+    #expect(fix.dateAddedChanges.map(\.adopted) == [true])
+    #expect(state.added[1] == "2005-01-25T00:00:09Z")
+  }
+
   @Test func trackThatIsNotPurchasedKeepsTheFirstDateAdded() {
     var state = ArchiveState()
-    for kind in ["AAC audio file", "MPEG audio file", "Protected AAC audio file"] {
+    for kind in ["AAC audio file", "MPEG audio file"] {
       let id = UInt(kind.count)
       _ = state.apply(
         snapshot("t1", [track(id: id, dateAdded: "2020-01-01T00:00:01Z", kind: kind)]))

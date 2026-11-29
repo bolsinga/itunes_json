@@ -122,6 +122,7 @@ enum ArchiveSchema {
       datemodified TEXT NOT NULL DEFAULT '',
       kind TEXT NOT NULL DEFAULT '',
       tracktype TEXT NOT NULL DEFAULT '',
+      adopted INTEGER NOT NULL,
       FOREIGN KEY(itunesid) REFERENCES songs(itunesid)
     ) STRICT;
     CREATE TABLE IF NOT EXISTS findings (
