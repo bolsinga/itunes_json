@@ -1,16 +1,16 @@
 # RFC 0005: A Derived Archive Database
 
-Status: Accepted (approved 2026-11-27). Implemented: `archive` is the derived archive, and `patch` and `repair` are removed.
+Status: Accepted (approved 2026-11-27) and implemented. `archive` is the derived archive. `patch`, `repair`, `batch`, `query` and the database outputs of `backup` are removed. What is left is wiring the daily update into `backup` (see "Open questions").
 
 ## Summary
 
-Build the normalized archive database from the existing git history with code, and without rewriting the history. Today's `itunes.json` is the most accurate source for everything about a song except its play count, play date and add date, so the database takes those fields from the newest data. It takes the play history from a fold over the snapshots, oldest first, with fixed rules for the cases where the history is wrong. Each step of the fold adds one snapshot, so the one-time build from history and the daily update are the same code. The data problems that block `archive` today become findings that the tool reports, and not errors that stop it.
+Build the normalized archive database from the existing git history with code, and without rewriting the history. Today's `itunes.json` is the most accurate source for everything about a song except its play count, play date and add date, so the database takes those fields from the newest data. It takes the play history from a fold over the snapshots, oldest first, with fixed rules for the cases where the history is wrong. Each step of the fold adds one snapshot, so the one-time build from history and the daily update are the same code. The data problems that blocked the old `archive` are findings that the tool reports, and not errors that stop it.
 
-This replaces the `archive` SQL (RFC 0003) and makes `patch` and `repair` (RFC 0002) unnecessary for building the database. It amends the plays part of the schema in RFC 0004.
+This replaced the `archive` SQL (RFC 0003, which is rewritten to describe what is left) and made `patch` and `repair` (RFC 0002, kept for the record) unnecessary for building the database, so they were removed. Its schema replaced the one of RFC 0004, which is also kept for the record. The sections below are written as the design was approved. "Motivation" describes the old `archive`, and "Plan for each Data issue" and "Verification" say what happened to each issue and check.
 
 ## Motivation
 
-`archive` does not finish on the full history, even with every lax flag. Each blocker is a piece of old data that the current design needs to be fixed first:
+The old `archive` did not finish on the full history, even with every lax flag. Each blocker was a piece of old data that the old design needed to be fixed first:
 
 - **[#921](https://github.com/bolsinga/itunes_json/issues/921):** an artist's sort name is set on some tracks before others. The rename in `updateArtists` lands on a row that already exists and the `artistids` insert fails.
 - **[#924](https://github.com/bolsinga/itunes_json/issues/924):** five persistent IDs appear twice in 939 snapshots, up to 2025-02-07.
@@ -25,7 +25,7 @@ The existing answer is to repair the data (RFC 0002): rewrite every tag onto a n
 
 Most of these problems are in fields that today's data already has right. They only block the database because `archive` reads the attributes from every snapshot. If the attributes come from the newest data, most of the blockers go away without touching the history.
 
-The `archive` SQL is also long, has no unit tests, keeps every flat snapshot database in memory at once, and has no incremental path (RFC 0003, "The 'Future' goal and its limits").
+The old `archive` SQL was also long, had no unit tests, kept every flat snapshot database in memory at once, and had no incremental path.
 
 ## Principles
 
@@ -264,13 +264,13 @@ Each open issue labeled Data has a plan. They fall into four kinds.
 | [#328](https://github.com/bolsinga/itunes_json/issues/328) DST shift | Not fixable here | A bug in Music. The history has the values, and the archive reads a shift of 1 to 4 whole hours as the same date. |
 | [#935](https://github.com/bolsinga/itunes_json/issues/935) year 0, [#936](https://github.com/bolsinga/itunes_json/issues/936) no track count | Fix it in Music | The track is excluded and reported until the next snapshot is good. |
 
-**Fix it in Music.** #935 and #936 are a class of issue whose fix is to correct the track in the Music app, so that the next snapshot is good. The archive does nothing special for them beyond the `invalidTrack` finding. The author expects the newest Music data to have them fixed already, so the first full run should report none for the newest snapshot. If it reports any, they are in this class and are fixed the same way, and when a track becomes valid its history is folded, with no rebuild (see "Invalid tracks").
+**Fix it in Music.** #935 and #936 are a class of issue whose fix is to correct the track in the Music app, so that the next snapshot is good. The archive does nothing special for them beyond the `invalidTrack` finding. The author expected the newest Music data to have them fixed already. On 2026-11-28 it had not: 132 music tracks were still invalid, all in the newest snapshot, and they are listed by `backup --report`. They are in this class and are fixed the same way, and when a track becomes valid its history is folded, with no rebuild (see "Invalid tracks").
 
 ## Alternatives considered
 
 - **Keep repairing the data.** It rewrites tags, each problem needs a repair type, and it does not decide how a reset or a lost date is treated.
 - **Fix the archive SQL one problem at a time.** Each fix (for example #921) adds more SQL that is hard to review and has no tests. The rules are clearer as a Swift function.
-- **Make every snapshot a flat database, then fill the archive from them.** This is what `archive` does today. It costs memory for every snapshot and keeps the rules in SQL, and the flat database adds nothing the decoded tracks do not already have.
+- **Make every snapshot a flat database, then fill the archive from them.** This is what the old `archive` did. It costs memory for every snapshot and keeps the rules in SQL, and the flat database adds nothing the decoded tracks do not already have.
 - **Shift duplicate play dates.** The branch behind the comment on #929 did this. It invents dates, and the choice of which track keeps the date is arbitrary.
 - **Use NULL for unknown values.** RFC 0004 explains why not: a `CHECK` accepts NULL and `UNIQUE` treats NULLs as distinct, which would hide the problem the finding reports.
 
@@ -283,22 +283,23 @@ Each open issue labeled Data has a plan. They fall into four kinds.
 - **The derived `count` is not Music's `playCount`.** They differ for a song that was reset. The `countReset` findings list them.
 - **Two copies of one ID.** The rule picks the original file. In the three IDs that were examined, only that copy has plays. For the other two it is not known whether both copies record plays.
 
-## Verification plan
+## Verification
 
-The rules are untested on the full history, so these come first:
+The rules were untested on the full history, so these were run first, on 2026-11-28 (1,684 snapshots, 15,849 songs). They stay as the way to check a change to the rules, and a rebuild after one.
 
-1. Run the fold with no database and count the findings by code. This shows how common each case is, and whether case 7 loses many plays.
-2. For every song with no reset finding, check that the derived `count` after the newest snapshot equals Music's `playCount`.
-3. Check that an update of one snapshot equals a rebuild.
-4. For each of the five duplicated IDs, compare the two entries' play counts and dates across the 939 snapshots. This shows whether both copies record plays, and whether the entry the rule keeps is the one that moves. It was done on the first full run for three of the five IDs (see "Open questions").
-5. List candidates for a changed ID: the same artist, album, name and track number, where one ID stops appearing and another starts soon after (`archive --id-changes`, which reads every snapshot).
-6. Check that `plays.count` equals the running sum of `plays.delta` for every song.
-7. Count the `albumSplit` findings, by reason. These show how many albums still split, and which tracks cause it.
-8. Check that the newest snapshot gives no `invalidTrack` finding. The author expects #935 and #936 are fixed in the newest Music data.
-9. Count `sortNameFilled` findings by artist and by snapshot, to decide whether to keep the report (#941).
-10. Use fixtures that have a known problem: the Neil Young sort name from 2025-05-30 to 2025-06-01 (#921), and a duplicate ID from #924.
+1. **Findings by code.** The most common are `sharedPlayDate` (685), `countDecreased` (681), `dateAddedChanged` (648), `countUpDateNotForward` (275), `invalidTrack` (163) and `dateBackward` (123). `countReset` is 4 and `dateForwardNoCount` is 1. `archive` prints the counts after each run.
+2. **Derived `count` against Music's `playCount`.** For the 14,610 songs in the newest snapshot that have no `countReset` or `countDecreased` finding, 14,608 are equal. One has a carried play from an old ID (#983). The other, "Leader Of The Pack", had its count go from 3 to 4 with no new play date, and that is a `countUpDateNotForward` finding.
+3. **An update equals a rebuild.** `archive --verify` does this for every snapshot, and it passes: the archive is equal to a rebuild of all 1,684.
+4. **The five duplicated IDs.** Done for three of them (see "Open questions").
+5. **Candidates for a changed ID.** `archive --id-changes` (hidden), which reads every snapshot, lists them. See "Open questions".
+6. **`plays.count` is the running sum of `plays.delta`.** It holds for every song.
+7. **`albumSplit` by reason.** There are 3 left: 2 where the owners of a compilation differ and 1 where one owner has several variants.
+8. **`invalidTrack` in the newest snapshot.** Not zero. See "Fix it in Music".
+9. **`sortNameFilled`.** There are 8, so the report is kept (#941).
+10. **Fixtures with a known problem.** The Neil Young sort name (#921) and a duplicate ID (#924) are in the tests.
 
 ## Open questions
 
 1. **Duplicate persistent IDs.** Do both copies record plays? If they do, keeping the original copy ignores the plays of the other. The first full run compared the entries of each of the five IDs in every snapshot. In three of them, "Hey Ya!" (13 plays), "All That Jazz/Happy Death Men (Non-Album Track)" (13) and "Jets (Cupid's Kiss Vs. the Psyche of Death) [2-Track Demo]" (15), one copy has all the plays and the other has a count of 0, and the copy that the rule keeps is the one with the plays. So the archive totals are right and no plays are ignored. The other two, "Everything Hurts" and "Making a Break", have entries that change file size over time, three different sizes each, with play counts that differ between entries. It was not worked out whether both entries record plays. They had year 0 in the snapshot of that run, so they were pending and had no rows, and the kept entry's observations are folded in once the year is valid. Still open for those two: whether the dropped entry had plays that the kept one does not. The `duplicatePersistentID` findings name both entries with their `dateAdded` and `size`, so they can be checked.
-2. **A track whose ID changes.** The design has no equivalent of `replace-persistent-ids`. Is a small hand-kept alias list worth adding, if this happens in the data? `archive --id-changes` lists the candidates: one ID that is gone from the newest snapshot, and a different ID with the same artist, album, name and track number that starts within 3 snapshots after it, counting only the first such successor. The first full run found 69 candidates. 66 of them are the 11 tracks of U2's "Songs of Innocence", which are removed and added again 6 times from 2015 to 2023, each time with new IDs, and none of them has plays. The other 3 are "Unwrapped, Ungiven" by Spent (the old ID had 1 play in 2009 and the new one has none), "Jane Says" by Jane's Addiction, and "Tumbling Tumbleweeds" by Michael Nesmith & The First National Band (the new ID has 1 play). No alias list is added. Joining the history of one track is done in the archive step instead (#983, "A track that is more than one song").
+2. **A track whose ID changes (decided).** The design had no equivalent of `replace-persistent-ids`, and a hand-kept alias list was considered. It is not added. Joining the history of one track is done in the archive step instead (#983, "A track that is more than one song"), and `archive --id-changes` lists the candidates that are left: one ID that is gone from the newest snapshot, and a different ID with the same artist, album, name and track number that starts within 3 snapshots after it, counting only the first such successor. The first full run found 69. 66 of them are the 11 tracks of U2's "Songs of Innocence", which were removed and added again 6 times from 2015 to 2023, each time with new IDs, and none of them has plays. The other 3 are "Unwrapped, Ungiven" by Spent, "Jane Says" by Jane's Addiction and "Tumbling Tumbleweeds" by Michael Nesmith & The First National Band.
+3. **Nightly update.** `archive` can add the snapshots since its last run, but `backup` does not call it, so the archive is only as new as the last time `archive` was run. RFC 0003, "The Future goal", has the same question.
