@@ -21,6 +21,10 @@ extension Track: RowSongInterface {
     comments ?? ""
   }
 
+  var songGenre: String {
+    genre ?? ""
+  }
+
   var dateReleasedISO8601: String {
     guard let releaseDate else { return "" }
     return releaseDate

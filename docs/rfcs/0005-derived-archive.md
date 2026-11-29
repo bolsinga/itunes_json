@@ -43,7 +43,7 @@ The `archive` SQL is also long, has no unit tests, keeps every flat snapshot dat
 
 | Layer | Tables | How it is written |
 |---|---|---|
-| **Catalog** | `artists`, `albums`, `songs` | Each run sets every track in the snapshot to its newest attributes. A track that is not in the snapshot keeps the row it has. |
+| **Catalog** | `artists`, `albums`, `songs` | Each run sets every track in the snapshot to its newest attributes, including its genre, so Music is the source of truth for it (an empty genre in the newest snapshot is an empty genre). A track that is not in the snapshot keeps the row it has. |
 | **Timeline** | `added`, `released`, `plays`, `playstate`, `findings` | Folded over the snapshots, oldest first. Append-only. |
 
 Because the catalog is set from the newest data and not from a replay, there are no renames to track. A renamed artist or album is just a different name on the same song. The `artistids` and `albumids` mapping tables, and all of `updateArtists` and `updateAlbums`, are not needed. After a run, an artist that no song or album refers to is deleted, and an album that no song refers to is deleted. Each is logged before it is deleted: an `artistRemoved` or `albumRemoved` finding in the same transaction holds the whole row (for an artist its name and sort name, for an album its owner, name, sort name, counts and compilation flag), and it is also written to the log. This is decided.
@@ -199,7 +199,7 @@ CREATE TABLE IF NOT EXISTS archivestate (
 - **Music's count next to the derived total (decided).** `plays.count` is the derived total, the plays that the history has. Music's own count is lower for a song whose count Music dropped (682 songs and 3,312 plays in the first full run), and the archive keeps both: `playstate.musiccount` is Music's count as of the last snapshot that had the song, and it is exact, which `seencount` is not for a play that waits for a later date. `lastplays` has `musiccount` next to `count`, and `tracks` has `musicplaycount` next to `playcount`. `lostplays` lists the songs whose derived total is higher than Music's count, with the difference. The derived total stays the default, since it is the listening history. A song whose derived total is lower than Music's count has a play that waits for a later date, and is not a lost play.
 - **`dateaddedchanges`** has the columns that "Date added and date released" lists. Its rows are compared by `archive --verify`.
 - **`successors`** has `itunesid`, `successor`, `tag` (the snapshot that linked them) and `carried` (the plays added to the successor). Its rows are compared by `archive --verify`. `lastplays` takes the newest date and the highest total of each song, since a carried row can be dated before the successor's own plays.
-- **Schema version.** The archive keeps `schemaversion` (now 5). An archive of another version has other tables, so `prepareArchive` refuses it, and the archive has to be built again with `--clear`.
+- **Schema version.** The archive keeps `schemaversion` (now 6). An archive of another version has other tables, so `prepareArchive` refuses it, and the archive has to be built again with `--clear`.
 - **Views.** `lastplays` and `tracks` keep their meaning, except that `tracks` leaves out a song that has a successor. `removedsongs`, `sharedplaydates`, `playsbeforeadded`, `dateaddedchangebatches` and `finalsuccessors` are new. The SQL is in `ArchiveSchema.swift`, and `Database.prepareArchive()` creates it and turns on foreign keys for the connection.
 
 ### Update and rebuild

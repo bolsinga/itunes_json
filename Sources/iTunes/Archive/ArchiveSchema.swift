@@ -10,7 +10,7 @@ import Foundation
 /// The tables and views of the derived archive. See RFC 0005, "Schema changes".
 enum ArchiveSchema {
   /// The version written to `archivestate`. Change it when the tables change.
-  static let version = "5"
+  static let version = "6"
 
   /// The tables that verifying compares, with the rows of each that are compared. The tool
   /// version is not compared, because it says which build wrote the archive.
@@ -59,6 +59,7 @@ enum ArchiveSchema {
       year INTEGER NOT NULL,
       duration INTEGER NOT NULL,
       comments TEXT NOT NULL DEFAULT '',
+      genre TEXT NOT NULL DEFAULT '',
       lastseen TEXT NOT NULL,
       UNIQUE(itunesid, name, sortname, artistid, albumid, composer, tracknumber, year, duration, comments),
       FOREIGN KEY(artistid) REFERENCES artists(id),
@@ -159,6 +160,7 @@ enum ArchiveSchema {
       s.composer AS composer,
       COALESCE(dr.date, '') AS datereleased,
       s.comments AS comments,
+      s.genre AS genre,
       p.date AS playdate,
       p.count AS playcount,
       COALESCE(ps.musiccount, 0) AS musicplaycount
