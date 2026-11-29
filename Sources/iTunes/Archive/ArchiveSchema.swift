@@ -10,13 +10,14 @@ import Foundation
 /// The tables and views of the derived archive. See RFC 0005, "Schema changes".
 enum ArchiveSchema {
   /// The version written to `archivestate`. Change it when the tables change.
-  static let version = "3"
+  static let version = "4"
 
   /// The tables that verifying compares, with the rows of each that are compared. The tool
   /// version is not compared, because it says which build wrote the archive.
   static let comparedTables: [(table: String, filter: String)] = [
     ("artists", ""), ("albums", ""), ("songs", ""), ("added", ""), ("released", ""),
-    ("plays", ""), ("playstate", ""), ("successors", ""), ("findings", ""),
+    ("plays", ""), ("playstate", ""), ("successors", ""), ("dateaddedchanges", ""),
+    ("findings", ""),
     ("archivestate", "WHERE key != 'toolversion'"),
   ]
 
@@ -108,6 +109,21 @@ enum ArchiveSchema {
       CHECK(itunesid != successor),
       CHECK(carried >= 0)
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS dateaddedchanges (
+      id INTEGER PRIMARY KEY,
+      tag TEXT NOT NULL,
+      itunesid TEXT NOT NULL,
+      first TEXT NOT NULL,
+      previous TEXT NOT NULL,
+      now TEXT NOT NULL,
+      shift INTEGER NOT NULL,
+      hours INTEGER NOT NULL,
+      residual INTEGER NOT NULL,
+      datemodified TEXT NOT NULL DEFAULT '',
+      kind TEXT NOT NULL DEFAULT '',
+      tracktype TEXT NOT NULL DEFAULT '',
+      FOREIGN KEY(itunesid) REFERENCES songs(itunesid)
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS findings (
       id INTEGER PRIMARY KEY,
       tag TEXT NOT NULL,
@@ -188,6 +204,20 @@ enum ArchiveSchema {
         JOIN added ad ON ad.itunesid = s.itunesid
       GROUP BY s.itunesid
       HAVING days > 1
+    ;
+    CREATE VIEW IF NOT EXISTS dateaddedchangebatches AS
+      SELECT tag,
+        CASE
+          WHEN ABS(hours) > 4 THEN 'other'
+          WHEN hours = 0 AND residual = 0 THEN 'none'
+          WHEN hours = 0 AND ABS(residual) <= 10 THEN 'seconds'
+          WHEN residual = 0 THEN 'hours'
+          WHEN ABS(residual) <= 10 THEN 'hours and seconds'
+          ELSE 'other'
+        END AS class,
+        COUNT(*) AS songs
+      FROM dateaddedchanges
+      GROUP BY tag, class
     ;
     CREATE VIEW IF NOT EXISTS removedsongs AS
       SELECT * FROM songs
