@@ -12,13 +12,23 @@ extension Logger {
   fileprivate static let archiveWriter = Logger(category: "archiveWriter")
 }
 
-enum ArchiveWriteError: Error, Equatable {
+enum ArchiveWriteError: Error, Equatable, CustomStringConvertible {
   /// The snapshot is not newer than the last one that was applied.
   case notNewer(tag: String, lastTag: String)
   /// The archive was written by a version of the schema that this one cannot update.
   case schemaVersion(found: String, expected: String)
   case noArtist(persistentID: UInt)
   case noAlbumName(persistentID: UInt)
+
+  var description: String {
+    switch self {
+    case .notNewer(let tag, let lastTag): "\(tag) is not newer than the last snapshot, \(lastTag)."
+    case .schemaVersion(let found, let expected):
+      "The archive has schema version \(found), and this version needs \(expected). Build it again with --clear."
+    case .noArtist(let id): "The track \(id) has no artist."
+    case .noAlbumName(let id): "The track \(id) has no album name."
+    }
+  }
 }
 
 extension Database {
