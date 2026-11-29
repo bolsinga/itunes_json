@@ -15,12 +15,14 @@ struct ArchiveReportTests {
     id: UInt, name: String = "Song", album: String = "Album", albumArtist: String? = nil,
     artist: String? = "Artist", compilation: Bool? = nil,
     dateAdded: String? = "2020-01-01T00:00:00Z",
-    podcast: Bool? = nil, size: UInt64? = 100, sortArtist: String? = nil, trackCount: Int? = 2,
+    playCount: Int? = nil, podcast: Bool? = nil, size: UInt64? = 100, sortArtist: String? = nil,
+    trackCount: Int? = 2,
     year: Int? = 2000
   ) -> Track {
     Track(
       album: album, albumArtist: albumArtist, artist: artist, compilation: compilation,
-      dateAdded: dateAdded, name: name, persistentID: id, podcast: podcast, size: size,
+      dateAdded: dateAdded, name: name, persistentID: id, playCount: playCount, podcast: podcast,
+      size: size,
       sortArtist: sortArtist, totalTime: 1000, trackCount: trackCount, trackNumber: 1, year: year)
   }
 
@@ -69,6 +71,26 @@ struct ArchiveReportTests {
     let lines = section(report, "Persistent IDs")
     #expect(lines.count == 1)
     #expect(lines[0].hasPrefix("7: dropped"))
+  }
+
+  @Test func trackInTheLibraryTwiceIsListedWithEachEntry() {
+    let decomposed = "Cafe\u{0301}"
+    let precomposed = "Caf\u{00E9}"
+    let report = ArchiveReport(
+      tag: "t",
+      tracks: [
+        track(id: 1, name: decomposed, playCount: 20),
+        track(id: 2, name: precomposed, playCount: 3),
+        // Not the same track: another track number, another album, another artist.
+        track(id: 3, name: "Other"), track(id: 4, name: "Other", album: "Elsewhere"),
+        track(id: 5, name: "Other", artist: "Someone"),
+      ])
+    let lines = section(report, "Tracks that are in the library more than once")
+    #expect(lines.count == 4)
+    #expect(lines[0] == "1 track(s)")
+    #expect(lines[1].hasPrefix("Artist — Album — Caf"))
+    #expect(lines[2].hasPrefix("  1: 20 plays, added 2020-01-01T00:00:00Z"))
+    #expect(lines[3].hasPrefix("  2: 3 plays"))
   }
 
   @Test func splitAlbumNamesTheTracksThatAreNotLikeTheRest() {
