@@ -264,7 +264,7 @@ struct ArchiveWriterTests {
     #expect(
       try await query(
         db,
-        "SELECT tag, first, previous, now, shift, hours, residual, datemodified, kind, tracktype FROM dateaddedchanges ORDER BY id"
+        "SELECT tag, kept, previous, now, shift, hours, residual, datemodified, kind, tracktype FROM dateaddedchanges ORDER BY id"
       ) == [
         [
           "t2", "2009-02-09T05:08:55Z", "2009-02-09T05:08:55Z", "2009-02-09T06:08:50Z", "3595", "1",
@@ -278,6 +278,24 @@ struct ArchiveWriterTests {
     #expect(
       try await query(db, "SELECT tag, class, songs FROM dateaddedchangebatches ORDER BY tag")
         == [["t2", "hours and seconds", "1"], ["t3", "seconds", "1"]])
+  }
+
+  @Test func purchasedTrackHasItsLatestDateAddedInTheArchive() async throws {
+    let db = try await database()
+    var state = ArchiveState()
+    func purchased(_ date: String) -> Track {
+      var track = track(id: 1, dateAdded: date)
+      track.kind = "Purchased AAC audio file"
+      return track
+    }
+    try await write(db, &state, "t1", [purchased("2020-01-01T00:00:01Z")])
+    try await write(db, &state, "t2", [purchased("2021-06-01T00:00:01Z")])
+    #expect(
+      try await query(db, "SELECT itunesid, date FROM added")
+        == [["1", "2021-06-01T00:00:01Z"]])
+    #expect(
+      try await query(db, "SELECT kept, now, adopted FROM dateaddedchanges")
+        == [["2020-01-01T00:00:01Z", "2021-06-01T00:00:01Z", "1"]])
   }
 
   @Test func songThatLeavesStaysAndIsListedAsRemoved() async throws {

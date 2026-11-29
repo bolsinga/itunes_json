@@ -244,7 +244,9 @@ extension Database {
 
 extension Database {
   fileprivate func writeTimeline(_ changes: SnapshotChanges) throws {
-    let insertAdded = try prepare("INSERT OR IGNORE INTO added (itunesid, date) VALUES (?, ?)")
+    let insertAdded = try prepare(
+      "INSERT INTO added (itunesid, date) VALUES (?, ?) ON CONFLICT(itunesid) DO UPDATE SET date = excluded.date"
+    )
     let insertReleased = try prepare(
       "INSERT OR IGNORE INTO released (itunesid, date) VALUES (?, ?)")
     let insertPlay = try prepare(
@@ -256,8 +258,8 @@ extension Database {
     let insertDateAddedChange = try prepare(
       """
       INSERT INTO dateaddedchanges
-        (tag, itunesid, first, previous, now, shift, hours, residual, datemodified, kind, tracktype)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (tag, itunesid, kept, previous, now, shift, hours, residual, datemodified, kind, tracktype, adopted)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       """)
     let insertSuccessor = try prepare(
       "INSERT INTO successors (itunesid, successor, tag, carried) VALUES (?, ?, ?, ?)")
@@ -288,10 +290,10 @@ extension Database {
       try run(
         insertDateAddedChange,
         [
-          .string(row.tag), .string(String(row.persistentID)), .string(row.first),
+          .string(row.tag), .string(String(row.persistentID)), .string(row.kept),
           .string(row.previous), .string(row.now), .integer(Int64(row.shift)),
           .integer(Int64(row.hours)), .integer(Int64(row.residual)), .string(row.dateModified),
-          .string(row.kind), .string(row.trackType),
+          .string(row.kind), .string(row.trackType), .integer(row.adopted ? 1 : 0),
         ])
     }
     for row in changes.successors {

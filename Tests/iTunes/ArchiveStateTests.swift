@@ -21,10 +21,11 @@ struct ArchiveStateTests {
     id: UInt, name: String = "Song", artist: String? = "Artist", sortArtist: String? = nil,
     dateAdded: String? = "2020-01-01T00:00:00Z", releaseDate: String? = nil, playCount: Int? = nil,
     playDate: String? = nil, trackNumber: Int? = 1, trackCount: Int? = 2, year: Int? = 2000,
-    totalTime: Int? = 1000
+    totalTime: Int? = 1000, kind: String? = nil
   ) -> Track {
     Track(
-      album: "Album", artist: artist, dateAdded: dateAdded, name: name, persistentID: id,
+      album: "Album", artist: artist, dateAdded: dateAdded, kind: kind, name: name,
+      persistentID: id,
       playCount: playCount, playDateUTC: playDate, releaseDate: releaseDate, sortArtist: sortArtist,
       totalTime: totalTime, trackCount: trackCount, trackNumber: trackNumber, year: year)
   }
@@ -137,7 +138,7 @@ struct ArchiveStateTests {
     #expect(written("t1", first).isEmpty)
     // A real change.
     let changed = "2021-06-01T00:07:01Z"
-    #expect(written("t2", changed) == ["first \(first), now \(changed)"])
+    #expect(written("t2", changed) == ["kept \(first), now \(changed)"])
     // The daylight saving changes move it by an hour, back and forth, and it is the same change.
     #expect(written("t3", "2021-06-01T01:07:01Z").isEmpty)
     #expect(written("t4", changed).isEmpty)
@@ -149,13 +150,100 @@ struct ArchiveStateTests {
     #expect(written("t8", "2021-06-02T02:07:05Z").isEmpty)
   }
 
+  @Test func purchasedTrackKeepsTheLatestDateAdded() {
+    var state = ArchiveState()
+    let kind = "Purchased AAC audio file"
+    _ = state.apply(
+      snapshot("t1", [track(id: 1, dateAdded: "2020-01-01T00:00:01Z", kind: kind)]))
+    // Music changes it, and the change is logged.
+    let changes = state.apply(
+      snapshot("t2", [track(id: 1, dateAdded: "2020-01-01T00:00:05Z", kind: kind)]))
+    #expect(changes.added == [DateRow(persistentID: 1, date: "2020-01-01T00:00:05Z")])
+    #expect(changes.findings.map(\.code) == ["dateAddedChanged"])
+    #expect(changes.dateAddedChanges.map(\.kept) == ["2020-01-01T00:00:01Z"])
+    #expect(state.added[1] == "2020-01-01T00:00:05Z")
+    // The same date again is not a change, and the next one is from the kept date.
+    #expect(
+      state.apply(snapshot("t3", [track(id: 1, dateAdded: "2020-01-01T00:00:05Z", kind: kind)]))
+        .findings.isEmpty)
+    let next = state.apply(
+      snapshot("t4", [track(id: 1, dateAdded: "2021-02-03T04:05:06Z", kind: kind)]))
+    #expect(next.dateAddedChanges.map(\.kept) == ["2020-01-01T00:00:05Z"])
+    #expect(next.dateAddedChanges.map(\.previous) == ["2020-01-01T00:00:05Z"])
+    #expect(state.added[1] == "2021-02-03T04:05:06Z")
+  }
+
+  @Test func protectedTrackIsPurchased() {
+    var state = ArchiveState()
+    let kind = "Protected AAC audio file"
+    _ = state.apply(snapshot("t1", [track(id: 1, dateAdded: "2020-01-01T00:00:01Z", kind: kind)]))
+    let changes = state.apply(
+      snapshot("t2", [track(id: 1, dateAdded: "2020-01-01T00:00:00Z", kind: kind)]))
+    #expect(changes.dateAddedChanges.map(\.adopted) == [true])
+    #expect(state.added[1] == "2020-01-01T00:00:00Z")
+  }
+
+  @Test func purchasedTrackPlayedBeforeTheNewDateAddedKeepsTheKeptOne() {
+    var state = ArchiveState()
+    let kind = "Purchased AAC audio file"
+    _ = state.apply(
+      snapshot(
+        "t1",
+        [
+          track(
+            id: 1, dateAdded: "2005-01-25T00:00:00Z", playCount: 1,
+            playDate: "2005-03-06T00:52:04Z",
+            kind: kind)
+        ]))
+    // A reset that is after the first play is a change, and it is not kept.
+    let reset = state.apply(
+      snapshot(
+        "t2",
+        [
+          track(
+            id: 1, dateAdded: "2009-02-09T06:08:50Z", playCount: 1,
+            playDate: "2005-03-06T00:52:04Z",
+            kind: kind)
+        ]))
+    #expect(reset.added.isEmpty)
+    #expect(reset.findings.map(\.code) == ["dateAddedChanged"])
+    #expect(reset.dateAddedChanges.map(\.adopted) == [false])
+    #expect(state.added[1] == "2005-01-25T00:00:00Z")
+    // A change to a date that is before the first play is kept.
+    let fix = state.apply(
+      snapshot(
+        "t3",
+        [
+          track(
+            id: 1, dateAdded: "2005-01-25T00:00:09Z", playCount: 1,
+            playDate: "2005-03-06T00:52:04Z",
+            kind: kind)
+        ]))
+    #expect(fix.dateAddedChanges.map(\.adopted) == [true])
+    #expect(state.added[1] == "2005-01-25T00:00:09Z")
+  }
+
+  @Test func trackThatIsNotPurchasedKeepsTheFirstDateAdded() {
+    var state = ArchiveState()
+    for kind in ["AAC audio file", "MPEG audio file"] {
+      let id = UInt(kind.count)
+      _ = state.apply(
+        snapshot("t1", [track(id: id, dateAdded: "2020-01-01T00:00:01Z", kind: kind)]))
+      let changes = state.apply(
+        snapshot("t2", [track(id: id, dateAdded: "2021-01-01T00:00:01Z", kind: kind)]))
+      #expect(changes.added.isEmpty)
+      #expect(changes.dateAddedChanges.count == 1)
+      #expect(state.added[id] == "2020-01-01T00:00:01Z")
+    }
+  }
+
   @Test func dateAddedChangeHasARowWithTheShift() {
     var state = ArchiveState()
     _ = state.apply(snapshot("t1", [track(id: 1, dateAdded: "2020-01-01T00:00:01Z")]))
     let changes = state.apply(snapshot("t2", [track(id: 1, dateAdded: "2020-01-02T00:00:01Z")]))
     #expect(changes.dateAddedChanges.count == 1)
     let row = changes.dateAddedChanges[0]
-    #expect(row.first == "2020-01-01T00:00:01Z" && row.previous == row.first)
+    #expect(row.kept == "2020-01-01T00:00:01Z" && row.previous == row.kept)
     #expect(row.shift == 86400 && row.hours == 24 && row.residual == 0)
     // A change that is not written has no row.
     let again = state.apply(snapshot("t3", [track(id: 1, dateAdded: "2020-01-02T01:00:01Z")]))

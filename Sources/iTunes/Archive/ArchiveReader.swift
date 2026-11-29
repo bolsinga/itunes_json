@@ -93,6 +93,10 @@ extension Database {
       guard let id = row[0].persistentID, let date = row[1].string else { continue }
       state.lastPlayDates[id] = date
     }
+    for row in try rows("SELECT itunesid, MIN(date) FROM plays GROUP BY itunesid") {
+      guard let id = row[0].persistentID, let date = row[1].string else { continue }
+      state.firstPlayDates[id] = date
+    }
     for row in try rows("SELECT itunesid, successor FROM successors") {
       guard let id = row[0].persistentID, let successor = row[1].persistentID else { continue }
       state.successors[id] = successor

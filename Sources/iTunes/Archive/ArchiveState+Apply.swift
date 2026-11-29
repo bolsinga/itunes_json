@@ -70,19 +70,26 @@ extension ArchiveState {
       if let date = track.dateAdded, !date.isEmpty {
         if let first = added[id] {
           if first.differsBeyondQuirk(from: date), isNewDateAddedChange(date, of: id) {
+            let adopt = track.isPurchased && !hasPlay(of: id, before: date)
             dateAddedChanges.append(
               DateAddedChangeRow(
-                persistentID: id, tag: tag, first: first,
+                persistentID: id, tag: tag, kept: first,
                 previous: lastDateAddedChange(of: id) ?? first,
                 now: date, dateModified: track.dateModified ?? "", kind: track.kind ?? "",
-                trackType: track.trackType ?? ""))
+                trackType: track.trackType ?? "", adopted: adopt))
             findings.append(
               (
                 .timeline(
                   TimelineFinding(
                     persistentID: id, code: .dateAddedChanged,
-                    detail: "first \(first), now \(date)")), tag
+                    detail: "kept \(first), now \(date)")), tag
               ))
+            // Music fixes the date added of what it sold, so the latest one is the one to keep,
+            // unless the song was played before it, which is a reset and not a fix.
+            if adopt {
+              added[id] = date
+              newAdded.append(DateRow(persistentID: id, date: date))
+            }
           }
         } else {
           added[id] = date
@@ -148,6 +155,7 @@ extension ArchiveState {
       let total = playTotals[id, default: 0] + play.delta
       playTotals[id] = total
       lastPlayDates[id] = play.date
+      noteFirstPlay(at: play.date, of: id)
       folded.plays.append(
         PlayRow(persistentID: id, date: play.date, delta: play.delta, count: total, tag: tag))
       if let owner = playDateOwners[play.date], owner != id {
@@ -204,6 +212,7 @@ extension ArchiveState {
           let count = playTotals[successor, default: 0] + carried
           playTotals[successor] = count
           lastPlayDates[successor] = date
+          noteFirstPlay(at: date, of: successor)
           // The successor has a play at the date now, as the song has.
           sharedPlayDates[date, default: []].formUnion([playDateOwners[date] ?? id, successor])
           folded.plays.append(
@@ -237,6 +246,19 @@ extension ArchiveState {
             persistentID: id, code: .playBeforeAdded,
             detail: "play at \(date), added \(added)")), tag
       ))
+  }
+
+  private mutating func noteFirstPlay(at date: String, of id: UInt) {
+    if let first = firstPlayDates[id], first <= date { return }
+    firstPlayDates[id] = date
+  }
+
+  /// Whether the song has a play row dated before a date added.
+  private func hasPlay(of id: UInt, before added: String) -> Bool {
+    guard let first = firstPlayDates[id], let firstDate = first.iso8601Date,
+      let addedDate = added.iso8601Date
+    else { return false }
+    return firstDate < addedDate
   }
 
   /// The date added of the last `dateAddedChanged` finding of the song, if it has one.
@@ -346,5 +368,13 @@ extension String {
     case .orderedSame, .orderedSameQuirk: return false
     case .orderedAscending, .orderedDescending: return true
     }
+  }
+}
+
+extension Track {
+  /// A track bought from the store, which Music keeps up to date. The older ones are protected.
+  fileprivate var isPurchased: Bool {
+    guard let kind else { return false }
+    return kind.hasPrefix("Purchased") || kind.hasPrefix("Protected")
   }
 }
