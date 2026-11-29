@@ -245,7 +245,7 @@ Each open issue labeled Data has a plan. They fall into four kinds.
 |---|---|---|
 | [#921](https://github.com/bolsinga/itunes_json/issues/921) `archive` fails on `artistids` | Removed by the design | No `artistids` table and no rename. Sort names come from one snapshot. |
 | [#941](https://github.com/bolsinga/itunes_json/issues/941) (closed) sort name on some tracks only | Handled and logged | The sort name is filled in from the other tracks, and each case is a `sortNameFilled` finding, to learn whether it is worth fixing. |
-| [#924](https://github.com/bolsinga/itunes_json/issues/924) duplicate persistent IDs | Handled and measured | One entry is kept, and a `duplicatePersistentID` finding is written. Whether both copies record plays is measured on the first full run. |
+| [#924](https://github.com/bolsinga/itunes_json/issues/924) duplicate persistent IDs | Handled and measured | One entry is kept, and a `duplicatePersistentID` finding is written. In the three IDs that were examined only one copy has plays, and it is the one that is kept (see "Open questions"). |
 | [#929](https://github.com/bolsinga/itunes_json/issues/929) shared play dates | Recorded as found | Dates are stored verbatim, and each shared date is a `sharedPlayDate` finding. |
 | [#328](https://github.com/bolsinga/itunes_json/issues/328) DST shift | Not fixable here | A bug in Music. The history has the values, and the archive reads a shift of 1 to 4 whole hours as the same date. |
 | [#935](https://github.com/bolsinga/itunes_json/issues/935) year 0, [#936](https://github.com/bolsinga/itunes_json/issues/936) no track count | Fix it in Music | The track is excluded and reported until the next snapshot is good. |
@@ -267,7 +267,7 @@ Each open issue labeled Data has a plan. They fall into four kinds.
 - **Case 6 can add plays that did not happen.** If a drop in the count is a glitch and not a reset, the fold adds the lower count as new plays. Each one is a `countReset` finding, so they can be listed and checked.
 - **The newest data is trusted.** An edit in Music applies to the whole history. This is the aim, and the history keeps the old values.
 - **The derived `count` is not Music's `playCount`.** They differ for a song that was reset. The `countReset` findings list them.
-- **Two copies of one ID.** The rule picks the original file. Whether both copies record plays is not known.
+- **Two copies of one ID.** The rule picks the original file. In the three IDs that were examined, only that copy has plays. For the other two it is not known whether both copies record plays.
 
 ## Verification plan
 
@@ -276,7 +276,7 @@ The rules are untested on the full history, so these come first:
 1. Run the fold with no database and count the findings by code. This shows how common each case is, and whether case 7 loses many plays.
 2. For every song with no reset finding, check that the derived `count` after the newest snapshot equals Music's `playCount`.
 3. Check that an update of one snapshot equals a rebuild.
-4. For each of the five duplicated IDs, compare the two entries' play counts and dates across the 939 snapshots. This shows whether both copies record plays, and whether the entry the rule keeps is the one that moves.
+4. For each of the five duplicated IDs, compare the two entries' play counts and dates across the 939 snapshots. This shows whether both copies record plays, and whether the entry the rule keeps is the one that moves. It was done on the first full run for three of the five IDs (see "Open questions").
 5. List candidates for a changed ID: the same artist, album, name and track number, where one ID stops appearing and another starts soon after (`archive --id-changes`, which reads every snapshot).
 6. Check that `plays.count` equals the running sum of `plays.delta` for every song.
 7. Count the `albumSplit` findings, by reason. These show how many albums still split, and which tracks cause it.
@@ -286,5 +286,5 @@ The rules are untested on the full history, so these come first:
 
 ## Open questions
 
-1. **Duplicate persistent IDs.** Do both copies record plays? If they do, keeping the original copy ignores the plays of the other. The first full run measures it (see the verification plan).
+1. **Duplicate persistent IDs.** Do both copies record plays? If they do, keeping the original copy ignores the plays of the other. The first full run compared the entries of each of the five IDs in every snapshot. In three of them, "Hey Ya!" (13 plays), "All That Jazz/Happy Death Men (Non-Album Track)" (13) and "Jets (Cupid's Kiss Vs. the Psyche of Death) [2-Track Demo]" (15), one copy has all the plays and the other has a count of 0, and the copy that the rule keeps is the one with the plays. So the archive totals are right and no plays are ignored. The other two, "Everything Hurts" and "Making a Break", have entries that change file size over time, three different sizes each, with play counts that differ between entries. It was not worked out whether both entries record plays. They had year 0 in the snapshot of that run, so they were pending and had no rows, and the kept entry's observations are folded in once the year is valid. Still open for those two: whether the dropped entry had plays that the kept one does not. The `duplicatePersistentID` findings name both entries with their `dateAdded` and `size`, so they can be checked.
 2. **A track whose ID changes.** The design has no equivalent of `replace-persistent-ids`. Is a small hand-kept alias list worth adding, if this happens in the data? `archive --id-changes` lists the candidates: one ID that is gone from the newest snapshot, and a different ID with the same artist, album, name and track number that starts within 3 snapshots after it, counting only the first such successor. The first full run found 69 candidates. 66 of them are the 11 tracks of U2's "Songs of Innocence", which are removed and added again 6 times from 2015 to 2023, each time with new IDs, and none of them has plays. The other 3 are "Unwrapped, Ungiven" by Spent (the old ID had 1 play in 2009 and the new one has none), "Jane Says" by Jane's Addiction, and "Tumbling Tumbleweeds" by Michael Nesmith & The First National Band (the new ID has 1 play). No alias list is added, since an alias would join the history of one track, and this can be revisited if it happens more.
