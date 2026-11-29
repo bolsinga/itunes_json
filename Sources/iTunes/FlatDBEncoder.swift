@@ -38,10 +38,8 @@ struct FlatDBEncoder<Context: FlatDBEncoderContext> {
   }
 
   /// Writes `items` with one INSERT statement, prepared from the first item. Every item must
-  /// produce the same statement, as the flat `tracks` rows do. A patch file has an INSERT for each
-  /// kind of correction, so a call must only have one kind, which `Patch.writeDatabase` does by
-  /// grouping. Items of another kind would be written with the first item's INSERT, into the wrong
-  /// table, without an error.
+  /// produce the same statement, as the flat `tracks` rows do. An item that produced another
+  /// statement would be written with the first item's INSERT, without an error.
   func encode(items: [Context.Item]) async throws {
     guard let firstItem = items.first else { throw EncodeError.errorNoItems }
 

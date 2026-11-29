@@ -96,13 +96,6 @@ struct BackupCommand: AsyncParsableCommand {
   )
   var fileName: String?
 
-  /// Patch File URL.
-  @Option(
-    help: "Patch JSON file path.",
-    transform: ({ URL(filePath: $0) })
-  )
-  var patchURL: URL?
-
   /// Output-file where data will be written, if outputDirectory is not specified.
   private var outputFile: URL? {
     guard let outputDirectory else { return nil }
@@ -129,11 +122,7 @@ struct BackupCommand: AsyncParsableCommand {
   }
 
   private func tracks() async throws -> [Track] {
-    var tracks = try await source.gather(reduce: reduce)
-    if let patchURL {
-      tracks = try await tracks.backupPatch(patchURL)
-    }
-    return tracks
+    try await source.gather(reduce: reduce)
   }
 
   private var output: Output {
