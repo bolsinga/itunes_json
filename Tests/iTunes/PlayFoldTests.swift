@@ -70,9 +70,36 @@ struct PlayFoldTests {
 
   @Test func test_ZeroCountWithDateIsOnePlay() {
     let s = foldPlayObservation(nil, obs(0, Self.feb3))
-    #expect(s.state == PlayState(seenCount: 1, seenDate: Self.feb3))
+    // One play is added, and the baseline is Music's own count.
+    #expect(s.state == PlayState(seenCount: 0, seenDate: Self.feb3))
     #expect(s.play?.delta == 1)
     #expect(s.finding == nil)
+  }
+
+  @Test func test_PlayAfterAZeroCountWithDateIsAdded() {
+    // Music has 0 and a date. The real play that follows makes the count 1 and moves the date.
+    let r = fold(nil, [obs(0, Self.feb3), obs(0, Self.feb3), obs(1, Self.mar1)])
+    #expect(r.total == 2)
+    #expect(r.state == PlayState(seenCount: 1, seenDate: Self.mar1))
+    #expect(r.codes.isEmpty)
+  }
+
+  @Test func test_PlayAfterACountDroppedToZeroWithTheDateKeptIsAdded() {
+    // 40 plays, then Music drops the count to 0 and keeps the date, then the song is played.
+    let r = fold(
+      Self.baseline,
+      [obs(0, Self.mar1), obs(0, Self.mar1), obs(1, Self.mar9), obs(2, Self.mar12)])
+    // 40 before the drop, and the two plays after it.
+    #expect(r.total == 42)
+    #expect(r.state == PlayState(seenCount: 2, seenDate: Self.mar12))
+    #expect(r.codes == [.countDecreased])
+  }
+
+  @Test func test_PlayAfterAResetToZeroWithALaterDateIsAdded() {
+    // Music resets to 0 and the date moves, which is one play. The next play is another.
+    let r = fold(Self.baseline, [obs(0, Self.mar9), obs(1, Self.mar12)])
+    #expect(r.total == 42)
+    #expect(r.codes == [.countReset])
   }
 
   @Test func test_Case3() {
@@ -147,7 +174,7 @@ struct PlayFoldTests {
 
   @Test func test_Case6ZeroCountIsOnePlay() {
     let s = foldPlayObservation(Self.baseline, obs(0, Self.mar9))
-    #expect(s.state == PlayState(seenCount: 1, seenDate: Self.mar9))
+    #expect(s.state == PlayState(seenCount: 0, seenDate: Self.mar9))
     #expect(s.play?.delta == 1)
     #expect(s.finding?.code == .countReset)
   }
