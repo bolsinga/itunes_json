@@ -401,6 +401,41 @@ struct ArchiveStateTests {
     #expect(second.successors.map(\.persistentID) == [1])
   }
 
+  @Test func playBeforeTheDateAddedIsAFindingOnce() {
+    var state = ArchiveState()
+    func found(_ tag: String, _ tracks: [Track]) -> [String] {
+      state.apply(snapshot(tag, tracks)).findings.filter { $0.code == "playBeforeAdded" }
+        .map(\.detail)
+    }
+    let added = "2026-04-01T10:00:00Z"
+    #expect(
+      found("t1", [track(id: 1, dateAdded: added, playCount: 2, playDate: Self.mar1)]) == [
+        "play at \(Self.mar1), added \(added)"
+      ])
+    // Later plays that are before it are not another finding.
+    #expect(
+      found("t2", [track(id: 1, dateAdded: added, playCount: 3, playDate: Self.mar9)]).isEmpty)
+    #expect(
+      found("t3", [track(id: 1, dateAdded: added, playCount: 4, playDate: Self.mar12)]).isEmpty)
+  }
+
+  @Test func playLessThanADayBeforeTheDateAddedIsNotAFinding() {
+    var state = ArchiveState()
+    let changes = state.apply(
+      snapshot(
+        "t1",
+        [track(id: 1, dateAdded: "2026-03-01T22:21:22Z", playCount: 1, playDate: Self.mar1)]))
+    #expect(changes.findings.filter { $0.code == "playBeforeAdded" }.isEmpty)
+  }
+
+  @Test func playsThatAreCarriedToASuccessorCanBeBeforeItsDateAdded() {
+    var state = ArchiveState()
+    _ = state.apply(snapshot("t1", [track(id: 1, playCount: 3, playDate: Self.mar1)]))
+    let second = state.apply(
+      snapshot("t2", [track(id: 2, dateAdded: "2026-06-01T10:00:00Z")]))
+    #expect(second.findings.filter { $0.code == "playBeforeAdded" }.map(\.persistentID) == [2])
+  }
+
   @Test func findingsWithDifferentCodesDoNotHideEachOther() {
     var state = ArchiveState()
     func tracks() -> [Track] {
