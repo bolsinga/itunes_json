@@ -71,7 +71,7 @@ Because the catalog is set from the newest data and not from a replay, there are
 
 ### The play fold
 
-For each song, the state is `seencount` and `seendate`: the last count and date that the fold accepted as a baseline. The cumulative play count is the `count` of the song's last row in `plays`. A snapshot gives each song an observation `(c, d)`: the `playCount` (a missing count is 0) and the `playDateUTC` (maybe empty). A count of 0 with a date is read as one play, as `Play.normalize` does today.
+For each song, the state is `seencount` and `seendate`: the last count and date that the fold accepted as a baseline. The cumulative play count is the `count` of the song's last row in `plays`. A snapshot gives each song an observation `(c, d)`: the `playCount` (a missing count is 0) and the `playDateUTC` (maybe empty). `c` is Music's own count, and it is what is compared and what the baseline becomes. A count of 0 with a date is read as one play, as `Play.normalize` does today, only where a play is added: a first sighting (case 1) and a reset (case 6). It is never kept as the baseline. Music has dropped the count of 497 songs to 0 and kept the date, and if the baseline became 1, the next real play (a count of 1 with a later date) would look like no change in the count and would not be added.
 
 The rule from the author's notes is that a play count only increases, and when it increases the play date moves forward, and a play date never moves back. Music does not always keep to it, because it sometimes loses a date or resets a count to zero. These are the cases, checked in order. "Forward" means `d` is later than `seendate` by more than the DST quirk. An empty `seendate` is earlier than any date. The quirk is a difference of 1, 2, 3 or 4 whole hours, either way. Dates are whole seconds, so the difference is exact. A difference of 0 is the same date. The bound is from the history: the author's library has play dates that moved by 1 to 3 hours and dates added that moved by 1 to 4 hours, in a few snapshots that moved most songs at once (a daylight saving change, and one snapshot with another shift on top of it). A bound keeps an unrelated pair of dates, which is a whole number of hours apart about 1 time in 3600, from being read as the same date. This is the rule of `Date.compareQuirk`, which is changed to it. The whole-hour rule of any size and the 12 hour bound in the archive SQL go away.
 
@@ -108,6 +108,8 @@ Cases 3 to 9 start from a song with a baseline of 40 plays, last played Mar 1. C
 | 7 | 3 plays, no date (or Mar 1) | No play. The baseline becomes 3, Mar 1, and the finding keeps the 3. Later: 5 plays, Mar 12. That is case 4: add 2 plays at Mar 12. | 40, then 42 |
 | 8 | 40 plays, Mar 9 | No play. The baseline date becomes Mar 9. | 40 |
 | 9 | 40 plays, Feb 20 | Nothing. The baseline stays. | 40 |
+
+A count that Music drops to 0 while it keeps the date is case 7, and the baseline becomes 0, Mar 1. The next real play, a count of 1 on Mar 9, is then case 4: it adds 1 play, and the total goes from 40 to 41. A reset to 0 on a later date (case 6) adds 1 play and the baseline becomes 0, so the next play is added too.
 
 ### Shared play dates ([#929](https://github.com/bolsinga/itunes_json/issues/929))
 

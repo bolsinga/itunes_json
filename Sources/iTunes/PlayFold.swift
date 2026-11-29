@@ -13,7 +13,8 @@ struct PlayObservation: Hashable, Sendable {
   let date: String?
 }
 
-/// The last count and date the fold accepted as a baseline. `seenDate` is empty only while `seenCount` is 0.
+/// The last count and date the fold accepted as a baseline. The count is Music's own, so it can be 0 with a date, when Music
+/// dropped the count and kept the date. `seenDate` is empty only while `seenCount` is 0 and no date has been seen.
 struct PlayState: Hashable, Sendable {
   var seenCount: Int
   var seenDate: String
@@ -78,8 +79,11 @@ extension PlayObservation {
 func foldPlayObservation(_ state: PlayState?, _ observation: PlayObservation) -> PlayStep {
   let seen = state ?? PlayState(seenCount: 0, seenDate: "")
   let order = observation.order(after: seen.seenDate)
-  // A count of 0 with a date is read as one play.
-  let c = (order != .empty && observation.count < 1) ? 1 : observation.count
+  // The count is Music's own. It is what is compared, and what the baseline becomes. A count of 0
+  // with a date is read as one play only where a play is added: a first sighting, and a reset. If
+  // it were also the baseline, the next real play (a count of 1 with a later date) would look like
+  // no change in the count, and would not be added.
+  let c = observation.count
 
   func result(
     _ code: PlayFindingCode?, state new: PlayState?, play: (date: String, delta: Int)? = nil
@@ -94,16 +98,16 @@ func foldPlayObservation(_ state: PlayState?, _ observation: PlayObservation) ->
   }
 
   if state == nil {
-    if c > 0 {
-      if order == .empty {  // 2
+    if order == .empty {
+      if c > 0 {  // 2
         return result(.noPlayDate, state: PlayState(seenCount: 0, seenDate: ""))
       }
-      // 1
-      let date = observation.date!
-      return result(nil, state: PlayState(seenCount: c, seenDate: date), play: (date, c))
+      // Never played, and no state.
+      return result(nil, state: nil)
     }
-    // Never played, and no state.
-    return result(nil, state: nil)
+    // 1
+    let date = observation.date!
+    return result(nil, state: PlayState(seenCount: c, seenDate: date), play: (date, max(c, 1)))
   }
 
   if c == seen.seenCount {
