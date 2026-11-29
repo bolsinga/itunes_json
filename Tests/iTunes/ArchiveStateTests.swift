@@ -335,6 +335,72 @@ struct ArchiveStateTests {
     #expect(dateBackward("t5", Self.mar1) == 1)
   }
 
+  // MARK: Successors
+
+  @Test func songThatIsGoneContinuesInTheSongThatReplacesIt() {
+    var state = ArchiveState()
+    _ = state.apply(snapshot("t1", [track(id: 1, playCount: 3, playDate: Self.mar1)]))
+    _ = state.apply(snapshot("t2", [track(id: 9, name: "Other")]))
+    let third = state.apply(snapshot("t3", [track(id: 2)]))
+    #expect(
+      third.successors == [SuccessorRow(persistentID: 1, successor: 2, tag: "t3", carried: 3)])
+    #expect(
+      third.plays == [PlayRow(persistentID: 2, date: Self.mar1, delta: 3, count: 3, tag: "t3")])
+    let fourth = state.apply(snapshot("t4", [track(id: 2, playCount: 2, playDate: Self.mar9)]))
+    #expect(fourth.plays.map(\.count) == [5])
+    // It is linked once.
+    #expect(
+      state.apply(snapshot("t5", [track(id: 2, playCount: 2, playDate: Self.mar9)])).successors
+        .isEmpty)
+  }
+
+  @Test func songWhosePlaysAreACopyOfTheSuccessorsAddsNone() {
+    var state = ArchiveState()
+    // Both are in the library, and both have the play at mar9.
+    _ = state.apply(
+      snapshot(
+        "t1",
+        [
+          track(id: 1, playCount: 2, playDate: Self.mar9),
+          track(id: 2, playCount: 3, playDate: Self.mar9),
+        ]))
+    let second = state.apply(snapshot("t2", [track(id: 2, playCount: 3, playDate: Self.mar9)]))
+    #expect(
+      second.successors == [SuccessorRow(persistentID: 1, successor: 2, tag: "t2", carried: 0)])
+    #expect(second.plays.isEmpty)
+  }
+
+  @Test func trackWithMoreThanOneSongInTheLibraryIsNotLinked() {
+    var state = ArchiveState()
+    _ = state.apply(snapshot("t1", [track(id: 1, playCount: 2, playDate: Self.mar1)]))
+    let second = state.apply(
+      snapshot(
+        "t2",
+        [
+          track(id: 2, playCount: 3, playDate: Self.mar9),
+          track(id: 3, playCount: 1, playDate: Self.mar12),
+        ]))
+    #expect(second.successors.isEmpty)
+    // One is removed, and then the other is the newest.
+    let third = state.apply(snapshot("t3", [track(id: 3, playCount: 1, playDate: Self.mar12)]))
+    #expect(Set(third.successors.map(\.persistentID)) == [1, 2])
+    #expect(third.successors.allSatisfy { $0.successor == 3 })
+    #expect(third.plays.map(\.delta).sorted() == [2, 3])
+  }
+
+  @Test func songsWithDifferentTracksAreNotLinked() {
+    var state = ArchiveState()
+    _ = state.apply(snapshot("t1", [track(id: 1, name: "One")]))
+    #expect(state.apply(snapshot("t2", [track(id: 2, name: "Two")])).successors.isEmpty)
+  }
+
+  @Test func accentsInADecomposedFormAreTheSameTrack() {
+    var state = ArchiveState()
+    _ = state.apply(snapshot("t1", [track(id: 1, name: "Gholu\u{308}")]))
+    let second = state.apply(snapshot("t2", [track(id: 2, name: "Ghol\u{FC}")]))
+    #expect(second.successors.map(\.persistentID) == [1])
+  }
+
   @Test func findingsWithDifferentCodesDoNotHideEachOther() {
     var state = ArchiveState()
     func tracks() -> [Track] {

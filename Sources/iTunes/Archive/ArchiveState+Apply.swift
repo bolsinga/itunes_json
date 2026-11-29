@@ -46,6 +46,10 @@ extension ArchiveState {
     for track in reduction.tracks {
       let id = track.persistentID
       lastSeen[id] = tag
+      setKey(
+        SongKey(
+          artist: track.artistName?.name ?? "", album: track.album ?? "", name: track.songName.name,
+          discNumber: track.albumDiscNumber, trackNumber: track.trackNumber ?? 0), of: id)
 
       // What the track showed while it was not valid happened first.
       let waiting = pending.removeValue(forKey: id)
@@ -98,9 +102,12 @@ extension ArchiveState {
       }
     }
 
+    let linked = linkSuccessors(tag: tag, plays: &folded.plays)
+
     let records = record(findings + folded.findings, tag: tag)
     return SnapshotChanges(
-      tag: tag, songs: reduction.tracks, plays: folded.plays, playStates: folded.states,
+      tag: tag, songs: reduction.tracks, plays: folded.plays, successors: linked,
+      playStates: folded.states,
       musicCounts: folded.musicCounts,
       added: newAdded, released: newReleased, findings: records,
       activeOtherFindings: activeOtherFindings.sorted {
@@ -130,9 +137,11 @@ extension ArchiveState {
     if let play = step.play {
       let total = playTotals[id, default: 0] + play.delta
       playTotals[id] = total
+      lastPlayDates[id] = play.date
       folded.plays.append(
         PlayRow(persistentID: id, date: play.date, delta: play.delta, count: total, tag: tag))
       if let owner = playDateOwners[play.date], owner != id {
+        sharedPlayDates[play.date, default: []].formUnion([owner, id])
         folded.findings.append(
           (
             .timeline(
@@ -147,6 +156,53 @@ extension ArchiveState {
     if let finding = step.finding {
       folded.findings.append((.play(persistentID: id, finding), tag))
     }
+  }
+
+  /// Keeps the track a song is, and which songs are the same track.
+  private mutating func setKey(_ key: SongKey, of id: UInt) {
+    let old = songKeys[id]
+    guard old != key else { return }
+    if let old {
+      keyMembers[old]?.remove(id)
+      if keyMembers[old]?.isEmpty == true { keyMembers[old] = nil }
+    }
+    songKeys[id] = key
+    keyMembers[key, default: []].insert(id)
+  }
+
+  /// Links each song that is gone to the song that replaced it, when the track has one song in the
+  /// library and others that are not. The replacement continues the plays of the song, unless they
+  /// are a copy: the date of the song's last play is a play date of the replacement too. A track that has
+  /// more than one song in the library is left alone, because there is no newest one.
+  ///
+  /// The plays are added to `plays` as a row of the replacement, dated as the song's last play.
+  private mutating func linkSuccessors(tag: String, plays: inout [PlayRow]) -> [SuccessorRow] {
+    var linked = [SuccessorRow]()
+    let groups = keyMembers.values.filter { $0.count > 1 }.sorted { $0.min() ?? 0 < $1.min() ?? 0 }
+    for members in groups {
+      let current = members.filter { lastSeen[$0] == tag }
+      guard current.count == 1, let successor = current.first else { continue }
+      for id in members.sorted() where lastSeen[id] != tag && successors[id] == nil {
+        successors[id] = successor
+        var carried = 0
+        let total = playTotals[id, default: 0]
+        if total > 0, let date = lastPlayDates[id],
+          playDateOwners[date] != successor, sharedPlayDates[date]?.contains(successor) != true
+        {
+          carried = total
+          let count = playTotals[successor, default: 0] + carried
+          playTotals[successor] = count
+          lastPlayDates[successor] = date
+          // The successor has a play at the date now, as the song has.
+          sharedPlayDates[date, default: []].formUnion([playDateOwners[date] ?? id, successor])
+          plays.append(
+            PlayRow(persistentID: successor, date: date, delta: carried, count: count, tag: tag))
+        }
+        linked.append(
+          SuccessorRow(persistentID: id, successor: successor, tag: tag, carried: carried))
+      }
+    }
+    return linked
   }
 
   /// Whether a date added that differs from the first one is not the change that was last

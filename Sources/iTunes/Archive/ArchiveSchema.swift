@@ -10,13 +10,13 @@ import Foundation
 /// The tables and views of the derived archive. See RFC 0005, "Schema changes".
 enum ArchiveSchema {
   /// The version written to `archivestate`. Change it when the tables change.
-  static let version = "2"
+  static let version = "3"
 
   /// The tables that verifying compares, with the rows of each that are compared. The tool
   /// version is not compared, because it says which build wrote the archive.
   static let comparedTables: [(table: String, filter: String)] = [
     ("artists", ""), ("albums", ""), ("songs", ""), ("added", ""), ("released", ""),
-    ("plays", ""), ("playstate", ""), ("findings", ""),
+    ("plays", ""), ("playstate", ""), ("successors", ""), ("findings", ""),
     ("archivestate", "WHERE key != 'toolversion'"),
   ]
 
@@ -98,6 +98,16 @@ enum ArchiveSchema {
       FOREIGN KEY(itunesid) REFERENCES songs(itunesid),
       CHECK(musiccount >= 0)
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS successors (
+      itunesid TEXT NOT NULL PRIMARY KEY,
+      successor TEXT NOT NULL,
+      tag TEXT NOT NULL,
+      carried INTEGER NOT NULL,
+      FOREIGN KEY(itunesid) REFERENCES songs(itunesid),
+      FOREIGN KEY(successor) REFERENCES songs(itunesid),
+      CHECK(itunesid != successor),
+      CHECK(carried >= 0)
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS findings (
       id INTEGER PRIMARY KEY,
       tag TEXT NOT NULL,
@@ -142,15 +152,14 @@ enum ArchiveSchema {
     LEFT JOIN added da ON s.itunesid=da.itunesid
     LEFT JOIN released dr ON s.itunesid=dr.itunesid
     LEFT JOIN playstate ps ON s.itunesid=ps.itunesid
+    WHERE s.itunesid NOT IN (SELECT itunesid FROM successors)
     ;
     CREATE VIEW IF NOT EXISTS lastplays AS
-      SELECT foo.itunesid AS itunesid, foo.date AS date, foo.count AS count,
+      SELECT p.itunesid AS itunesid, MAX(p.date) AS date, MAX(p.count) AS count,
         COALESCE(ps.musiccount, 0) AS musiccount
-        FROM (
-          SELECT *, RANK() OVER (PARTITION BY itunesid ORDER BY date DESC) AS filter FROM plays
-        ) AS foo
-        LEFT JOIN playstate ps ON ps.itunesid = foo.itunesid
-      WHERE foo.filter = 1
+        FROM plays p
+        LEFT JOIN playstate ps ON ps.itunesid = p.itunesid
+      GROUP BY p.itunesid
     ;
     CREATE VIEW IF NOT EXISTS lostplays AS
       SELECT s.itunesid AS itunesid, s.name AS name, a.name AS artist, al.name AS album,
@@ -160,6 +169,15 @@ enum ArchiveSchema {
         JOIN artists a ON a.id = s.artistid
         JOIN albums al ON al.id = s.albumid
       WHERE lp.count > lp.musiccount
+    ;
+    CREATE VIEW IF NOT EXISTS finalsuccessors AS
+      WITH RECURSIVE chain(itunesid, successor) AS (
+        SELECT itunesid, successor FROM successors
+        UNION
+        SELECT c.itunesid, s.successor FROM chain c JOIN successors s ON s.itunesid = c.successor
+      )
+      SELECT itunesid, successor FROM chain
+      WHERE successor NOT IN (SELECT itunesid FROM successors)
     ;
     CREATE VIEW IF NOT EXISTS removedsongs AS
       SELECT * FROM songs
