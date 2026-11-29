@@ -8,7 +8,7 @@ Status: Documented (describes existing behavior)
 
 ## Motivation
 
-The git history of `itunes.json` is the long-lived record of listening history. Later commands (`batch`, `query`, `archive`) read that history, so the commit and tag format is a de facto on-disk contract. The same JSON feeds the web generator described in README.md. A contributor changing `Track`, tag naming, or the git flow needs to know what other code depends on them.
+The git history of `itunes.json` is the long-lived record of listening history. The later command `archive` read that history, so the commit and tag format is a de facto on-disk contract. The same JSON feeds the web generator described in README.md. A contributor changing `Track`, tag naming, or the git flow needs to know what other code depends on them.
 
 ## Detailed design
 
@@ -116,7 +116,7 @@ Sequence (`Git.backup` in `Git+Backup.swift`):
 - A failed push leaves a local commit and tag. The next run still works and picks the next name.
 - Version numbers in commit messages change whenever the package is released. Tools that parse history should not rely on them.
 - Existing history was produced with older tag shapes. The regexes accept `-` or `.` before the version, which is why they look loose.
-- `--reduce` changes the JSON contents. Mixing reduced and unreduced backups in one repo creates noisy diffs and may confuse `batch`.
+- `--reduce` changes the JSON contents. Mixing reduced and unreduced backups in one repo creates noisy diffs and may confuse `archive`.
 
 ## Open questions
 

@@ -4,7 +4,7 @@ Swift package that snapshots the Music library to JSON, commits each snapshot to
 
 ## Layout
 
-- `Sources/iTunes/` is the library, and nearly all logic lives here. `Sources/iTunes/Program.swift` is the real root command (`backup` is the default subcommand). Subcommands live in `Backup*`, `Batch/`, `Query/`, `Archive/`.
+- `Sources/iTunes/` is the library, and nearly all logic lives here. `Sources/iTunes/Program.swift` is the real root command (`backup` is the default subcommand). Subcommands live in `Backup*` and `Archive/`.
 - `Sources/tunes/Program.swift` is only an `@main` shim.
 - `Tests/iTunes/` uses Swift Testing (`@Test`).
 - `iTunesJson/` is the Xcode app that wraps the package so macOS remembers the Music Library permission. Its project uses the package at the repo root as a local package (`relativePath = ..`), and `iTunesJson/iTunesJson/Program.swift` only calls `iTunes.Program.main()`.
@@ -31,8 +31,8 @@ Swift package that snapshots the Music library to JSON, commits each snapshot to
 Read the RFC for the area first. Each lists what the code does, its known problems and its open questions.
 
 - **Backup and git history ([RFC 0001](docs/rfcs/0001-backup-pipeline.md)).** The git tags and commit messages are an on-disk contract, and changing the `Track` output rewrites every future diff. The known problems with the sources (MusicKit, the daylight saving bug) are listed there.
-- **History commands ([RFC 0003](docs/rfcs/0003-history-iteration-commands.md)).** `transformTracks` has no result order, reports failures per tag, and the memory use of each command is described. It also says what `archive` is for and where it fails. Much of this layer has no tests.
-- **SQLite schema ([RFC 0004](docs/rfcs/0004-sqlite-schema.md)).** The schema has known typos and quirks. Read it before changing the schema or reading from it. It covers the databases of `backup`, `batch` and `query`, not the archive.
+- **Reading the history ([RFC 0003](docs/rfcs/0003-history-iteration-commands.md)).** How the repository and its tags are read, and the memory use of `archive`. Reading a repository has no tests.
+- **SQLite schema ([RFC 0004](docs/rfcs/0004-sqlite-schema.md)).** The schema has known typos and quirks. Read it before changing the schema or reading from it. It covers the databases of `backup`, not the archive.
 - **The archive ([RFC 0005](docs/rfcs/0005-derived-archive.md)).** `archive` folds the history into a database with its own schema (`Sources/iTunes/Archive/`). Read the RFC before changing its rules, and change the RFC when you change them.
 
 ## RFCs
@@ -41,7 +41,7 @@ Read the RFC for the area first. Each lists what the code does, its known proble
 |---|---|
 | [0001](docs/rfcs/0001-backup-pipeline.md) | Sources, Track, git snapshots and tags, CLI, CI |
 | [0002](docs/rfcs/0002-patch-and-repair.md) | Removed: patch and repair (kept for the record) |
-| [0003](docs/rfcs/0003-history-iteration-commands.md) | Repository, batch, query, archive, tests, roadmap |
+| [0003](docs/rfcs/0003-history-iteration-commands.md) | Repository, tag order, reading the history, tests, roadmap |
 | [0004](docs/rfcs/0004-sqlite-schema.md) | DDL, constraints, strict vs lax, SQL generation |
 | [0005](docs/rfcs/0005-derived-archive.md) | Archive: derive the archive database from the history, without repair (implemented) |
 

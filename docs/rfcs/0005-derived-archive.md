@@ -248,7 +248,7 @@ Each snapshot does not become a flat database on the way to the archive. The ste
   | `replacePlay` | The play fold. `Play.normalize` was replaced by the same cases, and is removed. |
   | `replace-persistent-ids` | No equivalent. A song that is gone is linked to the one that replaced it (`successors`), and its plays are carried. See the open questions. |
 
-- **`batch` and `query`:** unchanged. They remain the way to look at the data.
+- **`batch` and `query`:** removed (done), because the archive is the way to look at the data. What they showed that the archive does not store, such as rating, skip count and bit rate, is still in the history. A field is added to the archive when it is needed, as `genre` was.
 - **`backup`:** unchanged. Once the archive is trusted it may gain an option that applies the new snapshot to the database after committing it.
 
 ## Plan for each Data issue

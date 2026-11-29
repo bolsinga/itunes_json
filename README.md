@@ -10,23 +10,13 @@ To have a regular backup schedule, run this as a LaunchAgent. In macOS Sequoia, 
 
 The json output of this program is also used as input to [web generator](https://github.com/bolsinga/web_generator), which creates [www.bolsinga.com](https://www.bolsinga.com)
 
-## Other Modes
+## Archive
 
-These modes are useful when there is listening history in a git repository created by this program. It allows the data to be mined. Iterations over the data will allow it to populate the database tables with strict schema enabled.
+The archive is useful when there is listening history in a git repository created by this program. It allows the data to be mined.
 
-There are two database formats.
+`backup --db` and `backup --flat` write two database formats.
 - Normalized: It has four tables: artists, albums, songs, plays. They each reference each other via IDs. The intent is that an artist only appears once, etc.
 - Flat: It has a single table, which is all the tracks that are SQL encodable (aka music tracks), with the columns non unique. This will be useful for more data mining.
-
-### batch
-This will iterate through a git repository with listening history and either create a directory full of sql code or a database file (normalized or flat) for each tag found in the repository. This is used to find bad data as the schema is made more strict.
-
-### query
-This will iterate through a git repository with listening history and execute the given SQL code on each individual database. This is useful to help determine next steps with this code and data.
-
-- `raw` - This is the default, where the normalized database rows are just written to standard out.
-- `tracks` - This will attempt to transform the query result from the normalized database `tracks` view into `[Track]`. It will just emit these tracks as JSON.
-- `flat` - This will query the flat databases, written to standard out.
 
 ### archive
 This will iterate through a git repository and build an archive database of all the artists, albums, songs and plays. Each snapshot is applied in order, oldest first, and a snapshot that the archive already has is not applied again, so running it again only adds the newer snapshots. The database follows [RFC 0005](docs/rfcs/0005-derived-archive.md): the catalog comes from the newest data, and the play counts, play dates and dates added come from the history. Problems in the data are written to the `findings` table, and not fixed.
