@@ -17,8 +17,6 @@ enum DatabaseError: Error {
   case cannotPrepare(String)
   case cannotBind(String)
   case cannotStep(String)
-  case cannotSerialize
-  case foreignKeyViolations(Int)
   case noColumnName(Int)
   case unimplementedColumnType(Int)
   case noColumnText(Int)
@@ -35,7 +33,60 @@ typealias DatabaseHandle = OpaquePointer
 typealias StatementHandle = OpaquePointer
 
 actor Database {
-  typealias Value = Statement.Value
+  enum Value: CustomStringConvertible {
+    case integer(Int64)
+    case string(String)
+    case null
+
+    func bind(statementHandle: StatementHandle, index: Int, errorStringBuilder: () -> String)
+      throws
+    {
+      let result =
+        switch self {
+        case .string(let string):
+          sqlite3_bind_text(statementHandle, Int32(index), string, -1, Self.sqliteTransient)
+        case .integer(let integer):
+          sqlite3_bind_int64(statementHandle, Int32(index), integer)
+        case .null:
+          SQLITE_OK
+        }
+
+      guard result == SQLITE_OK else {
+        throw DatabaseError.cannotBind("\(errorStringBuilder()) - \(self.description) - \(index)")
+      }
+    }
+
+    var description: String {
+      switch self {
+      case .integer(let int64):
+        return "\(int64)"
+      case .string(let string):
+        return string
+      case .null:
+        return "NULL"
+      }
+    }
+
+    var integer: Int64? {
+      switch self {
+      case .integer(let int64):
+        int64
+      case .string(_), .null:
+        nil
+      }
+    }
+
+    var string: String? {
+      switch self {
+      case .integer(_), .null:
+        nil
+      case .string(let string):
+        string
+      }
+    }
+
+    static private let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+  }
 
   typealias Column = (column: String, value: Value)
   typealias Row = [Column]
@@ -64,91 +115,6 @@ actor Database {
     }
   }
 
-  struct Statement {
-    static let empty: Statement = "\(Int(0))"
-
-    var sql: String
-    var parameters: [Value]
-
-    init(sql: String = "", parameters: [Value] = []) {
-      self.sql = sql
-      self.parameters = parameters
-    }
-
-    enum Value: CustomStringConvertible {
-      case integer(Int64)
-      case string(String)
-      case null
-
-      func bind(statementHandle: StatementHandle, index: Int, errorStringBuilder: () -> String)
-        throws
-      {
-        let result =
-          switch self {
-          case .string(let string):
-            sqlite3_bind_text(statementHandle, Int32(index), string, -1, Self.sqliteTransient)
-          case .integer(let integer):
-            sqlite3_bind_int64(statementHandle, Int32(index), integer)
-          case .null:
-            SQLITE_OK
-          }
-
-        guard result == SQLITE_OK else {
-          throw DatabaseError.cannotBind("\(errorStringBuilder()) - \(self.description) - \(index)")
-        }
-      }
-
-      var description: String {
-        switch self {
-        case .integer(let int64):
-          return "\(int64)"
-        case .string(let string):
-          return string
-        case .null:
-          return "NULL"
-        }
-      }
-
-      var sourceDescription: String {
-        switch self {
-        case .string(let string):
-          "'\(string.replacingOccurrences(of: "'", with: "''"))'"
-        default:
-          self.description
-        }
-      }
-
-      var integer: Int64? {
-        switch self {
-        case .integer(let int64):
-          int64
-        case .string(_), .null:
-          nil
-        }
-      }
-
-      var string: String? {
-        switch self {
-        case .integer(_), .null:
-          nil
-        case .string(let string):
-          string
-        }
-      }
-
-      static private let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
-    }
-
-    func description(_ parameterDescriptor: (Value) -> String) -> String {
-      let chunks = sql.split(separator: "?")
-      let parameterizedChunks = zip(chunks, parameters.map { parameterDescriptor($0) }).flatMap {
-        [String($0), String($1)]
-      }
-      let remainder = chunks.dropFirst(parameters.count).map { String($0) }
-      return (parameterizedChunks + remainder).joined(separator: "")
-    }
-  }
-
   struct PreparedStatement {
     private let handle: StatementHandle
     private let cString: ContiguousArray<CChar>
@@ -162,10 +128,6 @@ actor Database {
       self.cString = cString
       self.offset = offset
       self.logging = logging
-    }
-
-    init(sql: Statement, db: isolated Database) throws {
-      try self.init(string: sql.sql, db: db)
     }
 
     init(string: String, db: isolated Database) throws {
@@ -414,93 +376,11 @@ actor Database {
     }
   }
 
-  var lastID: Int64 {
-    sqlite3_last_insert_rowid(handle)
-  }
-
   var errorString: String {
     handle.sqlError
   }
 
   var filename: String {
     String(cString: sqlite3_db_filename(handle, nil), encoding: .utf8) ?? ""
-  }
-
-  func data() throws -> Data {
-    var size: sqlite3_int64 = 0
-    guard let bytes = sqlite3_serialize(handle, "main", &size, 0) else {
-      throw DatabaseError.cannotSerialize
-    }
-    let data = Data(bytes: bytes, count: Int(size))
-    sqlite3_free(bytes)
-    return data
-  }
-}
-
-extension Database.Statement: CustomStringConvertible {
-  var description: String {
-    self.description { $0.sourceDescription }
-  }
-}
-
-protocol SQLiteStatementConvertible {
-  var sqliteStatement: Database.Statement { get }
-}
-
-protocol SQLiteParameterConvertible: SQLiteStatementConvertible {
-  var parameter: Database.Statement.Value { get }
-}
-
-extension SQLiteParameterConvertible {
-  var sqliteStatement: Database.Statement {
-    Database.Statement(sql: "?", parameters: [parameter])
-  }
-}
-
-extension Int64: SQLiteParameterConvertible {
-  var parameter: Database.Statement.Value { .integer(self) }
-}
-
-extension Int: SQLiteParameterConvertible {
-  var parameter: Database.Statement.Value { .integer(Int64(self)) }
-}
-
-extension String: SQLiteParameterConvertible {
-  var parameter: Database.Statement.Value { .string(self) }
-}
-
-extension Database.Statement: SQLiteStatementConvertible {
-  var sqliteStatement: Database.Statement { self }
-}
-
-extension Database.Statement: ExpressibleByStringInterpolation {
-  init(stringLiteral value: String) {
-    self.init(sql: value)
-  }
-
-  init(stringInterpolation: StringInterpolation) {
-    self = stringInterpolation.statement
-  }
-
-  struct StringInterpolation: StringInterpolationProtocol {
-    var statement = Database.Statement()
-
-    init(literalCapacity: Int, interpolationCount: Int) {
-      statement.sql.reserveCapacity(literalCapacity + interpolationCount)
-      statement.parameters.reserveCapacity(interpolationCount)
-    }
-
-    mutating func appendLiteral(_ literal: String) {
-      statement.sql += literal
-    }
-
-    mutating func appendInterpolation<T: SQLiteStatementConvertible>(_ value: T?) {
-      statement.sql += value?.sqliteStatement.sql ?? "?"
-      statement.parameters += value?.sqliteStatement.parameters ?? [.null]
-    }
-
-    mutating func appendInterpolation(raw sql: Database.Statement) {
-      appendInterpolation(sql)
-    }
   }
 }

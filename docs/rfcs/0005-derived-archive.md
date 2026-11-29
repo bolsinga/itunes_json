@@ -67,7 +67,7 @@ Because the catalog is set from the newest data and not from a replay, there are
 
   - **When it is written.** Tracks are grouped by album name and disc number. A group is a split when it would become more than one album row for one of two reasons. Either the tracks have the same owner and differ in track count, disc count or compilation flag, or at least one track has the compilation flag and the tracks differ in owner. Albums with the same name by different artists are not a split, because neither has the compilation flag.
   - **What it holds.** The album name and disc number, the reason, each variant (the owner, track count, disc count and compilation flag) with how many tracks have it, and the persistent IDs of the tracks that are not in the most common variant. These are the tracks to look at in Music, and they show whether taking the most common value would be right.
-- **Only music.** The archive has the tracks that `Track.isSQLEncodable` accepts, as the flat databases do. Podcasts, voice memos, TV shows, videos, books, apps and a track with no artist are left out of the catalog and the timeline, without a finding.
+- **Only music.** The archive has the tracks that `Track.isMusic` accepts, as the old flat databases did. Podcasts, voice memos, TV shows, videos, books, apps and a track with no artist are left out of the catalog and the timeline, without a finding.
 - **Tracks that are no longer in the library.** Their rows stay, with the attributes of the last snapshot that had them. Their plays are part of the listening history. This is decided. `songs` has a `lastseen` column, the tag of the newest snapshot that has the track, and a `removedsongs` view lists the songs whose `lastseen` is not `archivestate.lasttag`.
 - **Invalid tracks.** A track that lacks a required number (RFC 0004, "Missing values") in every snapshot that has it gets a finding (`invalidTrack`, naming what is missing). The track is left out of the catalog and the timeline. This is the 132 tracks with year 0 and the 17 with no track count in the newest snapshot. It is a data problem to fix in Music. This is decided: the track is excluded, not given an unknown value, and when it is fixed its whole history is folded, with no rebuild. See "Invalid tracks" for how.
 
@@ -195,7 +195,7 @@ CREATE TABLE IF NOT EXISTS archivestate (
 - **`songs` gets `lastseen TEXT NOT NULL`**, the tag of the newest snapshot that has the track, and a `removedsongs` view.
 - **`albums.artistid` is the album owner**, not the track's artist (see "Catalog rules"). `songs.artistid` stays the track's artist.
 - **`artistids` and `albumids` are removed.**
-- **The strict and lax flags do not apply to `archive`.** The rules produce data that satisfies the strict schema, so lax is not needed.
+- **There are no lax flags.** The rules produce data that satisfies the strict schema, so lax is not needed.
 - **Music's count next to the derived total (decided).** `plays.count` is the derived total, the plays that the history has. Music's own count is lower for a song whose count Music dropped (682 songs and 3,312 plays in the first full run), and the archive keeps both: `playstate.musiccount` is Music's count as of the last snapshot that had the song, and it is exact, which `seencount` is not for a play that waits for a later date. `lastplays` has `musiccount` next to `count`, and `tracks` has `musicplaycount` next to `playcount`. `lostplays` lists the songs whose derived total is higher than Music's count, with the difference. The derived total stays the default, since it is the listening history. A song whose derived total is lower than Music's count has a play that waits for a later date, and is not a lost play.
 - **`dateaddedchanges`** has the columns that "Date added and date released" lists. Its rows are compared by `archive --verify`.
 - **`successors`** has `itunesid`, `successor`, `tag` (the snapshot that linked them) and `carried` (the plays added to the successor). Its rows are compared by `archive --verify`. `lastplays` takes the newest date and the highest total of each song, since a carried row can be dated before the successor's own plays.
@@ -234,11 +234,11 @@ A snapshot step reduces the snapshot (one entry per ID), compares each track wit
 
 ### The flat databases
 
-Each snapshot does not become a flat database on the way to the archive. The step reads the decoded `[Track]` directly. That removes the in-memory database per tag and the SQL strings, and the rules can be tested with a few `Track` values. The flat format stays what it is today, a way to study one snapshot with SQL (`batch --flat`, `query`).
+Each snapshot does not become a flat database on the way to the archive. The step reads the decoded `[Track]` directly. That removes the in-memory database per tag and the SQL strings, and the rules can be tested with a few `Track` values. The flat format, a way to study one snapshot with SQL (`batch --flat`, `query`), was removed with those commands.
 
 ### What happens to the existing commands
 
-- **`archive`:** new implementation, same name (done). Its SQL constants, `Database.archive(into:)` and its `--lax-schema` option are gone, and the step is the default. The lax flags and the `artistids` and `albumids` tables stay in the schema that `backup`, `batch` and `query` use, which the archive does not share.
+- **`archive`:** new implementation, same name (done). Its SQL constants, `Database.archive(into:)` and its `--lax-schema` option are gone, and the step is the default. The lax flags, the `artistids` and `albumids` tables and the rest of the old normalized and flat schema (RFC 0004) were removed later, with the database outputs of `backup`.
 - **`patch` and `repair`:** not needed to build the database, and removed (done), together with `backup --patch-url` and the corrections file. What they did for the database moved as follows:
 
   | What repair does | In this design |

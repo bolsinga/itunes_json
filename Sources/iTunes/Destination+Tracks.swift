@@ -22,7 +22,6 @@ extension Destination {
   func emit(_ tracks: [Track]) async throws {
     enum DataExportError: Error {
       case noTracks
-      case noMemoryDatabase
     }
 
     guard !tracks.isEmpty else {
@@ -31,22 +30,13 @@ extension Destination {
 
     let tracks = tracks.sorted()
 
-    let data = try await data(for: tracks)
+    let data = try data(for: tracks)
 
     switch self {
     case .json(let output):
       try output.emit(data)
     case .jsonGit(let context):
       try await context.write(data: data)
-    case .sqlCode(let context):
-      try context.output.emit(data)
-    case .db(let format):
-      switch format.storage {
-      case .file(let url):
-        try Output.file(url).emit(data)
-      case .memory:
-        throw DataExportError.noMemoryDatabase
-      }
     }
   }
 }

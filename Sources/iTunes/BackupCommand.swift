@@ -13,12 +13,6 @@ enum DestinationContext: EnumerableFlag {
   case json
   /// Emit JSON representing the Tracks and add to a git repository
   case jsonGit
-  /// Emit Normalized SQLite code that represents the Tracks.
-  case sqlCode
-  /// Emit a Normalized sqlite3 database that represents the Tracks.
-  case db
-  /// Emit a Flat sqlite3 database that represents the Tracks.
-  case flat
 
   fileprivate func outputFile(using directory: URL, name: String?) -> URL? {
     let name = name ?? "iTunes".defaultDestinationName
@@ -29,15 +23,10 @@ enum DestinationContext: EnumerableFlag {
     switch self {
     case .json, .jsonGit:
       "json"
-    case .sqlCode:
-      "sql"
-    case .db, .flat:
-      "db"
     }
   }
 }
 
-extension SchemaConstraints: EnumerableFlag {}
 extension Source: EnumerableFlag {}
 
 struct BackupCommand: AsyncParsableCommand {
@@ -60,17 +49,10 @@ struct BackupCommand: AsyncParsableCommand {
       "Reduce Tracks to minimum required fields and music related only. Defaults to false."
   ) var reduce: Bool = false
 
-  /// Lax normalized database schema table constraints. Only applicable with --sql-code or --db.
-  @Flag(
-    help:
-      "Lax normalized database schema table constraints. Only applicable with --sql-code or --db."
-  )
-  var laxSchema: [SchemaFlag] = []
-
   /// Report what is wrong in the data, and do not back it up.
   @Flag(
     help:
-      "Print what is wrong in the library data now, as the archive finds it, and do not back it up. Uses the same Input Source, --reduce and --patch-url as a backup, and ignores the destination."
+      "Print what is wrong in the library data now, as the archive finds it, and do not back it up. Uses the same Input Source and --reduce as a backup, and ignores the destination."
   ) var report: Bool = false
 
   /// Optional Output Directory for output file.
@@ -108,10 +90,6 @@ struct BackupCommand: AsyncParsableCommand {
     // A report writes nothing, so it has no destination to check.
     guard !report else { return }
     switch destination {
-    case .db, .flat:
-      if outputFile == nil {
-        throw ValidationError("\(destination) requires an outputFile to be set")
-      }
     case .jsonGit:
       if outputDirectory == nil {
         throw ValidationError("\(destination) requires an outputDirectory to be set")
@@ -141,19 +119,6 @@ struct BackupCommand: AsyncParsableCommand {
       return .jsonGit(
         GitBackupContext(
           repository: Repository(directory: outputDirectory), version: Self.configuration.version))
-    case .sqlCode:
-      return .sqlCode(
-        SQLCodeContext(output: output, schemaOptions: laxSchema.schemaOptions, loggingToken: nil))
-    case .db:
-      guard let outputFile else {
-        preconditionFailure(".db requires an output file. failed validation")
-      }
-      return .db(
-        .normalized(
-          DatabaseContext(storage: .file(outputFile), schemaOptions: laxSchema.schemaOptions)))
-    case .flat:
-      guard let outputFile else { fatalError(".flat requires an output file. failed validation") }
-      return .db(.flat(FlatTracksDatabaseContext(storage: .file(outputFile))))
     }
   }
 

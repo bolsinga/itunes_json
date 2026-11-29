@@ -4,7 +4,7 @@ Status: Documented (describes existing behavior)
 
 ## Summary
 
-`tunes backup` (the default subcommand) reads the user's Music library, converts each item to a `Track`, optionally reduces the list, sorts it, and writes it out as JSON, SQL code, or a SQLite database. With `--json-git` the JSON is committed to a git repository and tagged with the snapshot date. Existing tags are never overwritten. This RFC covers that path, the build and CI setup, and the permission notes from the README.
+`tunes backup` (the default subcommand) reads the user's Music library, converts each item to a `Track`, optionally reduces the list, sorts it, and writes it out as JSON. With `--json-git` the JSON is committed to a git repository and tagged with the snapshot date. Existing tags are never overwritten. This RFC covers that path, the build and CI setup, and the permission notes from the README.
 
 ## Motivation
 
@@ -51,7 +51,7 @@ BackupCommand.run()
 
 After gathering, `Source.gather(reduce:)` does three things:
 
-1. With `--reduce`, `Track.reducedTrack` (`Track+Reduce.swift`) drops everything that is not `isSQLEncodable` (podcasts, voice memos, TV shows, apps, books, video, and so on; `Track+SQLEncodable.swift`). It then applies `Track.pruned` (`Track+Prune.swift`), which keeps only the fields the SQL schema and history need.
+1. With `--reduce`, `Track.reducedTrack` (`Track+Reduce.swift`) drops everything that is not `isMusic` (podcasts, voice memos, TV shows, apps, books, video, and so on; `Track+SQLEncodable.swift`). It then applies `Track.pruned` (`Track+Prune.swift`), which keeps only the fields the SQL schema and history need.
 2. `duplicateAndEmptyFieldsRemoved` (`Track+ReduceFields.swift`) turns empty strings into nil. It also drops `sort*` fields that merely repeat the unsorted field. This always runs, so git diffs stay small.
 3. `namesPrecomposed` (`Track+PrecomposedNames.swift`) turns the song name, album, artist and album artist into Unicode normalization form C, so accents are stored precomposed (`è` as U+00E8 and not `e` and U+0300). Both forms are valid UTF-8 and look the same, but SQLite, JSON and Java compare them as different, so a decomposed name does not match the same name stored precomposed (web_generator joins artists by name). It uses canonical equivalence only, so ligatures and full-width letters are left alone. The sort names, every other field and the location are not changed. A snapshot from before this has the names as Music gave them, and the history is not rewritten.
 
@@ -64,21 +64,18 @@ After gathering, `Source.gather(reduce:)` does three things:
 | Option | Meaning |
 |---|---|
 | `--itunes` / `--musickit` | `Source`. Default is itunes. |
-| `--json` (default), `--json-git`, `--sql-code`, `--db`, `--flat` | `DestinationContext`. |
+| `--json` (default), `--json-git` | `DestinationContext`. |
 | `--reduce` | Minimal, music-only tracks. |
 | `--report` | Prints what is wrong in the data now (RFC 0005, `ArchiveReport`) instead of writing anything. It reads the library with the same source and `--reduce`, and ignores the destination. |
-| `--lax-artists`, `--lax-albums`, `--lax-songs`, `--lax-plays` | `[SchemaFlag]`, mapped to the `SchemaOptions` option set (`SchemaFlag.swift`, `SchemaOptions.swift`). They apply to the normalized schema only, so `--sql-code` and `--db`. `--flat` ignores them. |
 | `--output-directory <dir>` | Created (with intermediate directories) if missing. |
-| `--file-name <name>` | Defaults to `iTunes-yyyy-MM-dd` (`String+DefaultName.swift`). The extension comes from the destination: `.json`, `.sql` or `.db`. |
+| `--file-name <name>` | Defaults to `iTunes-yyyy-MM-dd` (`String+DefaultName.swift`). The extension comes from the destination: `.json`. |
 
 `validate()` rules:
 
-- `--db` and `--flat` require `--output-directory`, because they write a file.
 - `--json-git` requires `--output-directory`, which is the repository.
-- With no output directory, `--json` and `--sql-code` write UTF-8 to stdout.
-- `--lax-*` flags with other destinations are silently ignored. The help text says "only applicable", but nothing validates it.
+- With no output directory, `--json` writes UTF-8 to stdout.
 
-`Destination` (`Destination.swift`) is the internal mirror of `DestinationContext`. The cases are `.json(Output)`, `.jsonGit(GitBackupContext)`, `.sqlCode(SQLCodeContext)` and `.db(DatabaseFormat)`. `Output` (`Output.swift`) is `.file(URL)` or `.standardOut`. `DatabaseFormat` (`DatabaseFormat.swift`) is `.normalized(DatabaseContext)` or `.flat(FlatTracksDatabaseContext)`. The flat format only includes `isSQLEncodable` tracks. Files are written with `.atomic`. An in-memory DB storage throws `noMemoryDatabase` on emit. An empty track list throws `noTracks`, so a failed or unauthorized read cannot overwrite a backup or create an empty commit.
+`Destination` (`Destination.swift`) is the internal mirror of `DestinationContext`. The cases are `.json(Output)` and `.jsonGit(GitBackupContext)`. `Output` (`Output.swift`) is `.file(URL)` or `.standardOut`. Files are written with `.atomic`. An empty track list throws `noTracks`, so a failed or unauthorized read cannot overwrite a backup or create an empty commit. (`--sql-code`, `--db` and `--flat` wrote SQL and databases of the schema in RFC 0004, and were removed.)
 
 ### Git backup (`--json-git`)
 
@@ -121,7 +118,6 @@ Sequence (`Git.backup` in `Git+Backup.swift`):
 ## Open questions
 
 - Should `main` be configurable? It is hardcoded in `Git+Backup.swift`.
-- Should `--lax-*` with a non-SQL destination be a validation error?
 - Should `--file-name` be rejected or documented as ignored for `--json-git`?
 - Should `-empty` tags exist at all, or should no-change runs skip the tag?
 - Should `Git+Write+TagData.swift` share the naming logic with `Git+Backup.swift`?

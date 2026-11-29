@@ -1,5 +1,5 @@
 //
-//  Track+SQLEncodable.swift
+//  Track+Music.swift
 //
 //
 //  Created by Greg Bolsinga on 12/30/23.
@@ -30,7 +30,7 @@ extension Track {
     return true
   }
 
-  var isSQLEncodable: Bool {
+  var isMusic: Bool {
     guard !isPodcast else { return false }
     guard !isVoiceMemo else { return false }
     guard !isATVShow else { return false }
