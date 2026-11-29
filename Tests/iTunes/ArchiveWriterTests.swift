@@ -61,7 +61,8 @@ struct ArchiveWriterTests {
       db, "SELECT name FROM sqlite_master WHERE type IN ('table', 'view') ORDER BY name")
     for name in [
       "added", "albums", "archivestate", "artists", "findings", "lastplays", "playstate", "plays",
-      "playsbeforeadded", "released", "removedsongs", "sharedplaydates", "songs", "successors",
+      "playsbeforeadded", "dateaddedchanges", "dateaddedchangebatches", "released", "removedsongs",
+      "sharedplaydates", "songs", "successors",
       "finalsuccessors",
       "tracks",
     ] {
@@ -245,6 +246,40 @@ struct ArchiveWriterTests {
         == [["1", "Song", "Artist", Self.mar1, "2026-04-01T10:00:00Z"]])
   }
 
+  @Test func dateAddedChangesAreKeptWithTheShiftAndTheContext() async throws {
+    let db = try await database()
+    var state = ArchiveState()
+    func added(_ date: String) -> Track {
+      var track = track(id: 1, dateAdded: date)
+      track.kind = "AAC audio file"
+      track.trackType = "File"
+      track.dateModified = "2024-01-01T00:00:00Z"
+      return track
+    }
+    try await write(db, &state, "t1", [added("2009-02-09T05:08:55Z")])
+    // An hour later, less 5 seconds.
+    try await write(db, &state, "t2", [added("2009-02-09T06:08:50Z")])
+    // Then 3 seconds earlier than that.
+    try await write(db, &state, "t3", [added("2009-02-09T06:08:47Z")])
+    #expect(
+      try await query(
+        db,
+        "SELECT tag, first, previous, now, shift, hours, residual, datemodified, kind, tracktype FROM dateaddedchanges ORDER BY id"
+      ) == [
+        [
+          "t2", "2009-02-09T05:08:55Z", "2009-02-09T05:08:55Z", "2009-02-09T06:08:50Z", "3595", "1",
+          "-5", "2024-01-01T00:00:00Z", "AAC audio file", "File",
+        ],
+        [
+          "t3", "2009-02-09T05:08:55Z", "2009-02-09T06:08:50Z", "2009-02-09T06:08:47Z", "-3", "0",
+          "-3", "2024-01-01T00:00:00Z", "AAC audio file", "File",
+        ],
+      ])
+    #expect(
+      try await query(db, "SELECT tag, class, songs FROM dateaddedchangebatches ORDER BY tag")
+        == [["t2", "hours and seconds", "1"], ["t3", "seconds", "1"]])
+  }
+
   @Test func songThatLeavesStaysAndIsListedAsRemoved() async throws {
     let db = try await database()
     var state = ArchiveState()
@@ -359,7 +394,8 @@ struct ArchiveWriterTests {
 extension SnapshotChanges {
   fileprivate func with(tag: String) -> SnapshotChanges {
     SnapshotChanges(
-      tag: tag, songs: songs, plays: plays, successors: successors, playStates: playStates,
+      tag: tag, songs: songs, plays: plays, successors: successors,
+      dateAddedChanges: dateAddedChanges, playStates: playStates,
       musicCounts: musicCounts, added: added,
       released: released, findings: findings, activeOtherFindings: activeOtherFindings,
       partialAttributes: partialAttributes, pending: pending)

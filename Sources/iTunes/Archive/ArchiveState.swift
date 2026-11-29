@@ -37,6 +37,46 @@ struct SuccessorRow: Hashable, Sendable {
   let carried: Int
 }
 
+/// A row to add to `dateaddedchanges`: the date added of a song is not the one that was kept.
+struct DateAddedChangeRow: Hashable, Sendable {
+  let persistentID: UInt
+  let tag: String
+  /// The date added that is kept.
+  let first: String
+  /// The date added of the song's last change, or `first` when it is the first change.
+  let previous: String
+  let now: String
+  /// `now` minus `previous`, in seconds. It is 0 if a date cannot be read.
+  let shift: Int
+  /// `shift` in whole hours, rounded, and what is left in seconds.
+  let hours: Int
+  let residual: Int
+  let dateModified: String
+  let kind: String
+  let trackType: String
+
+  init(
+    persistentID: UInt, tag: String, first: String, previous: String, now: String,
+    dateModified: String, kind: String, trackType: String
+  ) {
+    self.persistentID = persistentID
+    self.tag = tag
+    self.first = first
+    self.previous = previous
+    self.now = now
+    if let before = previous.iso8601Date, let after = now.iso8601Date {
+      shift = Int(after.timeIntervalSince(before).rounded())
+    } else {
+      shift = 0
+    }
+    hours = Int((Double(shift) / 3600).rounded())
+    residual = shift - hours * 3600
+    self.dateModified = dateModified
+    self.kind = kind
+    self.trackType = trackType
+  }
+}
+
 /// What applying one snapshot changes. A later step writes it in one transaction.
 struct SnapshotChanges: Sendable {
   let tag: String
@@ -44,6 +84,7 @@ struct SnapshotChanges: Sendable {
   let songs: [Track]
   let plays: [PlayRow]
   let successors: [SuccessorRow]
+  let dateAddedChanges: [DateAddedChangeRow]
   /// The play states that are different now, by persistent ID.
   let playStates: [UInt: PlayState]
   /// Music's own play count of each song that it changed, 0 included. The derived total of plays

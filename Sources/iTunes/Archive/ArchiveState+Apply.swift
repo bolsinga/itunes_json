@@ -44,6 +44,7 @@ extension ArchiveState {
     var folded = Folded()
     var newAdded = [DateRow]()
     var newReleased = [DateRow]()
+    var dateAddedChanges = [DateAddedChangeRow]()
 
     for track in reduction.tracks {
       let id = track.persistentID
@@ -69,6 +70,12 @@ extension ArchiveState {
       if let date = track.dateAdded, !date.isEmpty {
         if let first = added[id] {
           if first.differsBeyondQuirk(from: date), isNewDateAddedChange(date, of: id) {
+            dateAddedChanges.append(
+              DateAddedChangeRow(
+                persistentID: id, tag: tag, first: first,
+                previous: lastDateAddedChange(of: id) ?? first,
+                now: date, dateModified: track.dateModified ?? "", kind: track.kind ?? "",
+                trackType: track.trackType ?? ""))
             findings.append(
               (
                 .timeline(
@@ -109,6 +116,7 @@ extension ArchiveState {
     let records = record(findings + folded.findings, tag: tag)
     return SnapshotChanges(
       tag: tag, songs: reduction.tracks, plays: folded.plays, successors: linked,
+      dateAddedChanges: dateAddedChanges,
       playStates: folded.states,
       musicCounts: folded.musicCounts,
       added: newAdded, released: newReleased, findings: records,
@@ -229,6 +237,14 @@ extension ArchiveState {
             persistentID: id, code: .playBeforeAdded,
             detail: "play at \(date), added \(added)")), tag
       ))
+  }
+
+  /// The date added of the last `dateAddedChanged` finding of the song, if it has one.
+  private func lastDateAddedChange(of id: UInt) -> String? {
+    let key = SongFindingKey(
+      persistentID: id, code: TimelineFindingCode.dateAddedChanged.rawValue)
+    guard let last = lastDetails[key], let range = last.range(of: ", now ") else { return nil }
+    return String(last[range.upperBound...])
   }
 
   /// Whether a date added that differs from the first one is not the change that was last

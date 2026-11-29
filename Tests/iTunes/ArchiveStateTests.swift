@@ -149,6 +149,19 @@ struct ArchiveStateTests {
     #expect(written("t8", "2021-06-02T02:07:05Z").isEmpty)
   }
 
+  @Test func dateAddedChangeHasARowWithTheShift() {
+    var state = ArchiveState()
+    _ = state.apply(snapshot("t1", [track(id: 1, dateAdded: "2020-01-01T00:00:01Z")]))
+    let changes = state.apply(snapshot("t2", [track(id: 1, dateAdded: "2020-01-02T00:00:01Z")]))
+    #expect(changes.dateAddedChanges.count == 1)
+    let row = changes.dateAddedChanges[0]
+    #expect(row.first == "2020-01-01T00:00:01Z" && row.previous == row.first)
+    #expect(row.shift == 86400 && row.hours == 24 && row.residual == 0)
+    // A change that is not written has no row.
+    let again = state.apply(snapshot("t3", [track(id: 1, dateAdded: "2020-01-02T01:00:01Z")]))
+    #expect(again.dateAddedChanges.isEmpty)
+  }
+
   @Test func dateAddedMovedByWholeHoursIsNotAFinding() {
     var state = ArchiveState()
     _ = state.apply(snapshot("t1", [track(id: 1, dateAdded: "2020-01-01T00:00:01Z")]))

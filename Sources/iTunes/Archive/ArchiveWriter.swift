@@ -253,9 +253,16 @@ extension Database {
       "INSERT INTO playstate (itunesid, seencount, seendate) VALUES (?, ?, ?) ON CONFLICT(itunesid) DO UPDATE SET seencount = excluded.seencount, seendate = excluded.seendate"
     )
     let updateMusicCount = try prepare("UPDATE playstate SET musiccount = ? WHERE itunesid = ?")
+    let insertDateAddedChange = try prepare(
+      """
+      INSERT INTO dateaddedchanges
+        (tag, itunesid, first, previous, now, shift, hours, residual, datemodified, kind, tracktype)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      """)
     let insertSuccessor = try prepare(
       "INSERT INTO successors (itunesid, successor, tag, carried) VALUES (?, ?, ?, ?)")
     defer {
+      insertDateAddedChange.close()
       insertSuccessor.close()
       insertAdded.close()
       insertReleased.close()
@@ -275,6 +282,16 @@ extension Database {
         [
           .string(String(play.persistentID)), .string(play.date), .integer(Int64(play.delta)),
           .integer(Int64(play.count)), .string(play.tag),
+        ])
+    }
+    for row in changes.dateAddedChanges {
+      try run(
+        insertDateAddedChange,
+        [
+          .string(row.tag), .string(String(row.persistentID)), .string(row.first),
+          .string(row.previous), .string(row.now), .integer(Int64(row.shift)),
+          .integer(Int64(row.hours)), .integer(Int64(row.residual)), .string(row.dateModified),
+          .string(row.kind), .string(row.trackType),
         ])
     }
     for row in changes.successors {
