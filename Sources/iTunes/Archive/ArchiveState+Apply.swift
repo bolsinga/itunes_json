@@ -179,8 +179,10 @@ extension ArchiveState {
   }
 
   /// Leaves out a finding that repeats the last one. A finding about a song repeats when the
-  /// song's last finding with the same code has the same detail. A finding that is not about a
-  /// song repeats when the previous snapshot had it.
+  /// song's last finding with the same code has the same detail. The dates in the detail of a play
+  /// finding are the same up to the quirk, because Music moves a date by an hour at a daylight
+  /// saving change and the same state is then seen again. A finding that is not about a song
+  /// repeats when the previous snapshot had it.
   private mutating func record(_ findings: [(Finding, String)], tag: String)
     -> [FindingRecord]
   {
@@ -189,7 +191,13 @@ extension ArchiveState {
     for (finding, tag) in findings {
       if let id = finding.persistentID {
         let key = SongFindingKey(persistentID: id, code: finding.code)
-        guard lastDetails[key] != finding.detail else { continue }
+        var isPlay = false
+        if case .play = finding { isPlay = true }
+        if let last = lastDetails[key],
+          last == finding.detail || (isPlay && last.matchesBeyondQuirk(finding.detail))
+        {
+          continue
+        }
         lastDetails[key] = finding.detail
       } else {
         let key = OtherFindingKey(code: finding.code, detail: finding.detail)
@@ -219,6 +227,16 @@ extension Track {
 }
 
 extension String {
+  /// Whether two finding details are the same text, except for dates that are the same up to the
+  /// DST quirk.
+  fileprivate func matchesBeyondQuirk(_ other: String) -> Bool {
+    let separators: Set<Character> = [" ", ",", "(", ")", "="]
+    let lhs = split(whereSeparator: separators.contains)
+    let rhs = other.split(whereSeparator: separators.contains)
+    return lhs.count == rhs.count
+      && zip(lhs, rhs).allSatisfy { !String($0).differsBeyondQuirk(from: String($1)) }
+  }
+
   /// Two dates differ when they are not the same instant up to the DST quirk. A date that cannot be
   /// read differs if the text differs.
   fileprivate func differsBeyondQuirk(from other: String) -> Bool {
