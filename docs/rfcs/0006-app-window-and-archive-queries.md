@@ -27,7 +27,7 @@ Goals:
 - A window that asks for, remembers and validates the repository and database locations.
 - Create and update from the app, with progress and cancellation.
 - Counts, then ranked lists, all from app-level value types.
-- Markdown export of the lists, testable without UI.
+- Markdown export of the lists, as a pure function that is tested without showing a view.
 - A library target another package can use to show the same views, on iOS, macOS and tvOS, with no platform `#if` in it.
 - The non-UI code builds and tests on Linux (RFC 0001, CI job `linux`). The UI target does not exist there, rather than existing and compiling empty.
 
@@ -49,14 +49,14 @@ iTunesJson.app      macOS only: locations, pickers, menu commands, running archi
    |        \
 iTunesUI     iTunes      SwiftUI views and models (iOS, macOS, tvOS) | CLI and git (everywhere)
    |           |
-iTunesArchive            cross-platform: Database, queries, app types, Markdown
+iTunesArchive            cross-platform: Database, queries, app types
    |
 CSQLite (Linux) / SQLite3 (Apple)
 ```
 
-- **`iTunesArchive` (new, non-UI).** The `Database` actor, `DatabaseStorage`, the schema, the typed queries, the app-level types and the Markdown formatting move here. It does not import ArgumentParser, GitLibrary or SwiftUI. A package that only wants to read an archive pulls nothing else in.
+- **`iTunesArchive` (new, non-UI).** The `Database` actor, `DatabaseStorage`, the schema, the typed queries, and the app-level types move here. It does not import ArgumentParser, GitLibrary or SwiftUI. A package that only wants to read an archive pulls nothing else in.
 - **`iTunes` (existing).** It keeps `backup`, `archive`, the repository and the archive writer, and depends on `iTunesArchive`.
-- **`iTunesUI` (new, SwiftUI).** It depends only on `iTunesArchive`. It has the views and the model for browsing an archive, and takes everything platform-specific as input (see "The window"). It has no `#if` for platforms, `canImport` or otherwise, so it builds for iOS, macOS and tvOS as written.
+- **`iTunesUI` (new, SwiftUI).** It depends only on `iTunesArchive`. It has the views and the model for browsing an archive, the Markdown formatting of the lists, and takes everything platform-specific as input (see "The window"). It has no `#if` for platforms, `canImport` or otherwise, so it builds for iOS, macOS and tvOS as written.
 - **Not on Linux at all.** `Package.swift` declares the `iTunesUI` target, its tests and its library product only when the manifest is built for macOS, iOS or tvOS (`#if os(macOS) || os(iOS) || os(tvOS)` around those entries, an allow-list so other platforms are left out too). On Linux the package has no such target. The condition is in the manifest and not in a source file. Its limit is that a manifest conditional describes the machine that builds the manifest and not the destination, which matters when cross-compiling (see "Risks"). `swift build` and `swift test` on a Mac do build and test it, which is wanted.
 - **tvOS in the manifest.** `Package.swift` lists only `.macOS(.v27)` and `.iOS(.v27)`. Without a `.tvOS(.v27)` entry the deployment target for tvOS is old enough that `@Observable` and `#Preview` do not compile. Adding it is part of step 1.
 
@@ -241,7 +241,7 @@ Everything platform-specific is in the app target or passed in, so nothing in `i
 
 - **Controls.** A picker for subject (artists, songs, albums), a picker for period (all time, or a year from `playYears()`), and a picker for N. All three are `@SceneStorage`, with the period stored as an `Int` and the subject as its `String` raw value.
 - **The list.** A `List` of `RankedItem`, with rank, title, subtitle and plays.
-- **Markdown.** The core has a pure function from a ranked list to Markdown, such as `RankedItem.markdown(_ items: [RankedItem], title: String) -> String`, cross-platform and unit tested without UI. It is a numbered list with the period in the title. A table is optional (its rows need leading and trailing pipes, the repo's style). No "made on" date by default.
+- **Markdown.** `iTunesUI` has a pure function from a ranked list to Markdown, such as `RankedItem.markdown(_ items: [RankedItem], title: String) -> String`. It needs no SwiftUI and is tested in the `iTunesUI` tests without a view. It lives here, and not in `iTunesArchive`, because formatting is presentation and not data access. The cost is that it is not available on Linux or to `tunes`. When a second formatter or a command line use appears, it moves to its own cross-platform target that depends on the app types in `iTunesArchive`. It is a numbered list with the period in the title. A table is optional (its rows need leading and trailing pipes, the repo's style). No "made on" date by default.
 - **Copy and export are injected.** There is no SwiftUI call that puts text on the pasteboard on iOS, macOS and tvOS without UIKit or AppKit, which would need a platform conditional in `iTunesUI`. `iTunesUI` therefore declares an environment value (an `@Entry`, such as `exportMarkdown: ((String) -> Void)?`) and shows its buttons only when it is set. The macOS app sets it with `NSPasteboard` and a save panel (or `fileExporter`), and an iOS host can set it with `UIPasteboard` or a `ShareLink`. tvOS leaves it `nil`, so the buttons are hidden. A `Transferable` Markdown type is still worth adding for hosts that want it. (`copyable(_:)` is macOS-only. `ShareLink` and `draggable` are believed to be unavailable on tvOS, which the review could not confirm.)
 - **Generating SwiftUI.** The author also wants to produce SwiftUI from the data. The same layering applies: the data to app types in the core, the views in `iTunesUI`. Nothing in step 2 depends on it.
 
@@ -263,7 +263,7 @@ CI. The `linux` job builds and tests everything that exists on Linux, which does
 - **Core:** Swift Testing against an in-memory database made with the real schema and filled by the existing `ArchiveWriter` (or inserts). For the ranking: a carried successor (`carried = 1`), a copy (`carried = 0`) and a chain of successors, which fail on the first draft's query. Also a tie, a year boundary in a non-UTC zone, and an empty archive. An argument-count mismatch throws.
 - **Every query prepares against the real schema.** A table-driven test prepares each query's SQL, so a schema change that renames a column fails there and not in the UI. Each query also has a test of `decode` on its real output, on a populated and an empty archive.
 - **Plans.** An `EXPLAIN QUERY PLAN` check for the top query, so a scan that turns into something worse shows up.
-- **Markdown:** string comparison.
+- **Markdown:** string comparison, in the `iTunesUI` tests.
 - **UI:** previews for each `ArchiveWindowState`. The model takes the database and the optional updater as inputs, so its transitions are tested without a window, in an `iTunesUI` test target that runs on macOS (inside the same manifest conditional).
 - **The macOS app glue:** small, and checked by hand (a build and a run), since the app has no test target. Keep logic out of it. An app test target is an open question.
 - **Linux:** the core runs in the existing `linux` job.
@@ -336,3 +336,4 @@ Questions for the next round, and for human reviewers if the author wants them. 
 12. **Does the update write to a temporary file and move it into place?** It would remove the reader and writer lock conflict, and leave the old database in place if a run is cancelled or crashes. It changes how `archive` works.
 13. **WAL.** Review: no. The window waits.
 14. **Markdown shape.** Review: a numbered list with the period in the title, a table optional, no date by default.
+15. **Where the formatter lives.** In `iTunesUI` for now (the author's choice), and moved to its own cross-platform target when a second formatter or a Linux or `tunes` use needs it.
