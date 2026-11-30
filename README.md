@@ -7,6 +7,8 @@ It can backup to a file or commit to a git repository for listening history. The
 
 To have a regular backup schedule, run this as a LaunchAgent. In macOS Sequoia, it must be run in an application bundle with permission to use the Music Library, or it will re-request Music Library permission on every launch. The `iTunesJson` directory is that application: an Xcode project that gives `tunes` a bundle identifier and `NSAppleMusicUsageDescription`, and uses this package as a local package.
 
+The package also builds on Linux, which has no Music library, so `backup` cannot read one there.
+
 The json output of this program is also used as input to [web generator](https://github.com/bolsinga/web_generator), which creates [www.bolsinga.com](https://www.bolsinga.com)
 
 ## Archive

@@ -30,8 +30,6 @@ jobs:
   linux:
     runs-on: ubuntu-latest
     container: swift:6.4
-    # Experiment (#1004): the package is not expected to build on Linux yet.
-    continue-on-error: true
 
     steps:
     - uses: actions/checkout@v7

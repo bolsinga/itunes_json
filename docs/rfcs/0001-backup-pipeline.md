@@ -20,7 +20,7 @@ The git history of `itunes.json` is the long-lived record of listening history. 
 - Dependencies are all pinned with `exact:`: swift-argument-parser, GitLibrary (bolsinga), PackageBuildInfo (bolsinga) and swift-collections.
 - `PackageBuildInfoPlugin` runs as a build plugin on `iTunes`. `Sources/iTunes/Version.swift` exposes `iTunesVersion = PackageBuild.info.version`. This version string goes into every commit message.
 - Nothing is localized, and the package has no resources.
-- On Linux (experimental, CI job `linux`), `iTunesLibrary` and `MusicKit` do not exist, so `canImport` guards leave them out and `--itunes` and `--musickit` throw. SQLite comes from the `CSQLite` system library target (`libsqlite3-dev`), and logging from the `Logger+Linux.swift` shim over swift-log.
+- On Linux (CI job `linux`), `iTunesLibrary` and `MusicKit` do not exist, so `canImport` guards leave them out and `--itunes` and `--musickit` throw. SQLite comes from the `CSQLite` system library target (`libsqlite3-dev`), and logging from the `Logger+Linux.swift` shim over swift-log.
 - Tests are in `Tests/iTunes` and use Swift Testing (`import Testing`).
 
 ### CI (.github/workflows)
@@ -29,6 +29,7 @@ The git history of `itunes.json` is the long-lived record of listening history. 
 
 - **`build`** is one job with two steps. It runs `swift test -v -Xswiftc -warnings-as-errors` (the macOS build, so warnings fail it), then builds scheme `iTunes` for `generic/platform=iOS Simulator` with `xcodebuild -skipPackagePluginValidation`. There is no separate `xcodebuild` macOS build of the package, because `swift test` and the `app` job both compile the library for macOS.
 - **`app`** builds the `iTunesJson` scheme of `iTunesJson/iTunesJson.xcodeproj` for macOS with code signing off.
+- **`linux`** (`main.yml` only) runs `swift build` and `swift test` on `ubuntu-latest` in a `swift:6.4` container, after installing `libsqlite3-dev`. It keeps the package building without `os`, `SQLite3`, `iTunesLibrary` and `MusicKit`. `backup` has no source there, since neither Music framework exists.
 - **`format`** runs the `check-format` action over `Sources`, `Tests`, `Package.swift` and `iTunesJson`. It formats in place with `swift-format` and fails if that changed any file, then runs `swift-format lint --strict` and fails on any finding. A deliberate finding is marked with `// swift-format-ignore: <Rule>` above its statement or declaration.
 - **`setup-xcode`** selects the newest installed Xcode of the minimum version's major release (27.0 here) and fails if it is older than the minimum. It also accepts the license, runs first launch, and prints the SDKs and destinations.
 
@@ -121,10 +122,7 @@ Sequence (`Git.backup` in `Git+Backup.swift`):
 - **`main` is not configurable.** It stays hardcoded in `Git+Backup.swift`.
 - **`--file-name` is documented as ignored for `--json-git`, not rejected.** Rejecting it would break an existing launch agent that passes it. It can be revisited.
 - **`-empty` tags stay.** A run with no changes still tags, as evidence that it ran. Without the tag there is no way to tell a skipped run from one that found nothing.
-
-## Open questions
-
-- Should CI also run on non-Xcode-27 runners, or on Linux, given the `canImport` guards? ([#1004](https://github.com/bolsinga/itunes_json/issues/1004))
+- **CI runs on Linux too.** The package builds and its tests pass on Linux, so the `canImport` guards are checked on every PR ([#1004](https://github.com/bolsinga/itunes_json/issues/1004)).
 
 ## Known issues
 
