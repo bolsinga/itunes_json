@@ -19,7 +19,7 @@ The git history of `itunes.json` is the long-lived record of listening history. 
 - The real root command is `Sources/iTunes/Program.swift` (`Program`, an `AsyncParsableCommand`). Its subcommands are `BackupCommand`, `BatchCommand`, `QueryCommand` and `ArchiveCommand`. `defaultSubcommand` is `BackupCommand`, so `tunes --json-git ...` and `tunes backup ...` are equivalent.
 - Dependencies are all pinned with `exact:`: swift-argument-parser, GitLibrary (bolsinga), PackageBuildInfo (bolsinga) and swift-collections.
 - `PackageBuildInfoPlugin` runs as a build plugin on `iTunes`. `Sources/iTunes/Version.swift` exposes `iTunesVersion = PackageBuild.info.version`. This version string goes into every commit message.
-- A localized string catalog lives at `Sources/iTunes/Resources/Localizable.xcstrings`. It is used for the `tunes` command name and abstract.
+- Nothing is localized, and the package has no resources.
 - Tests are in `Tests/iTunes` and use Swift Testing (`import Testing`).
 
 ### CI (.github/workflows)

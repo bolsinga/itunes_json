@@ -3,8 +3,8 @@ import Foundation
 
 public struct Program: AsyncParsableCommand {
   public static let configuration = CommandConfiguration(
-    commandName: String(localized: "tunes", bundle: .module),
-    abstract: String(localized: "A tool for working with iTunes data.", bundle: .module),
+    commandName: "tunes",
+    abstract: "A tool for working with iTunes data.",
     version: iTunesVersion,
     subcommands: [
       BackupCommand.self, ArchiveCommand.self,

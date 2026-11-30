@@ -4,7 +4,6 @@ import PackageDescription
 
 let package = Package(
   name: "itunes_json",
-  defaultLocalization: "en",
   platforms: [
     .macOS(.v27),
     .iOS(.v27),
@@ -27,7 +26,6 @@ let package = Package(
         .product(name: "OrderedCollections", package: "swift-collections"),
         .product(name: "GitLibrary", package: "GitLibrary"),
       ],
-      resources: [.process("Resources/Localizable.xcstrings")],
       plugins: [.plugin(name: "PackageBuildInfoPlugin", package: "PackageBuildInfo")]),
     .testTarget(name: "iTunesTests", dependencies: ["iTunes"]),
     .executableTarget(name: "tunes", dependencies: [.byName(name: "iTunes")]),
