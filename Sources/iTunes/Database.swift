@@ -6,8 +6,16 @@
 //
 
 import Foundation
-import SQLite3
-import os
+
+#if canImport(SQLite3)
+  import SQLite3
+#else
+  import CSQLite
+#endif
+
+#if canImport(os)
+  import os
+#endif
 
 enum DatabaseError: Error {
   case cannotOpen(String)

@@ -11,7 +11,7 @@ Swift package that snapshots the Music library to JSON, commits each snapshot to
 
 ## Build and test
 
-- `swift build`
+- `swift build`. It also builds on Linux, where `iTunesLibrary` and `MusicKit` are left out by `canImport`, `Logger` comes from `Logger+Linux.swift` and SQLite from the `CSQLite` target (needs `libsqlite3-dev`).
 - The app: `xcodebuild -skipPackagePluginValidation -project iTunesJson/iTunesJson.xcodeproj -scheme iTunesJson -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO`. CI builds it in the `app` job.
 - `swift test -v -Xswiftc -warnings-as-errors` is what CI runs, so keep the build warning-free.
 - Before pushing, run `xcrun swift-format format --in-place --recursive Sources Tests Package.swift iTunesJson` and `xcrun swift-format lint --strict --recursive Sources Tests Package.swift iTunesJson`. CI fails on a change or a finding. Mark a deliberate lint finding with `// swift-format-ignore: <Rule>`.

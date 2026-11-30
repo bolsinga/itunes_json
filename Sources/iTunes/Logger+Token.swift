@@ -5,7 +5,9 @@
 //  Created by Greg Bolsinga on 2/18/24.
 //
 
-import os
+#if canImport(os)
+  import os
+#endif
 
 extension Logger {
   init(type: String, category: String, token: String?) {

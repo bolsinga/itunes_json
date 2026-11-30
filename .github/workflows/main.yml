@@ -27,6 +27,29 @@ jobs:
     - name: Build app
       run: xcodebuild -verbose -skipPackagePluginValidation -project iTunesJson/iTunesJson.xcodeproj -scheme iTunesJson -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO
 
+  linux:
+    runs-on: ubuntu-latest
+    container: swift:6.4-jammy
+
+    steps:
+    - uses: actions/checkout@v7
+    - name: Install SQLite
+      run: apt-get update && apt-get install -y libsqlite3-dev
+    - name: Swift Version
+      run: swift --version
+    - name: Build
+      run: swift build -v
+    - name: Test
+      run: swift test -v
+    - name: Build release
+      run: swift build -c release --static-swift-stdlib
+    - name: Save tunes
+      uses: actions/upload-artifact@v7
+      with:
+        name: tunes-linux
+        path: .build/release/tunes
+        retention-days: 14
+
   format:
     runs-on: xcode-27
 
