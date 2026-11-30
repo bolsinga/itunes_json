@@ -5,7 +5,7 @@ It can backup to a file or commit to a git repository for listening history. The
 
 `tunes backup --report` prints what is wrong in the library right now, which is the data to fix in Music, and does not back anything up. The archive database (below) is built from that git history.
 
-To have a regular backup schedule, run this as a LaunchAgent. In macOS Sequoia, it must be run in an application bundle with permission to use the Music Library, or it will re-request Music Library permission on every launch. The `iTunesJson` directory is that application: an Xcode project that gives `tunes` a bundle identifier and `NSAppleMusicUsageDescription`, and uses this package as a local package.
+To have a regular backup schedule, run this as a LaunchAgent. In macOS Sequoia, it must be run in an application bundle with permission to use the Music Library, or it will re-request Music Library permission on every launch. The `iTunesJson` directory is that application: an Xcode project that gives `tunes` a bundle identifier and `NSAppleMusicUsageDescription`, and uses this package as a local package. Run with `tunes` arguments (as the LaunchAgent does), it is the command line tool. Opened from the Dock or Finder, with no arguments, it shows a window.
 
 The package also builds on Linux, which has no Music library, so `backup` cannot read one there.
 
