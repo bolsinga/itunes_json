@@ -74,7 +74,7 @@ struct BackupCommand: AsyncParsableCommand {
   /// Optional file name to use. Default is 'iTunes-yyyy-MM-dd". Its extension is always based upon the --destination.
   @Option(
     help:
-      "Optional file name to use when outputDirectory is used. If not set, the file name will be based upon the current date."
+      "Optional file name to use when outputDirectory is used. If not set, the file name will be based upon the current date. Ignored by --json-git, which always writes itunes.json."
   )
   var fileName: String?
 
