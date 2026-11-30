@@ -7,7 +7,7 @@ Swift package that snapshots the Music library to JSON, commits each snapshot to
 - `Sources/iTunes/` is the library, and nearly all logic lives here. `Sources/iTunes/Program.swift` is the real root command (`backup` is the default subcommand). Subcommands live in `Backup*` and `Archive/`.
 - `Sources/tunes/Program.swift` is only an `@main` shim.
 - `Tests/iTunes/` uses Swift Testing (`@Test`).
-- `iTunesJson/` is the Xcode app that wraps the package so macOS remembers the Music Library permission. Its project uses the package at the repo root as a local package (`relativePath = ..`), and `iTunesJson/iTunesJson/Program.swift` only calls `iTunes.Program.main()`.
+- `iTunesJson/` is the Xcode app that wraps the package so macOS remembers the Music Library permission. Its project uses the package at the repo root as a local package (`relativePath = ..`), and `iTunesJson/iTunesJson/main.swift` chooses what to run. With `tunes` arguments it calls `iTunes.Program.main()`. Launched from the Dock or Finder, with none, it opens the SwiftUI app (`ITunesJsonApp`).
 
 ## Build and test
 

@@ -13,4 +13,10 @@ public struct Program: AsyncParsableCommand {
   )
 
   public init() {}  // This is public and empty to help the compiler.
+
+  /// `main()` called from top-level code in a `main.swift` resolves to the synchronous overload.
+  /// Calling it from an `async` function picks the `AsyncParsableCommand` one.
+  public static func asyncMain() async {
+    await main()
+  }
 }

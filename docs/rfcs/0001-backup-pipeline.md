@@ -105,7 +105,7 @@ Sequence (`Git.backup` in `Git+Backup.swift`):
 ### Permissions and scheduling (README.md)
 
 - For scheduled backups, run `tunes` as a LaunchAgent.
-- Since macOS Sequoia, the process needs to be in an application bundle that has Music Library permission (`iTunesJson/` is that application, an Xcode project that uses this package as a local package). Otherwise it asks for permission on every launch.
+- Since macOS Sequoia, the process needs to be in an application bundle that has Music Library permission (`iTunesJson/` is that application, an Xcode project that uses this package as a local package). Otherwise it asks for permission on every launch. The app's `main.swift` runs `Program.main()` when there are arguments after the executable name, other than Xcode's `-NSTreatUnknownArgumentsAsOpen`, and otherwise opens a SwiftUI window.
 - A bare SwiftPM executable has no Info.plist and no entitlement, so permission prompts are not persistent. This repo does not contain the app bundle.
 
 ## Edge cases and gotchas
