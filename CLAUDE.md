@@ -32,6 +32,7 @@ Read the RFC for the area first. Each lists what the code does, its known proble
 - **Backup and git history ([RFC 0001](docs/rfcs/0001-backup-pipeline.md)).** The git tags and commit messages are an on-disk contract, and changing the `Track` output rewrites every future diff. The known problems with the sources (MusicKit, the daylight saving bug) are listed there.
 - **Reading the history ([RFC 0003](docs/rfcs/0003-history-iteration-commands.md)).** How the repository and its tags are read, and the memory use of `archive`. Reading a repository has no tests.
 - **The archive ([RFC 0005](docs/rfcs/0005-derived-archive.md)).** `archive` folds the history into a database with its own schema (`Sources/iTunes/Archive/`). Read the RFC before changing its rules, and change the RFC when you change them.
+- **The app window and archive queries ([RFC 0006](docs/rfcs/0006-app-window-and-archive-queries.md)).** A draft. It proposes the `iTunesArchive` and `iTunesUI` targets, the app window that creates and reads the archive, and the query layer. Read it before adding to the app or to how the archive is queried.
 
 ## RFCs
 
@@ -42,5 +43,6 @@ Read the RFC for the area first. Each lists what the code does, its known proble
 | [0003](docs/rfcs/0003-history-iteration-commands.md) | Repository, tag order, reading the history, tests, roadmap |
 | [0004](docs/rfcs/0004-sqlite-schema.md) | Removed: the schema of the old normalized and flat databases (kept for the record) |
 | [0005](docs/rfcs/0005-derived-archive.md) | Archive: derive the archive database from the history, without repair (implemented) |
+| [0006](docs/rfcs/0006-app-window-and-archive-queries.md) | The app window, the archive query layer and the UI target (draft) |
 
 RFCs 0001 and 0003 describe existing behavior (as of 2026-11-25), except `archive`, which RFC 0005 describes. `patch`, `repair`, `batch`, `query` and the database outputs of `backup` are removed, and RFCs 0002 and 0004 are kept for the record. Keep the RFCs in sync when changing the area they cover.
