@@ -16,10 +16,10 @@ The git history of `itunes.json` is the long-lived record of listening history. 
 
 - swift-tools-version 6.4. Platforms are macOS 27 and iOS 27.
 - Library `iTunes` (`Sources/iTunes`) holds all logic. Executable `tunes` (`Sources/tunes/Program.swift`) is only an `@main` shim that calls `Program.main()`.
-- The real root command is `Sources/iTunes/Program.swift` (`Program`, an `AsyncParsableCommand`). Its subcommands are `BackupCommand`, `BatchCommand`, `QueryCommand` and `ArchiveCommand`. `defaultSubcommand` is `BackupCommand`, so `tunes --json-git ...` and `tunes backup ...` are equivalent.
+- The real root command is `Sources/iTunes/Program.swift` (`Program`, an `AsyncParsableCommand`). Its subcommands are `BackupCommand` and `ArchiveCommand`. `defaultSubcommand` is `BackupCommand`, so `tunes --json-git ...` and `tunes backup ...` are equivalent.
 - Dependencies are all pinned with `exact:`: swift-argument-parser, GitLibrary (bolsinga), PackageBuildInfo (bolsinga) and swift-collections.
 - `PackageBuildInfoPlugin` runs as a build plugin on `iTunes`. `Sources/iTunes/Version.swift` exposes `iTunesVersion = PackageBuild.info.version`. This version string goes into every commit message.
-- A localized string catalog lives at `Sources/iTunes/Resources/Localizable.xcstrings`. It is used for the `tunes` command name and abstract.
+- Nothing is localized, and the package has no resources.
 - Tests are in `Tests/iTunes` and use Swift Testing (`import Testing`).
 
 ### CI (.github/workflows)
@@ -68,7 +68,7 @@ After gathering, `Source.gather(reduce:)` does three things:
 | `--reduce` | Minimal, music-only tracks. |
 | `--report` | Prints what is wrong in the library now (RFC 0005, `ArchiveReport`) instead of writing anything: the data to fix in Music. The library is what the next snapshot will have, so it is also a preview of it. It reads the library with the same source and `--reduce`, and ignores the destination. |
 | `--output-directory <dir>` | Created (with intermediate directories) if missing. |
-| `--file-name <name>` | Defaults to `iTunes-yyyy-MM-dd` (`String+DefaultName.swift`). The extension comes from the destination: `.json`. |
+| `--file-name <name>` | Defaults to `iTunes-yyyy-MM-dd` (`String+DefaultName.swift`). The extension comes from the destination: `.json`. Ignored by `--json-git`, which always writes `itunes.json`. |
 
 `validate()` rules:
 
@@ -115,13 +115,15 @@ Sequence (`Git.backup` in `Git+Backup.swift`):
 - Existing history was produced with older tag shapes. The regexes accept `-` or `.` before the version, which is why they look loose.
 - `--reduce` changes the JSON contents. Mixing reduced and unreduced backups in one repo creates noisy diffs and may confuse `archive`.
 
+## Decisions
+
+- **`main` is not configurable.** It stays hardcoded in `Git+Backup.swift`.
+- **`--file-name` is documented as ignored for `--json-git`, not rejected.** Rejecting it would break an existing launch agent that passes it. It can be revisited.
+- **`-empty` tags stay.** A run with no changes still tags, as evidence that it ran. Without the tag there is no way to tell a skipped run from one that found nothing.
+
 ## Open questions
 
-- Should `main` be configurable? It is hardcoded in `Git+Backup.swift`.
-- Should `--file-name` be rejected or documented as ignored for `--json-git`?
-- Should `-empty` tags exist at all, or should no-change runs skip the tag?
-- Should `Git+Write+TagData.swift` share the naming logic with `Git+Backup.swift`?
-- Should CI also run on non-Xcode-27 runners, or on Linux, given the `canImport` guards?
+- Should CI also run on non-Xcode-27 runners, or on Linux, given the `canImport` guards? ([#1004](https://github.com/bolsinga/itunes_json/issues/1004))
 
 ## Known issues
 

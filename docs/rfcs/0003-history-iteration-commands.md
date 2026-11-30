@@ -52,11 +52,11 @@ The README's Future goal: back up into a single existing database instead of man
 
 ### Logging
 
-`Logger+Category.swift` adds `Logger(category:)`, which uses `Bundle.module.bundleIdentifier` as the subsystem. Each file declares its own `fileprivate static let` logger, such as `.archiveDriver` and `.archiveWriter`. `Logger+Token.swift` is an alternative initializer that puts a token in the subsystem. Contexts carry a `loggingToken`, which `append(tag:)` extends for per-tag logs. Messages are `info` level.
+`Logger+Category.swift` adds `Logger(category:)`, which uses the fixed subsystem `itunes-json.iTunes.resources`. Each file declares its own `fileprivate static let` logger, such as `.archiveDriver` and `.archiveWriter`. `Logger+Token.swift` is an alternative initializer that puts a token in the subsystem. Contexts carry a `loggingToken`, which `append(tag:)` extends for per-tag logs. Messages are `info` level.
 
 ### Localization
 
-`Resources/Localizable.xcstrings` is processed as a package resource (`Package.swift`, `defaultLocalization: "en"`). It currently has two keys, the command name `tunes` and the top-level abstract. `Program.swift` reads them with `String(localized:bundle: .module)`. Subcommand `abstract` and `help` strings (backup, archive) are plain Swift literals and not localized.
+Nothing is localized. The package has no resources, and the command name and every abstract and help string are plain Swift literals.
 
 ### Support extensions
 
@@ -76,4 +76,3 @@ Not covered:
 
 1. `archive` can add the snapshots since its last run. Should the nightly backup add its own snapshot to the archive after committing it? The README's Future goal says it should.
 2. Should the `Repository` layer be made testable by taking a `Git` stub? The archive's rules are tested on `[Track]` values, and its reading of a repository is not.
-3. Should subcommand help strings move into `Localizable.xcstrings`?
