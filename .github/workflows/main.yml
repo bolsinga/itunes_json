@@ -27,6 +27,21 @@ jobs:
     - name: Build app
       run: xcodebuild -verbose -skipPackagePluginValidation -project iTunesJson/iTunesJson.xcodeproj -scheme iTunesJson -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO
 
+  linux:
+    runs-on: ubuntu-latest
+    container: swift:6.4
+    # Experiment (#1004): the package is not expected to build on Linux yet.
+    continue-on-error: true
+
+    steps:
+    - uses: actions/checkout@v7
+    - name: Swift Version
+      run: swift --version
+    - name: Build
+      run: swift build -v
+    - name: Test
+      run: swift test -v
+
   format:
     runs-on: xcode-27
 
