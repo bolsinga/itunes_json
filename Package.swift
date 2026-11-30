@@ -14,7 +14,9 @@ let package = Package(
   ],
   dependencies: [
     .package(url: "https://github.com/apple/swift-argument-parser", exact: "1.8.2"),
-    .package(url: "https://github.com/bolsinga/GitLibrary", revision: "6f864b4ede54069daa6f5a25888e4c1121208f22"),
+    .package(
+      url: "https://github.com/bolsinga/GitLibrary",
+      revision: "6f864b4ede54069daa6f5a25888e4c1121208f22"),
     .package(url: "https://github.com/bolsinga/PackageBuildInfo", exact: "3.0.1"),
     .package(url: "https://github.com/apple/swift-collections.git", exact: "1.7.1"),
   ],
