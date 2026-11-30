@@ -22,6 +22,8 @@ let package = Package(
     .package(url: "https://github.com/apple/swift-log", exact: "1.17.2"),
   ],
   targets: [
+    // SQLite3 is in the SDK on Apple platforms. Elsewhere it is the system library.
+    .systemLibrary(name: "CSQLite", providers: [.apt(["libsqlite3-dev"])]),
     .target(
       name: "iTunes",
       dependencies: [
@@ -29,6 +31,7 @@ let package = Package(
         .product(name: "OrderedCollections", package: "swift-collections"),
         .product(name: "GitLibrary", package: "GitLibrary"),
         .product(name: "Logging", package: "swift-log", condition: .when(platforms: [.linux])),
+        .target(name: "CSQLite", condition: .when(platforms: [.linux])),
       ],
       plugins: [.plugin(name: "PackageBuildInfoPlugin", package: "PackageBuildInfo")]),
     .testTarget(name: "iTunesTests", dependencies: ["iTunes"]),

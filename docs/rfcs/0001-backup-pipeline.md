@@ -20,6 +20,7 @@ The git history of `itunes.json` is the long-lived record of listening history. 
 - Dependencies are all pinned with `exact:`: swift-argument-parser, GitLibrary (bolsinga), PackageBuildInfo (bolsinga) and swift-collections.
 - `PackageBuildInfoPlugin` runs as a build plugin on `iTunes`. `Sources/iTunes/Version.swift` exposes `iTunesVersion = PackageBuild.info.version`. This version string goes into every commit message.
 - Nothing is localized, and the package has no resources.
+- On Linux (experimental, CI job `linux`), `iTunesLibrary` and `MusicKit` do not exist, so `canImport` guards leave them out and `--itunes` and `--musickit` throw. SQLite comes from the `CSQLite` system library target (`libsqlite3-dev`), and logging from the `Logger+Linux.swift` shim over swift-log.
 - Tests are in `Tests/iTunes` and use Swift Testing (`import Testing`).
 
 ### CI (.github/workflows)

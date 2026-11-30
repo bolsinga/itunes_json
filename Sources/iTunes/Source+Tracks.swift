@@ -7,6 +7,12 @@
 
 import Foundation
 
+/// Thrown when the framework behind a `Source` does not exist on this platform.
+private enum SourceError: Error {
+  case itunesNotAvailable
+  case musicKitNotAvailable
+}
+
 extension Source {
   func gather(reduce: Bool) async throws -> [Track] {
     try await gather().compactMap { reduce ? $0.reducedTrack : $0 }.map {
@@ -20,13 +26,14 @@ extension Source {
       #if canImport(iTunesLibrary)
         return try Track.gatherAllTracks()
       #else
-        enum ITunesError: Error {
-          case notAvailable
-        }
-        throw ITunesError.notAvailable
+        throw SourceError.itunesNotAvailable
       #endif
     case .musickit:
-      return try await Track.gatherWithMusicKit()
+      #if canImport(MusicKit)
+        return try await Track.gatherWithMusicKit()
+      #else
+        throw SourceError.musicKitNotAvailable
+      #endif
     }
   }
 }
