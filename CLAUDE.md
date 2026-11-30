@@ -22,7 +22,7 @@ Swift package that snapshots the Music library to JSON, commits each snapshot to
 
 - Strict Swift 6 concurrency. Anything crossing tasks is `Sendable`. `Database` is an `actor`. Streams use `AsyncThrowingStream.makeStream()` fed from `Task.detached`. No Combine.
 - Logging: each file declares `fileprivate static let x = Logger(category:)`. Contexts carry a `loggingToken`.
-- Localization is minimal. `Localizable.xcstrings` has two keys, and subcommand help strings are not localized.
+- Nothing is localized. Command names and help strings are plain strings, and the package has no resources.
 - Use 2-space indentation (matches existing files).
 
 ## Before you change something
