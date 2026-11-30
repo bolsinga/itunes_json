@@ -7,7 +7,10 @@
 
 import Foundation
 import MusicKit
-import os
+
+#if canImport(os)
+  import os
+#endif
 
 extension Logger {
   fileprivate static let authorization = Logger(category: "musickit.authorization")

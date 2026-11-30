@@ -7,7 +7,10 @@
 
 import Foundation
 import SQLite3
-import os
+
+#if canImport(os)
+  import os
+#endif
 
 enum DatabaseError: Error {
   case cannotOpen(String)

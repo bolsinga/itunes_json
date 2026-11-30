@@ -6,7 +6,10 @@
 //
 
 import Foundation
-import os
+
+#if canImport(os)
+  import os
+#endif
 
 extension Logger {
   fileprivate static let archiveWriter = Logger(category: "archiveWriter")

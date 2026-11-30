@@ -19,6 +19,7 @@ let package = Package(
       revision: "6f864b4ede54069daa6f5a25888e4c1121208f22"),
     .package(url: "https://github.com/bolsinga/PackageBuildInfo", exact: "3.0.1"),
     .package(url: "https://github.com/apple/swift-collections.git", exact: "1.7.1"),
+    .package(url: "https://github.com/apple/swift-log", exact: "1.17.2"),
   ],
   targets: [
     .target(
@@ -27,6 +28,7 @@ let package = Package(
         .product(name: "ArgumentParser", package: "swift-argument-parser"),
         .product(name: "OrderedCollections", package: "swift-collections"),
         .product(name: "GitLibrary", package: "GitLibrary"),
+        .product(name: "Logging", package: "swift-log", condition: .when(platforms: [.linux])),
       ],
       plugins: [.plugin(name: "PackageBuildInfoPlugin", package: "PackageBuildInfo")]),
     .testTarget(name: "iTunesTests", dependencies: ["iTunes"]),

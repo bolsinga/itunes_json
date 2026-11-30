@@ -52,7 +52,7 @@ The README's Future goal: back up into a single existing database instead of man
 
 ### Logging
 
-`Logger+Category.swift` adds `Logger(category:)`, which uses the fixed subsystem `itunes-json.iTunes.resources`. Each file declares its own `fileprivate static let` logger, such as `.archiveDriver` and `.archiveWriter`. `Logger+Token.swift` is an alternative initializer that puts a token in the subsystem. Contexts carry a `loggingToken`, which `append(tag:)` extends for per-tag logs. Messages are `info` level.
+`Logger+Category.swift` adds `Logger(category:)`, which uses the fixed subsystem `itunes-json.iTunes.resources`. Each file declares its own `fileprivate static let` logger, such as `.archiveDriver` and `.archiveWriter`. `Logger+Token.swift` is an alternative initializer that puts a token in the subsystem. Contexts carry a `loggingToken`, which `append(tag:)` extends for per-tag logs. Messages are `info` level. Where there is no `os` module (Linux), `Logger+Linux.swift` supplies a `Logger` with the same call sites, including `privacy:` in interpolations, that writes with swift-log.
 
 ### Localization
 
