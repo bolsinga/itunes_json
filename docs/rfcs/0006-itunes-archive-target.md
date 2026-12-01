@@ -1,0 +1,198 @@
+# RFC 0006: The iTunesArchive Target
+
+Status: Draft (2026-11-30). Nothing in this RFC is built. RFC 0007 builds on it.
+
+## Summary
+
+Move the archive database code out of the `iTunes` target into a new cross-platform target, `iTunesArchive`, and give it one API with app-level types:
+
+- **Reading.** `ArchiveStore` opens an archive read-only and answers questions in value types: counts, and the top artists, albums and songs by play count, for all time or a year.
+- **Writing.** An API creates or updates an archive from a sequence of snapshots, with progress and cancellation. It does not know where the snapshots come from.
+- **The commands use it.** `tunes archive` (create, update, `--verify`, `--id-changes`) and `backup --report` call this API and no longer use `Database` directly.
+
+`iTunesArchive` has no git, no ArgumentParser, no Music frameworks and no SwiftUI. It builds on every platform the package builds on, including Linux.
+
+## Motivation
+
+`archive` builds a clean database (RFC 0005: 15,849 songs, 936 artists, 1,390 albums and 114,347 play rows, which add up to 193,615 plays), and the only way to look at it is the `sqlite3` command line. The SQL is easy to get subtly wrong. Today the code that reads and writes the database is `internal` to `iTunes`, mixed with the CLI, so nothing else can use it. A SwiftUI target (RFC 0007), an iOS or tvOS product that ships a database, and the CLI should all go through one API.
+
+The author also wants to learn how to write good SQLite queries from Swift for this data, and to add many more reports later. The layer should grow by adding a type, not by changing a protocol.
+
+## Targets
+
+```
+iTunes              CLI: commands, git (Repository), the Music sources (iTunesLibrary, MusicKit)
+   |
+iTunesArchive       Database, schema, the fold, Track, the API below. Cross-platform.
+   |
+CSQLite (Linux) / SQLite3 (Apple)
+```
+
+- **`iTunesArchive` (new).** `Database` (the `actor`), `DatabaseStorage`, the schema, the archive fold (`ArchiveState`, `ArchiveWriter`, `PlayFold`, the findings), `ArchiveReport`, and `Track` with its pure extensions (reduce, prune, precomposed names, catalog, music). The Logger shim (`Logger+Linux.swift`, `Logger+Category.swift`) moves with it, and so do `CSQLite` and `swift-log` (Linux).
+- **`iTunes` (existing).** The commands, `Repository` and the git code (`GitLibrary`), `Backup`, and the two Music sources, which are extensions of `Track` that need `iTunesLibrary` and `MusicKit`. It depends on `iTunesArchive`.
+- **Access.** What the CLI needs from `Database` and the fold is `package`. The `public` surface is the API below.
+- **Platforms.** `Package.swift` declares every Apple platform that SQLite and SwiftUI exist on: `.macOS(.v27)`, `.iOS(.v27)`, `.tvOS(.v27)`, `.watchOS(.v27)` and `.visionOS(.v27)`. `Package.swift` lists only the first two today, and without the others the default deployment target is too old for `@Observable` and `#Preview`. CI builds `iTunesArchive` for each of them.
+- **Tests.** Tests of `Database` and the fold use `@testable import iTunesArchive`. `DatabaseJournalTests` moves with the code. Tests of the commands stay in `iTunes`.
+
+This is its own PR, with no behavior change. The macOS and Linux CI jobs and the iOS Simulator build pass.
+
+## The API
+
+The API works in value types that mean something to a person:
+
+```swift
+public struct ArchiveCounts: Sendable, Equatable {
+  public var artists: Int
+  public var songs: Int
+  public var albums: Int
+  public var plays: Int        // how often songs were played: SUM(plays.delta)
+}
+
+public enum RankingSubject: String, Sendable, CaseIterable, Codable { case artist, album, song }
+
+public enum PlayPeriod: Sendable, Hashable {
+  case allTime
+  case year(Int)             // a calendar year in the machine's time zone
+}
+
+public struct RankedItem: Sendable, Hashable, Identifiable {
+  public var id: Int             // identity for a list, not shown
+  public var rank: Int
+  public var title: String       // the artist, album or song name
+  public var artist: String?     // for an album or a song
+  public var album: String?      // for a song
+  public var plays: Int
+}
+
+public protocol ArchiveReading: Sendable {
+  func counts() async throws -> ArchiveCounts
+  func top(_ subject: RankingSubject, in period: PlayPeriod, limit: Int) async throws -> [RankedItem]
+  func playYears() async throws -> [Int]
+}
+```
+
+Nobody sees an `itunesid`. A song in a list is its name, artist and album.
+
+**Counts.** They are what a person sees: how many songs, artists and albums, and how often songs were played. Songs that are only another copy of a song under a new persistent ID (the `successors` table, RFC 0005) are not counted as songs.
+
+**`ArchiveStore`.** An `actor` over one read-only connection that implements `ArchiveReading`. It opens with `SQLITE_OPEN_READONLY`, so a bug in a query cannot change the archive. It reopens the file when the file has been replaced, so a reader sees a new database after a create (see "Creating and updating").
+
+**Query types.** Each question is a type behind the store:
+
+```swift
+package protocol ArchiveQuery: Sendable {
+  associatedtype Output: Sendable
+  var sql: String { get }
+  var arguments: [String: Database.Value] { get }
+  func decode(_ rows: [Database.Row]) throws -> Output
+}
+
+package struct TopPlays: ArchiveQuery { /* subject, period, limit */ }
+package struct Counts: ArchiveQuery { }
+package struct PlayYears: ArchiveQuery { }
+```
+
+A new report is a new type with its SQL, its arguments and its decoder, and one method on `ArchiveStore` and `ArchiveReading`. The query types are `package`: another package gets reports from the store and does not add its own.
+
+**Maintaining.** The write side does not know where snapshots come from:
+
+```swift
+public protocol ArchiveMaintaining: Sendable {
+  func create() -> AsyncThrowingStream<ArchiveProgress, any Error>
+  func update() -> AsyncThrowingStream<ArchiveProgress, any Error>
+}
+
+public struct ArchiveProgress: Sendable, Equatable {
+  public var applied: Int
+  public var total: Int
+}
+```
+
+`iTunesArchive` has the engine: given a database file and a sequence of snapshots (`some AsyncSequence<Tag<[Track]>, any Error>`, which `archiveSnapshots` takes today) it applies them in tag order, and reports `ArchiveProgress`. `iTunes` has the type that conforms to `ArchiveMaintaining`: it reads the snapshots from a git `Repository` and passes them to the engine. `tunes archive` and the macOS app (RFC 0007) both use it. Verify (`--verify`) and the persistent ID report (`--id-changes`) are operations on the same type.
+
+## Creating and updating
+
+- **Create** builds into `<name>.db.tmp` in the same directory, deleting a stale one first. When every snapshot is applied it checks the result (`PRAGMA integrity_check`), closes the connection, and renames the file over the real one. A cancelled or failed create leaves the previous database untouched. Today `--clear` deletes the file first, so a cancelled nine-minute rebuild leaves nothing. A reader that has the old file open keeps a consistent view of it, and `ArchiveStore` reopens on the next query.
+- **Update** applies the snapshots after the newest tag to the file in place, one transaction each. A crash leaves a hot journal that the next open rolls back to the last committed snapshot, so at most one snapshot is lost, and the next update continues from there.
+- **Journal mode stays `DELETE`**, so the database is one file with nothing in sidecars. WAL is not used: it creates `-wal` and `-shm` files and copying only `itunes.db` can drop recent commits, a read-only open of a read-only directory fails, and it does not work on network file systems. A database shipped inside an app is in `DELETE` mode (a `VACUUM INTO` copy makes a compact single file) and is opened read-only.
+- **Busy timeout.** Readers and the writer set `sqlite3_busy_timeout` (about 5 seconds). A reader gets `SQLITE_BUSY` only while a writer holds the pending or exclusive lock at commit, and a writer's commit waits for a reader's shared lock. Queries take under 0.1 s, so the timeout is enough. No statement or transaction is kept open across an `await`.
+- **Hot journals.** A read-only connection cannot roll back a hot journal that a crashed update left. `SQLITE_READONLY` and `SQLITE_CANTOPEN` are reported as "needs repair".
+- **One writer at a time.** Two `tunes archive` runs on the same file would corrupt each other's view. A lock file next to the database, taken by create and update, enforces it.
+
+### Cancellation
+
+Cancellation uses Swift concurrency and nothing of its own:
+
+- The operations are `async`. Cancelling the `Task` that runs one cancels the run.
+- The loop calls `try Task.checkCancellation()` between snapshots.
+- The prefetch of snapshots (`OrderedReads`, which starts its reads with `Task.detached` today) becomes child tasks in a task group, so cancellation reaches them.
+- The `git` subprocess is ended from a `withTaskCancellationHandler`.
+- A `CancellationError` is thrown as is, and is not wrapped in the archive's own error.
+- The progress stream's `onTermination` cancels the work when the consumer goes away.
+
+A snapshot is applied in one transaction, so a cancelled update leaves a usable archive and the next update continues from it.
+
+## Changes to `Database`
+
+`Database` is shared by the writer and the reader, and needs these:
+
+- **Bind by name, and throw on a mismatch.** `execute(query:arguments:)` binds only when the statement's parameter count equals the number of arguments, and otherwise runs with every parameter unbound (NULL) and no error. A mistake in `:year IS NULL OR ...` would silently return the all-time list for a year. Arguments are `[String: Value]` bound with `sqlite3_bind_parameter_index`, and a name that is missing or extra throws. `Value.null` binds NULL explicitly.
+- **A read-only mode.** `Database.init` always opens `READWRITE | CREATE` and runs `PRAGMA journal_mode = DELETE` and `synchronous`. A flag opens `SQLITE_OPEN_READONLY`, skips the pragmas and never runs `prepareArchive()`. Opening a missing file read-only fails.
+- **A busy timeout**, which nothing sets today.
+- **`BEGIN DEFERRED` for reads**, and a `query(sql, arguments) -> [Row]` for the single-statement case. `execute(query:)` returns `[[Row]]`.
+- **Typed access to a `Row`.** `Row` is an array of `(column, value)` pairs, and a missing column is a silent `nil`. Throwing accessors (`int`, `string`, `optionalString`, using `Int(exactly:)`) are added and every `decode` uses them, so a renamed column fails in a test. `Value` has integer, string and null. Real is added when a report needs it.
+- **A path, not a URL string.** `DatabaseStorage.name` is `url.absoluteString`, which depends on `SQLITE_OPEN_URI` and is fragile with `?`, `#` and spaces.
+- **`Row` and `Value` are explicitly `Sendable`.**
+
+## Queries
+
+Verified against the real archive (schema version 6, 114,347 rows in `plays`, 193,615 plays, 91 successors).
+
+**Plays.** `plays` has one row per play date with a `delta`. The number of plays is `SUM(delta)`, and `SUM(delta)` per song equals the song's final `count` for every song. A ranking is a plain join, leaving out the old songs that a successor replaced. The fold (RFC 0005, #983) already writes a carried play under the successor's own `itunesid`, so counting the old song's rows too would count it twice:
+
+```sql
+SELECT a.id AS id, a.name AS title, SUM(p.delta) AS plays
+FROM plays p
+JOIN songs s ON s.itunesid = p.itunesid
+JOIN artists a ON a.id = s.artistid
+WHERE p.itunesid NOT IN (SELECT itunesid FROM successors)
+  AND p.date >= :lo AND p.date < :hi          -- both omitted for all time
+GROUP BY a.id
+ORDER BY plays DESC, a.name, a.id
+LIMIT :limit;
+```
+
+The subject chooses the `JOIN` and `GROUP BY`. An artist's plays are their songs' plays, using the song's artist. A compilation album belongs to its album artist (RFC 0005, "Catalog rules"), and 980 songs have an album artist that differs from the song artist, so artist and album lists can differ. Songs are ranked by `itunesid` with successors left out, and shown by name, artist and album.
+
+**A year** is a half-open range in the machine's time zone. `plays.date` is a UTC string, always 20 characters, so comparing text is safe. The caller turns a year into `[lo, hi)` in Swift, with the zone fixed when the query is made so daylight saving does not matter. `substr(date, 1, 4) = :year` is not used: `substr` returns text with no affinity, so a bound integer never matches (0 rows for 2024, against 7,483 rows and 7,552 plays as text). A UTC year would also put a play at 11 pm on December 31 into the next year.
+
+**Ties.** `ORDER BY plays DESC` alone is not deterministic. Every ranking breaks ties by name, then id.
+
+**Performance.** About 19 ms for artists for a year, about 60 ms all-time, and about 82 ms for albums. The plan is a scan of `plays`, a search on the primary key of `songs`, and temporary B-trees for the grouping and ordering. No index is added. `EXPLAIN QUERY PLAN` is checked again when a report is added.
+
+**SQL lives** in multi-line string literals next to the query type, one query per type.
+
+**No database library.** The SQL is hand-written with typed decoding. Revisit around 8 to 10 queries, if the repeated `decode` code is what hurts.
+
+## The commands use the API
+
+- `tunes archive` creates and updates through `ArchiveMaintaining`, prints the summary it returns instead of `print`ing inside the step, and `--clear` is `create`.
+- `--verify` rebuilds into a temporary file and compares, through the same engine.
+- `--id-changes` and `backup --report` go through the API and not `Database`.
+- `ArchiveCommand` keeps its options and its output.
+
+## Testing
+
+- **Database and queries** use Swift Testing against an in-memory database made with the real schema and filled by the existing `ArchiveWriter` (or inserts). For the ranking: a carried successor (`carried = 1`), a copy (`carried = 0`), a chain of successors, a tie, a year boundary in a non-UTC zone, and an empty archive. A missing or extra argument throws.
+- **Every query prepares against the real schema.** A table-driven test prepares each query's SQL, so a schema change that renames a column fails there. Each query also has a test of `decode` on its real output, on a populated and an empty archive.
+- **Plans.** An `EXPLAIN QUERY PLAN` check for the top query.
+- **Create and cancel.** A cancelled create leaves the previous file. A reader that has the old file open stays consistent, and `ArchiveStore` reopens after a replace.
+- **The fold and the commands** keep their tests, which run on Linux in the existing `linux` job.
+
+## Plan
+
+1. This RFC.
+2. Split `iTunesArchive` out of `iTunes`, with no behavior change and every current test passing. Add the platforms.
+3. `Database` changes: read-only open, busy timeout, named binding, typed `Row` accessors, `query`. With tests.
+4. The maintaining API, cancellation, progress, create by rename and the lock file. `tunes archive` uses it.
+5. `ArchiveStore`, `counts()`, then `TopPlays` and `playYears()`. The commands that read the database use the API.
