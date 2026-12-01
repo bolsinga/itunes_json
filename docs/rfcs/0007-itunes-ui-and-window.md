@@ -1,6 +1,6 @@
 # RFC 0007: iTunesUI and the iTunesJson Window
 
-Status: Draft (2026-11-30). Nothing in this RFC is built. It depends on RFC 0006, the `iTunesArchive` target and its API. [#1009](https://github.com/bolsinga/itunes_json/pull/1009) made `iTunesJson.app` open a "Hello, world!" window when it is launched without arguments, and that is the starting point.
+Status: Draft (2026-11-30). Nothing in this RFC is built. It depends on RFC 0006, the `iTunesArchive` target and its API.
 
 ## Summary
 

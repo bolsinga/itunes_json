@@ -162,7 +162,7 @@ ORDER BY plays DESC, a.name, a.id
 LIMIT :limit;
 ```
 
-The subject chooses the `JOIN` and `GROUP BY`. An artist's plays are their songs' plays, using the song's artist. An album is reported with its artist when any of its songs has one, and a compilation album is reported as the album, with no artist. Songs are ranked by `itunesid` with successors left out, and shown by name, artist and album.
+The subject chooses the `JOIN` and `GROUP BY`. An artist's plays are their songs' plays, using the song's artist. An album is reported with its artist when any of its songs has one, and a compilation album is reported as the album, with no artist. Songs are ranked by `itunesid` with successors left out, and shown by name, artist and album. A song on a compilation is by its own artist, so it is shown with that artist and the compilation's name as its album, and its plays count for that artist.
 
 **A year** is a half-open range in the machine's time zone. `plays.date` is a UTC string, always 20 characters, so comparing text is safe. The caller turns a year into `[lo, hi)` in Swift, with the zone fixed when the query is made so daylight saving does not matter. `substr(date, 1, 4) = :year` is not used: `substr` returns text with no affinity, so a bound integer never matches (a query for 2024 with the year bound as an integer returns no rows). A UTC year would also put a play at 11 pm on December 31 into the next year.
 
