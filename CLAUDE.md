@@ -32,6 +32,8 @@ Read the RFC for the area first. Each lists what the code does, its known proble
 - **Backup and git history ([RFC 0001](docs/rfcs/0001-backup-pipeline.md)).** The git tags and commit messages are an on-disk contract, and changing the `Track` output rewrites every future diff. The known problems with the sources (MusicKit, the daylight saving bug) are listed there.
 - **Reading the history ([RFC 0003](docs/rfcs/0003-history-iteration-commands.md)).** How the repository and its tags are read, and the memory use of `archive`. Reading a repository has no tests.
 - **The archive ([RFC 0005](docs/rfcs/0005-derived-archive.md)).** `archive` folds the history into a database with its own schema (`Sources/iTunes/Archive/`). Read the RFC before changing its rules, and change the RFC when you change them.
+- **The `iTunesArchive` target ([RFC 0006](docs/rfcs/0006-itunes-archive-target.md)).** A draft. It moves the archive database code out of `iTunes` into a cross-platform target with one API, which the commands and the UI use. Read it before changing how the archive is read or written.
+- **The `iTunesUI` target and the window ([RFC 0007](docs/rfcs/0007-itunes-ui-and-window.md)).** A draft. The SwiftUI target and the macOS app window that creates and shows the archive. Read it before changing the app.
 
 ## RFCs
 
@@ -42,5 +44,7 @@ Read the RFC for the area first. Each lists what the code does, its known proble
 | [0003](docs/rfcs/0003-history-iteration-commands.md) | Repository, tag order, reading the history, tests, roadmap |
 | [0004](docs/rfcs/0004-sqlite-schema.md) | Removed: the schema of the old normalized and flat databases (kept for the record) |
 | [0005](docs/rfcs/0005-derived-archive.md) | Archive: derive the archive database from the history, without repair (implemented) |
+| [0006](docs/rfcs/0006-itunes-archive-target.md) | The `iTunesArchive` target and its API (draft) |
+| [0007](docs/rfcs/0007-itunes-ui-and-window.md) | The `iTunesUI` target and the iTunesJson window (draft) |
 
 RFCs 0001 and 0003 describe existing behavior (as of 2026-11-25), except `archive`, which RFC 0005 describes. `patch`, `repair`, `batch`, `query` and the database outputs of `backup` are removed, and RFCs 0002 and 0004 are kept for the record. Keep the RFCs in sync when changing the area they cover.
