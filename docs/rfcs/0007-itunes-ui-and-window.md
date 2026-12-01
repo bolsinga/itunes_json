@@ -6,7 +6,7 @@ Status: Draft (2026-11-30). Nothing in this RFC is built. It depends on RFC 0006
 
 Turn the `iTunesJson` app window into a place to look at the archive database, and give other packages the same views.
 
-- **`iTunesUI`** is a new SwiftUI target in the package. It shows an archive: its counts, then ranked lists of the top artists, albums and songs, with Markdown export. It works only in the types of `iTunesArchive` (RFC 0006) and never sees SQLite. It builds for every platform that has SwiftUI, and it is not part of the package on Linux.
+- **`iTunesUI`** is a new SwiftUI target in the package. It shows an archive: its counts, then ranked lists of the top artists, albums and songs, with Markdown export. It works only in the types of `iTunesArchive` (RFC 0006) and never sees SQLite. It builds for macOS, iOS and tvOS, and it is not part of the package on Linux.
 - **The app** is macOS. It asks where the git repository and the database are, remembers both, and has menu commands to create and update the archive database.
 - **Step 1.** The window asks for the two locations, the menu creates and updates the database ("Create" clears, "Update" does not), and once there is a database the window shows the number of artists, songs, albums and plays. After a cold launch it finds a database made in an earlier session.
 - **Step 2.** The window shows the top N artists, songs or albums by play count, for all time or for one year. The list can be copied and exported as Markdown.
@@ -24,10 +24,10 @@ iTunesArchive                  ArchiveReading, ArchiveMaintaining, app types (RF
 ```
 
 - **`iTunesUI`** depends only on `iTunesArchive`. It has no `#if` for platforms, `canImport` or otherwise. Everything platform-specific is passed in by the host.
-- **Every SwiftUI platform.** There is no reason to leave one out, so `iTunesUI` builds for macOS, iOS, tvOS, watchOS and visionOS. Its views use only controls that exist on all of them. (`Stepper`, for example, is not on tvOS, so N is chosen with a `Picker` over fixed values.)
+- **macOS, iOS and tvOS.** `iTunesUI` builds for all three. Its views use only controls that exist on all of them. (`Stepper`, for example, is not on tvOS, so N is chosen with a `Picker` over fixed values.)
 - **The app is macOS.** File pickers, the stored locations, the archive step and the menu are in the app target, so `iTunesUI` needs none of them.
 - **Not on Linux at all.** `Package.swift` declares the `iTunesUI` target, its tests and its library product only when the package is built on macOS (`#if os(macOS)` in the manifest), and macOS builds for every Apple destination. On Linux the package has no such target. The condition is in the manifest and not in a source file. It describes the machine that builds the manifest and not the destination, so cross-compiling to Linux from a Mac would still include `iTunesUI`, unless only the other targets or products are built. `swift build` and `swift test` on a Mac build and test it.
-- **CI.** The iOS Simulator build in `main.yml` also builds `iTunesUI`, and so do builds for tvOS (`-destination 'generic/platform=tvOS Simulator'`), watchOS and visionOS. The tvOS SDK and simulator runtime are on GitHub's macOS runners, and a runtime may need a download step.
+- **CI.** The iOS Simulator build in `main.yml` also builds `iTunesUI`, and so does a build for tvOS (`-destination 'generic/platform=tvOS Simulator'`). The tvOS SDK and simulator runtime are on GitHub's macOS runners, and a runtime may need a download step.
 
 ## The window
 

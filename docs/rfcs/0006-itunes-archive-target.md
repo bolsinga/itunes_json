@@ -31,7 +31,7 @@ CSQLite (Linux) / SQLite3 (Apple)
 - **`iTunesArchive` (new).** `Database` (the `actor`), `DatabaseStorage`, the schema, the archive fold (`ArchiveState`, `ArchiveWriter`, `PlayFold`, the findings), `ArchiveReport`, and `Track` with its pure extensions (reduce, prune, precomposed names, catalog, music). The Logger shim (`Logger+Linux.swift`, `Logger+Category.swift`) moves with it, and so do `CSQLite` and `swift-log` (Linux).
 - **`iTunes` (existing).** The commands, `Repository` and the git code (`GitLibrary`), `Backup`, and the two Music sources, which are extensions of `Track` that need `iTunesLibrary` and `MusicKit`. It depends on `iTunesArchive`.
 - **Access.** What the CLI needs from `Database` and the fold is `package`. The `public` surface is the API below.
-- **Platforms.** `Package.swift` declares every Apple platform that SQLite and SwiftUI exist on: `.macOS(.v27)`, `.iOS(.v27)`, `.tvOS(.v27)`, `.watchOS(.v27)` and `.visionOS(.v27)`. `Package.swift` lists only the first two today, and without the others the default deployment target is too old for `@Observable` and `#Preview`. CI builds `iTunesArchive` for each of them.
+- **Platforms.** `Package.swift` declares `.macOS(.v27)`, `.iOS(.v27)` and `.tvOS(.v27)`. It lists only the first two today, and without `.tvOS` the default deployment target is too old for `@Observable` and `#Preview`. CI builds `iTunesArchive` for each of them.
 - **Tests.** Tests of `Database` and the fold use `@testable import iTunesArchive`. `DatabaseJournalTests` moves with the code. Tests of the commands stay in `iTunes`.
 
 This is its own PR, with no behavior change. The macOS and Linux CI jobs and the iOS Simulator build pass.
