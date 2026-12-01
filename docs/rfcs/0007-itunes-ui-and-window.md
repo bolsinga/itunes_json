@@ -24,7 +24,7 @@ iTunesArchive                  ArchiveReading, ArchiveMaintaining, app types (RF
 ```
 
 - **`iTunesUI`** depends only on `iTunesArchive`. It has no `#if` for platforms, `canImport` or otherwise. Everything platform-specific is passed in by the host.
-- **macOS, iOS and tvOS.** `iTunesUI` builds for all three. Its views use only controls that exist on all of them. (`Stepper`, for example, is not on tvOS, so N is chosen with a `Picker` over fixed values.)
+- **macOS, iOS and tvOS.** `iTunesUI` builds for all three. Its views use only controls that exist on all of them.
 - **The app is macOS.** File pickers, the stored locations, the archive step and the menu are in the app target, so `iTunesUI` needs none of them.
 - **Not on Linux at all.** `Package.swift` declares the `iTunesUI` target, its tests and its library product only when the package is built on macOS (`#if os(macOS)` in the manifest), and macOS builds for every Apple destination. On Linux the package has no such target. The condition is in the manifest and not in a source file. It describes the machine that builds the manifest and not the destination, so cross-compiling to Linux from a Mac would still include `iTunesUI`, unless only the other targets or products are built. `swift build` and `swift test` on a Mac build and test it.
 - **CI.** The iOS Simulator build in `main.yml` also builds `iTunesUI`, and so does a build for tvOS (`-destination 'generic/platform=tvOS Simulator'`). The tvOS SDK and simulator runtime are on GitHub's macOS runners, and a runtime may need a download step.
