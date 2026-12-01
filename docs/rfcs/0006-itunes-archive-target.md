@@ -1,6 +1,6 @@
 # RFC 0006: The iTunesArchive Target
 
-Status: Draft (2026-11-30). Nothing in this RFC is built. RFC 0007 builds on it.
+Status: Draft (2026-11-30). Plan steps 2 to 4 are built (the target, the `Database` changes, the maintaining API). The API for reading, `ArchiveStore`, is not. RFC 0007 builds on it.
 
 ## Summary
 
@@ -117,7 +117,8 @@ public struct ArchiveProgress: Sendable, Equatable {
 - **Journal mode stays `DELETE`**, so the database is one file with nothing in sidecars. WAL is not used: it creates `-wal` and `-shm` files and copying only `itunes.db` can drop recent commits, a read-only open of a read-only directory fails, and it does not work on network file systems. A database shipped inside an app is in `DELETE` mode (a `VACUUM INTO` copy makes a compact single file) and is opened read-only.
 - **Busy timeout.** Readers and the writer set `sqlite3_busy_timeout` (about 5 seconds). A reader gets `SQLITE_BUSY` only while a writer holds the pending or exclusive lock at commit, and a writer's commit waits for a reader's shared lock. Queries take under 0.1 s, so the timeout is enough. No statement or transaction is kept open across an `await`.
 - **Hot journals.** A read-only connection cannot roll back a hot journal that a crashed update left. `SQLITE_READONLY` and `SQLITE_CANTOPEN` are reported as "needs repair".
-- **One writer at a time.** Two `tunes archive` runs on the same file would corrupt each other's view. A lock file next to the database, taken by create and update, enforces it.
+- **One writer at a time.** Two `tunes archive` runs on the same file would corrupt each other's view. Create and update take an exclusive `flock` on `<name>.db.lock` next to the database, and a second run fails at once with "Another create or update ... is running". The lock is on the open file, so it ends with the process however it ends. The file stays after a run, and a file that is left over locks nothing.
+- **A journal of the old file** that a crashed update left is deleted before a create moves the new file over it, so it is not applied to the new one.
 
 ### Cancellation
 
@@ -125,12 +126,18 @@ Cancellation uses Swift concurrency and nothing of its own:
 
 - The operations are `async`. Cancelling the `Task` that runs one cancels the run.
 - The loop calls `try Task.checkCancellation()` between snapshots.
-- The prefetch of snapshots (`OrderedReads`, which starts its reads with `Task.detached` today) becomes child tasks in a task group, so cancellation reaches them.
-- The `git` subprocess is ended from a `withTaskCancellationHandler`.
+- The prefetch of snapshots (`OrderedReads`) starts its reads with `Task.detached`, which are not children of the task that reads. The iterator waits for a read inside `withTaskCancellationHandler`, which cancels every read it has started. (A task group cannot stay open across the calls to `next()`.) A read that fails because it was cancelled is a `CancellationError`.
+- Whether the `git` subprocess ends when its task is cancelled is up to `GitLibrary`.
 - A `CancellationError` is thrown as is, and is not wrapped in the archive's own error.
 - The progress stream's `onTermination` cancels the work when the consumer goes away.
 
 A snapshot is applied in one transaction, so a cancelled update leaves a usable archive and the next update continues from it.
+
+### In the code
+
+- **`ArchiveEngine`** (`iTunesArchive`, `package`) has `create`, `update` and `verify`, which take an `ArchiveSnapshotSource`: `snapshots(after:through:)` gives an `ArchivePlan` of the snapshots in tag order and how many there are, for the progress. `Repository` is a source.
+- **`GitArchive`** (`iTunes`) is the `ArchiveMaintaining` of a file and a `Repository`. `ArchiveProgress.stream` makes the progress stream, and ending it cancels the run.
+- **Verify** uses the same build as create, into a temporary file, and compares it with the archive.
 
 ## Changes to `Database`
 

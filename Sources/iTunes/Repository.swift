@@ -9,7 +9,7 @@ import Foundation
 import GitLibrary
 import iTunesArchive
 
-struct Repository {
+struct Repository: Sendable {
   private let directory: URL
   let git: any Git
 

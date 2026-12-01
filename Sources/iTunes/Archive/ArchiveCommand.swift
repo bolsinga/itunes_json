@@ -55,53 +55,17 @@ struct ArchiveCommand: AsyncParsableCommand {
   @Flag(help: "Compare the archive with a rebuild of its snapshots, and fail if they differ.")
   var verify: Bool = false
 
-  /// Applies the snapshots after the newest one the archive has.
-  private func runArchive() async throws {
-    let db = try Database(
-      context: Database.Context(storage: .file(outputFile), loggingToken: nil))
-    do {
-      try await db.prepareArchive()
-      let snapshots = try await repository.snapshots(after: try await db.archiveLastTag())
-      let summary = try await db.archiveSnapshots(snapshots)
-      print(summary.text)
-      await db.close()
-    } catch {
-      await db.close()
-      throw error
-    }
-  }
+  private var archive: GitArchive { GitArchive(file: outputFile, repository: repository) }
 
-  /// Rebuilds every snapshot up to the newest one the archive has into a temporary file, and
-  /// compares the two. An update and a rebuild must give the same archive, so a difference is a
-  /// bug in the rules or in the step.
+  /// Rebuilds every snapshot into a new file and compares it with the archive.
   private func runVerify() async throws {
     guard FileManager.default.fileExists(atPath: outputFile.path) else {
       throw ValidationError("There is no archive at \(outputFile.path).")
     }
-    let archive = try Database(
-      context: Database.Context(storage: .file(outputFile), loggingToken: nil))
-    let rebuiltFile = FileManager.default.temporaryDirectory.appending(
-      path: "\(UUID().uuidString).db")
-    let rebuilt = try Database(
-      context: Database.Context(storage: .file(rebuiltFile), loggingToken: nil))
-    defer { try? FileManager.default.removeItem(at: rebuiltFile) }
-    do {
-      guard let last = try await archive.archiveLastTag() else {
-        throw ValidationError("The archive has no snapshots.")
-      }
-      let snapshots = try await repository.snapshots(after: nil, through: last)
-      let summary = try await rebuilt.archiveSnapshots(snapshots)
-      let differences = try await archive.archiveDifferences(rebuiltAt: rebuiltFile.path)
-      guard differences.isEmpty else { throw ArchiveVerifyError(differences: differences) }
-      print(
-        "The archive is equal to a rebuild of \(summary.applied) snapshot(s), through \(last).")
-      await archive.close()
-      await rebuilt.close()
-    } catch {
-      await archive.close()
-      await rebuilt.close()
-      throw error
-    }
+    let summary = try await archive.verify()
+    print(
+      "The archive is equal to a rebuild of \(summary.applied) snapshot(s), through \(summary.lastTag ?? "none")."
+    )
   }
 
   func validate() throws {
@@ -119,7 +83,7 @@ struct ArchiveCommand: AsyncParsableCommand {
   func run() async throws {
     if idChanges { return try await runIDChanges() }
     if verify { return try await runVerify() }
-    if clear { _ = try? FileManager.default.removeItem(at: outputFile) }
-    try await runArchive()
+    let summary = try await (clear ? archive.createArchive() : archive.updateArchive())
+    print(summary.text)
   }
 }
