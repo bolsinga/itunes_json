@@ -69,11 +69,129 @@ package struct Track: Codable, Hashable, Sendable {
   package var videoWidth: Int? = nil  // "Video Width"
   package var year: Int? = nil  // "Year"
   package var isrc: String?  // https://en.wikipedia.org/wiki/International_Standard_Recording_Code
-}
 
-// An initializer in an extension keeps the memberwise one.
-extension Track {
-  package init(name: String, persistentID: UInt) {
-    self.init(name: name, persistentID: persistentID, isrc: nil)
+  /// Spelled out, because the memberwise initializer is `internal`, and `iTunes` builds `Track`s too.
+  package init(
+    album: String? = nil,
+    albumArtist: String? = nil,
+    albumRating: Int? = nil,
+    albumRatingComputed: Bool? = nil,
+    artist: String? = nil,
+    bitRate: Int? = nil,
+    bPM: Int? = nil,
+    comments: String? = nil,
+    compilation: Bool? = nil,
+    composer: String? = nil,
+    contentRating: String? = nil,
+    dateAdded: String? = nil,
+    dateModified: String? = nil,
+    disabled: Bool? = nil,
+    discCount: Int? = nil,
+    discNumber: Int? = nil,
+    episode: String? = nil,
+    episodeOrder: Int? = nil,
+    explicit: Bool? = nil,
+    genre: String? = nil,
+    grouping: String? = nil,
+    hasVideo: Bool? = nil,
+    hD: Bool? = nil,
+    kind: String? = nil,
+    location: String? = nil,
+    movie: Bool? = nil,
+    musicVideo: Bool? = nil,
+    name: String,
+    partOfGaplessAlbum: Bool? = nil,
+    persistentID: UInt,
+    playCount: Int? = nil,
+    playDateUTC: String? = nil,
+    podcast: Bool? = nil,
+    protected: Bool? = nil,
+    purchased: Bool? = nil,
+    rating: Int? = nil,
+    ratingComputed: Bool? = nil,
+    releaseDate: String? = nil,
+    sampleRate: Int? = nil,
+    season: Int? = nil,
+    series: String? = nil,
+    size: UInt64? = nil,
+    skipCount: Int? = nil,
+    skipDate: String? = nil,
+    sortAlbum: String? = nil,
+    sortAlbumArtist: String? = nil,
+    sortArtist: String? = nil,
+    sortComposer: String? = nil,
+    sortName: String? = nil,
+    sortSeries: String? = nil,
+    totalTime: Int? = nil,
+    trackCount: Int? = nil,
+    trackNumber: Int? = nil,
+    trackType: String? = nil,
+    tVShow: Bool? = nil,
+    unplayed: Bool? = nil,
+    videoHeight: Int? = nil,
+    videoWidth: Int? = nil,
+    year: Int? = nil,
+    isrc: String? = nil
+  ) {
+    self.album = album
+    self.albumArtist = albumArtist
+    self.albumRating = albumRating
+    self.albumRatingComputed = albumRatingComputed
+    self.artist = artist
+    self.bitRate = bitRate
+    self.bPM = bPM
+    self.comments = comments
+    self.compilation = compilation
+    self.composer = composer
+    self.contentRating = contentRating
+    self.dateAdded = dateAdded
+    self.dateModified = dateModified
+    self.disabled = disabled
+    self.discCount = discCount
+    self.discNumber = discNumber
+    self.episode = episode
+    self.episodeOrder = episodeOrder
+    self.explicit = explicit
+    self.genre = genre
+    self.grouping = grouping
+    self.hasVideo = hasVideo
+    self.hD = hD
+    self.kind = kind
+    self.location = location
+    self.movie = movie
+    self.musicVideo = musicVideo
+    self.name = name
+    self.partOfGaplessAlbum = partOfGaplessAlbum
+    self.persistentID = persistentID
+    self.playCount = playCount
+    self.playDateUTC = playDateUTC
+    self.podcast = podcast
+    self.protected = protected
+    self.purchased = purchased
+    self.rating = rating
+    self.ratingComputed = ratingComputed
+    self.releaseDate = releaseDate
+    self.sampleRate = sampleRate
+    self.season = season
+    self.series = series
+    self.size = size
+    self.skipCount = skipCount
+    self.skipDate = skipDate
+    self.sortAlbum = sortAlbum
+    self.sortAlbumArtist = sortAlbumArtist
+    self.sortArtist = sortArtist
+    self.sortComposer = sortComposer
+    self.sortName = sortName
+    self.sortSeries = sortSeries
+    self.totalTime = totalTime
+    self.trackCount = trackCount
+    self.trackNumber = trackNumber
+    self.trackType = trackType
+    self.tVShow = tVShow
+    self.unplayed = unplayed
+    self.videoHeight = videoHeight
+    self.videoWidth = videoWidth
+    self.year = year
+    self.isrc = isrc
   }
 }
