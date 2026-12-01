@@ -354,7 +354,9 @@ package actor Database {
     self.logging = Logging(token: context.loggingToken)
 
     var handle: DatabaseHandle?
-    let flags = context.readOnly ? SQLITE_OPEN_READONLY : SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE
+    let access =
+      context.readOnly ? SQLITE_OPEN_READONLY : SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE
+    let flags = SQLITE_OPEN_URI | access
     let result = sqlite3_open_v2(context.storage.name, &handle, flags, nil)
 
     guard result == SQLITE_OK else {

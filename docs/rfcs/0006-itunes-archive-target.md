@@ -141,7 +141,6 @@ A snapshot is applied in one transaction, so a cancelled update leaves a usable 
 - **A busy timeout**, which nothing sets today.
 - **`BEGIN DEFERRED` for reads**, and a `query(sql, arguments) -> [Row]` for the single-statement case. `execute(query:)` returns `[[Row]]`.
 - **Typed access to a `Row`.** `Row` is an array of `(column, value)` pairs, and a missing column is a silent `nil`. Throwing accessors (`int`, `string`, `optionalString`, using `Int(exactly:)`) are added and every `decode` uses them, so a renamed column fails in a test. `Value` has integer, string and null. Real is added when a report needs it.
-- **A path, not a URL string.** `DatabaseStorage.name` is `url.absoluteString`, which depends on `SQLITE_OPEN_URI` and is fragile with `?`, `#` and spaces.
 - **`Row` and `Value` are explicitly `Sendable`.**
 
 ## Queries

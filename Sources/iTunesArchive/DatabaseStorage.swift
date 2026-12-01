@@ -14,7 +14,7 @@ package enum DatabaseStorage: Sendable {
   package var name: String {
     switch self {
     case .file(let url):
-      url.path
+      url.absoluteString
     case .memory:
       ":memory:"
     }
