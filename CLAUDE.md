@@ -4,9 +4,10 @@ Swift package that snapshots the Music library to JSON, commits each snapshot to
 
 ## Layout
 
-- `Sources/iTunes/` is the library, and nearly all logic lives here. `Sources/iTunes/Program.swift` is the real root command (`backup` is the default subcommand). Subcommands live in `Backup*` and `Archive/`.
+- `Sources/iTunesArchive/` is the cross-platform library for the archive database: `Track`, `Database`, the schema and the fold (`Archive/`). It has no git, ArgumentParser or Music frameworks, and builds on Linux. See RFC 0006.
+- `Sources/iTunes/` is the library for the commands, git and the Music sources, and it depends on `iTunesArchive`. `Sources/iTunes/Program.swift` is the real root command (`backup` is the default subcommand). Subcommands live in `Backup*` and `Archive/`.
 - `Sources/tunes/Program.swift` is only an `@main` shim.
-- `Tests/iTunes/` uses Swift Testing (`@Test`).
+- `Tests/iTunes/` and `Tests/iTunesArchive/` use Swift Testing (`@Test`).
 - `iTunesJson/` is the Xcode app that wraps the package so macOS remembers the Music Library permission. Its project uses the package at the repo root as a local package (`relativePath = ..`), and `iTunesJson/iTunesJson/main.swift` chooses what to run. With `tunes` arguments it calls `iTunes.Program.main()`. Launched from the Dock or Finder, with none, it opens the SwiftUI app (`ITunesJsonApp`).
 
 ## Build and test
@@ -31,7 +32,7 @@ Read the RFC for the area first. Each lists what the code does, its known proble
 
 - **Backup and git history ([RFC 0001](docs/rfcs/0001-backup-pipeline.md)).** The git tags and commit messages are an on-disk contract, and changing the `Track` output rewrites every future diff. The known problems with the sources (MusicKit, the daylight saving bug) are listed there.
 - **Reading the history ([RFC 0003](docs/rfcs/0003-history-iteration-commands.md)).** How the repository and its tags are read, and the memory use of `archive`. Reading a repository has no tests.
-- **The archive ([RFC 0005](docs/rfcs/0005-derived-archive.md)).** `archive` folds the history into a database with its own schema (`Sources/iTunes/Archive/`). Read the RFC before changing its rules, and change the RFC when you change them.
+- **The archive ([RFC 0005](docs/rfcs/0005-derived-archive.md)).** `archive` folds the history into a database with its own schema (`Sources/iTunesArchive/Archive/`). Read the RFC before changing its rules, and change the RFC when you change them.
 - **The `iTunesArchive` target ([RFC 0006](docs/rfcs/0006-itunes-archive-target.md)).** A draft. It moves the archive database code out of `iTunes` into a cross-platform target with one API, which the commands and the UI use. Read it before changing how the archive is read or written.
 - **The `iTunesUI` target and the window ([RFC 0007](docs/rfcs/0007-itunes-ui-and-window.md)).** A draft. The SwiftUI target and the macOS app window that creates and shows the archive. Read it before changing the app.
 

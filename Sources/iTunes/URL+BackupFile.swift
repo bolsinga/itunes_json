@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import iTunesArchive
 
 extension URL {
   private static var backupFileName: String { "itunes.json" }

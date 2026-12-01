@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import iTunesArchive
 
 enum Backup {
   case noChanges

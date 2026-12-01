@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import iTunesArchive
 
 #if canImport(iTunesLibrary)
   import iTunesLibrary
@@ -14,6 +15,8 @@ import Foundation
     init(_ mediaItem: ITLibMediaItem) {
       let artist = mediaItem.artist
       let album = mediaItem.album
+
+      self.init(name: mediaItem.title, persistentID: mediaItem.persistentID.uintValue)  // Hex?
 
       self.album = album.title
       self.albumArtist = album.albumArtist
@@ -73,11 +76,9 @@ import Foundation
       } else if mediaItem.mediaKind == .kindTVShow {
         self.tVShow = true
       }
-      self.name = mediaItem.title
       if album.isGapless {
         self.partOfGaplessAlbum = album.isGapless
       }
-      self.persistentID = mediaItem.persistentID.uintValue  // Hex?
       self.playCount = mediaItem.playCount
       self.playDateUTC = mediaItem.lastPlayedDate?.formatted(.iso8601)
       if mediaItem.isDRMProtected {

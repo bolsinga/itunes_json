@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+import iTunesArchive
 
 @testable import iTunes
 
@@ -33,10 +34,18 @@ struct ArchiveDriverTests {
     id: UInt, artist: String = "Artist", playCount: Int? = nil, playDate: String? = nil,
     sortArtist: String? = nil
   ) -> Track {
-    Track(
-      album: "Album", artist: artist, dateAdded: "2020-01-01T00:00:00Z", name: "Song",
-      persistentID: id, playCount: playCount, playDateUTC: playDate, sortArtist: sortArtist,
-      totalTime: 1000, trackCount: 2, trackNumber: 1, year: 2000)
+    var track = Track(name: "Song", persistentID: id)
+    track.album = "Album"
+    track.artist = artist
+    track.dateAdded = "2020-01-01T00:00:00Z"
+    track.playCount = playCount
+    track.playDateUTC = playDate
+    track.sortArtist = sortArtist
+    track.totalTime = 1000
+    track.trackCount = 2
+    track.trackNumber = 1
+    track.year = 2000
+    return track
   }
 
   private func reads(_ snapshots: [(String, [Track])]) -> OrderedReads<[Track]> {
@@ -56,7 +65,7 @@ struct ArchiveDriverTests {
       if tag == "a" { try await Task.sleep(for: .milliseconds(150)) }
       return tag.uppercased()
     }
-    var result = [iTunes.Tag<String>]()
+    var result = [iTunesArchive.Tag<String>]()
     for try await value in reads { result.append(value) }
     #expect(result.map(\.tag) == tags)
     #expect(result.map(\.item) == ["A", "B", "C", "D", "E"])

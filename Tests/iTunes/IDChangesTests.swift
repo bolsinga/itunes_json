@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+import iTunesArchive
 
 @testable import iTunes
 
@@ -15,23 +16,37 @@ struct IDChangesTests {
     id: UInt, name: String = "Song", album: String = "Album", artist: String = "Artist",
     trackNumber: Int = 1, playCount: Int? = nil, playDate: String? = nil, podcast: Bool? = nil
   ) -> Track {
-    Track(
-      album: album, artist: artist, name: name, persistentID: id, playCount: playCount,
-      playDateUTC: playDate, podcast: podcast, totalTime: 1000, trackCount: 2,
-      trackNumber: trackNumber, year: 2000)
+    var track = Track(name: name, persistentID: id)
+    track.album = album
+    track.artist = artist
+    track.playCount = playCount
+    track.playDateUTC = playDate
+    track.podcast = podcast
+    track.totalTime = 1000
+    track.trackCount = 2
+    track.trackNumber = trackNumber
+    track.year = 2000
+    return track
   }
 
   private func find(_ snapshots: [[Track]], window: Int = 3) -> [IDChange] {
     var finder = IDChangeFinder()
     for (index, tracks) in snapshots.enumerated() {
-      finder.add(iTunes.Tag(tag: "t\(index + 1)", item: tracks))
+      finder.add(iTunesArchive.Tag(tag: "t\(index + 1)", item: tracks))
     }
     return finder.changes(window: window)
   }
 
-  private let filler = Track(
-    album: "Other", artist: "Other", name: "Other", persistentID: 999, totalTime: 1000,
-    trackCount: 2, trackNumber: 1, year: 2000)
+  private let filler: Track = {
+    var track = Track(name: "Other", persistentID: 999)
+    track.album = "Other"
+    track.artist = "Other"
+    track.totalTime = 1000
+    track.trackCount = 2
+    track.trackNumber = 1
+    track.year = 2000
+    return track
+  }()
 
   @Test func idThatStopsAndAnotherThatStartsIsAChange() {
     let changes = find([

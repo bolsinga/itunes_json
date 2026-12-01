@@ -7,6 +7,7 @@
 
 import Foundation
 import GitLibrary
+import iTunesArchive
 
 struct Repository {
   private let directory: URL

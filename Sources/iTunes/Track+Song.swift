@@ -1,3 +1,5 @@
+import iTunesArchive
+
 //
 //  Track+Song.swift
 //
@@ -17,8 +19,11 @@
     fileprivate static let authorization = Logger(category: "musickit.authorization")
   }
 
-  extension Track {
+  extension iTunesArchive.Track {
     init(section album: MusicLibrarySection<Album, Song>, song: Song) {
+      self.init(
+        name: song.title, persistentID: Int(song.id.rawValue).map { UInt(bitPattern: $0) } ?? 0)
+
       self.album = song.albumTitle
       self.artist = song.artistName
       self.albumArtist = album.artistName
@@ -49,14 +54,8 @@
       //      self.musicVideo = true
       //      self.podcast = true
       //      self.tVShow = true
-      self.name = song.title
       //      self.partOfGaplessAlbum = album.isGapless
       //
-      if let value = Int(song.id.rawValue) {
-        self.persistentID = UInt(bitPattern: value)
-      } else {
-        self.persistentID = 0
-      }
       self.playCount = song.playCount
       self.playDateUTC = song.lastPlayedDate?.formatted(.iso8601)
       //      self.protected = song.isDRMProtected
@@ -114,19 +113,19 @@
     }
   }
 
-  extension Track {
+  extension iTunesArchive.Track {
     static func requestAccess() async {
       let musicAuthorizationStatus = await MusicAuthorization.request()
       Logger.authorization.info("\(String(describing: musicAuthorizationStatus), privacy: .public)")
     }
 
-    static func gatherWithMusicKit() async throws -> [Track] {
+    static func gatherWithMusicKit() async throws -> [iTunesArchive.Track] {
       await requestAccess()
 
       let request = MusicLibrarySectionedRequest<Album, Song>()
       let response = try await request.response()
       return response.sections.flatMap { section in
-        section.items.map { Track(section: section, song: $0) }
+        section.items.map { iTunesArchive.Track(section: section, song: $0) }
       }
     }
   }

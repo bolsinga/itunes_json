@@ -7,6 +7,7 @@
 
 import ArgumentParser
 import Foundation
+import iTunesArchive
 
 struct ArchiveCommand: AsyncParsableCommand {
   static let configuration = CommandConfiguration(

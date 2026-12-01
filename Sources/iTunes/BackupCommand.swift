@@ -6,6 +6,7 @@
 //
 import ArgumentParser
 import Foundation
+import iTunesArchive
 
 /// The destination type for the Track data.
 enum Destination: EnumerableFlag {

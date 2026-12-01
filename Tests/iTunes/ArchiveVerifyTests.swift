@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+import iTunesArchive
 
 @testable import iTunes
 
@@ -20,10 +21,17 @@ struct ArchiveVerifyTests {
   )
     -> Track
   {
-    Track(
-      album: "Album", artist: "Artist", dateAdded: "2020-01-01T00:00:00Z", name: "Song",
-      persistentID: id, playCount: playCount, playDateUTC: playDate, totalTime: 1000,
-      trackCount: 2, trackNumber: 1, year: year)
+    var track = Track(name: "Song", persistentID: id)
+    track.album = "Album"
+    track.artist = "Artist"
+    track.dateAdded = "2020-01-01T00:00:00Z"
+    track.playCount = playCount
+    track.playDateUTC = playDate
+    track.totalTime = 1000
+    track.trackCount = 2
+    track.trackNumber = 1
+    track.year = year
+    return track
   }
 
   private static let first = (

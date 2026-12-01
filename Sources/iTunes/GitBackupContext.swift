@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import iTunesArchive
 
 struct GitBackupContext: Sendable {
   static let defaultTag = "iTunes"

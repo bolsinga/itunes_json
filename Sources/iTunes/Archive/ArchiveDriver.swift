@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import iTunesArchive
 
 #if canImport(os)
   import os

@@ -7,6 +7,7 @@
 
 import Foundation
 import GitLibrary
+import iTunesArchive
 
 extension Git {
   private func validateAndCheckout() async throws {

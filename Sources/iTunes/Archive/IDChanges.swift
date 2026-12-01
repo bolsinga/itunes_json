@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import iTunesArchive
 
 /// A track whose persistent ID may have changed: one ID stops appearing in the snapshots, and
 /// another ID with the same artist, album, name and track number starts appearing soon after. See
