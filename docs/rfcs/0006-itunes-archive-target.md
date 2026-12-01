@@ -127,7 +127,7 @@ Cancellation uses Swift concurrency and nothing of its own:
 - The operations are `async`. Cancelling the `Task` that runs one cancels the run.
 - The loop calls `try Task.checkCancellation()` between snapshots.
 - The prefetch of snapshots (`OrderedReads`) starts its reads with `Task.detached`, which are not children of the task that reads. The iterator waits for a read inside `withTaskCancellationHandler`, which cancels every read it has started. (A task group cannot stay open across the calls to `next()`.) A read that fails because it was cancelled is a `CancellationError`.
-- Whether the `git` subprocess ends when its task is cancelled is up to `GitLibrary`.
+- The `git` subprocess ends when its task is cancelled: `swift-subprocess` runs its teardown on cancellation, and the teardown always ends with a kill. `GitLibrary` then reports a git error for the signal, so a caller that has to throw `CancellationError` checks `Task.isCancelled`, as `OrderedReads` does.
 - A `CancellationError` is thrown as is, and is not wrapped in the archive's own error.
 - The progress stream's `onTermination` cancels the work when the consumer goes away.
 
