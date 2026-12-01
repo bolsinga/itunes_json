@@ -15,10 +15,10 @@ The git history of `itunes.json` is the long-lived record of listening history. 
 ### Targets and build (Package.swift)
 
 - swift-tools-version 6.4. Platforms are macOS 27 and iOS 27.
-- Library `iTunes` (`Sources/iTunes`) holds all logic. Executable `tunes` (`Sources/tunes/Program.swift`) is only an `@main` shim that calls `Program.main()`.
+- Library `iTunesArchive` (`Sources/iTunesArchive`) has `Track`, the `Database` and the archive fold, and builds everywhere including Linux (RFC 0006). Library `iTunes` (`Sources/iTunes`) has the commands, the git code and the Music sources, and depends on it. Executable `tunes` (`Sources/tunes/Program.swift`) is only an `@main` shim that calls `Program.main()`.
 - The real root command is `Sources/iTunes/Program.swift` (`Program`, an `AsyncParsableCommand`). Its subcommands are `BackupCommand` and `ArchiveCommand`. `defaultSubcommand` is `BackupCommand`, so `tunes --json-git ...` and `tunes backup ...` are equivalent.
 - Dependencies are all pinned with `exact:`: swift-argument-parser, GitLibrary (bolsinga), PackageBuildInfo (bolsinga) and swift-collections.
-- `PackageBuildInfoPlugin` runs as a build plugin on `iTunes`. `Sources/iTunes/Version.swift` exposes `iTunesVersion = PackageBuild.info.version`. This version string goes into every commit message.
+- `PackageBuildInfoPlugin` runs as a build plugin on `iTunesArchive`. `Sources/iTunesArchive/Version.swift` exposes `iTunesVersion = PackageBuild.info.version`. This version string goes into every commit message.
 - Nothing is localized, and the package has no resources.
 - On Linux (CI job `linux`), `iTunesLibrary` and `MusicKit` do not exist, so `canImport` guards leave them out and `--itunes` and `--musickit` throw. SQLite comes from the `CSQLite` system library target (`libsqlite3-dev`), and logging from the `Logger+Linux.swift` shim over swift-log.
 - Tests are in `Tests/iTunes` and use Swift Testing (`import Testing`).
@@ -27,7 +27,7 @@ The git history of `itunes.json` is the long-lived record of listening history. 
 
 `main.yml` (`push-and-prs-on-main`) runs on push and PR to `main`. `release.yml` (`release-builds`) runs the same jobs when a release is published. Both use the runner label `xcode-27`. The shared steps are composite actions in `.github/actions`, so the two workflows do not repeat them.
 
-- **`build`** is one job with two steps. It runs `swift test -v -Xswiftc -warnings-as-errors` (the macOS build, so warnings fail it), then builds scheme `iTunes` for `generic/platform=iOS Simulator` with `xcodebuild -skipPackagePluginValidation`. There is no separate `xcodebuild` macOS build of the package, because `swift test` and the `app` job both compile the library for macOS.
+- **`build`** is one job with several steps. It runs `swift test -v -Xswiftc -warnings-as-errors` (the macOS build, so warnings fail it), then builds scheme `iTunes` for `generic/platform=iOS Simulator` and for `generic/platform=tvOS Simulator`, with `xcodebuild -skipPackagePluginValidation`. `iTunes` depends on `iTunesArchive`, so those builds cover both. There is no separate `xcodebuild` macOS build of the package, because `swift test` and the `app` job both compile the library for macOS.
 - **`app`** builds the `iTunesJson` scheme of `iTunesJson/iTunesJson.xcodeproj` for macOS with code signing off.
 - **`linux`** (`main.yml` only) runs `swift build` and `swift test` on `ubuntu-latest` in a `swift:6.4-jammy` container (Ubuntu 22.04, so the saved `tunes` runs on it and newer), after installing `libsqlite3-dev`. It keeps the package building without `os`, `SQLite3`, `iTunesLibrary` and `MusicKit`. `backup` has no source there, since neither Music framework exists.
 - **`format`** runs the `check-format` action over `Sources`, `Tests`, `Package.swift` and `iTunesJson`. It formats in place with `swift-format` and fails if that changed any file, then runs `swift-format lint --strict` and fails on any finding. A deliberate finding is marked with `// swift-format-ignore: <Rule>` above its statement or declaration.

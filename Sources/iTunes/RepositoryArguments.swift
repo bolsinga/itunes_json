@@ -7,6 +7,7 @@
 
 import ArgumentParser
 import Foundation
+import iTunesArchive
 
 struct RepositoryArguments: ParsableArguments {
   /// Git Directory to read and write data from.

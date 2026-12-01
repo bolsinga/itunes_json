@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import iTunesArchive
 
 extension String {
   var defaultDestinationName: String {

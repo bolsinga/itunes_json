@@ -1,5 +1,6 @@
 import ArgumentParser
 import Foundation
+import iTunesArchive
 
 public struct Program: AsyncParsableCommand {
   public static let configuration = CommandConfiguration(

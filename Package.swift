@@ -7,9 +7,11 @@ let package = Package(
   platforms: [
     .macOS(.v27),
     .iOS(.v27),
+    .tvOS(.v27),
   ],
   products: [
     .library(name: "iTunes", targets: ["iTunes"]),
+    .library(name: "iTunesArchive", targets: ["iTunesArchive"]),
     .executable(name: "tunes", targets: ["tunes"]),
   ],
   dependencies: [
@@ -23,16 +25,23 @@ let package = Package(
     // SQLite3 is in the SDK on Apple platforms. Elsewhere it is the system library.
     .systemLibrary(name: "CSQLite", providers: [.apt(["libsqlite3-dev"])]),
     .target(
-      name: "iTunes",
+      name: "iTunesArchive",
       dependencies: [
-        .product(name: "ArgumentParser", package: "swift-argument-parser"),
         .product(name: "OrderedCollections", package: "swift-collections"),
-        .product(name: "GitLibrary", package: "GitLibrary"),
         .product(name: "Logging", package: "swift-log", condition: .when(platforms: [.linux])),
         .target(name: "CSQLite", condition: .when(platforms: [.linux])),
       ],
       plugins: [.plugin(name: "PackageBuildInfoPlugin", package: "PackageBuildInfo")]),
-    .testTarget(name: "iTunesTests", dependencies: ["iTunes"]),
+    .target(
+      name: "iTunes",
+      dependencies: [
+        .product(name: "ArgumentParser", package: "swift-argument-parser"),
+        .product(name: "GitLibrary", package: "GitLibrary"),
+        "iTunesArchive",
+      ]),
+    .testTarget(
+      name: "iTunesArchiveTests", dependencies: ["iTunesArchive"], path: "Tests/iTunesArchive"),
+    .testTarget(name: "iTunesTests", dependencies: ["iTunes"], path: "Tests/iTunes"),
     .executableTarget(name: "tunes", dependencies: [.byName(name: "iTunes")]),
   ]
 )

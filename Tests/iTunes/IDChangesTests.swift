@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+import iTunesArchive
 
 @testable import iTunes
 
@@ -24,7 +25,7 @@ struct IDChangesTests {
   private func find(_ snapshots: [[Track]], window: Int = 3) -> [IDChange] {
     var finder = IDChangeFinder()
     for (index, tracks) in snapshots.enumerated() {
-      finder.add(iTunes.Tag(tag: "t\(index + 1)", item: tracks))
+      finder.add(iTunesArchive.Tag(tag: "t\(index + 1)", item: tracks))
     }
     return finder.changes(window: window)
   }

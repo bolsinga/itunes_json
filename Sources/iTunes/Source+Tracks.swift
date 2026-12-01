@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import iTunesArchive
 
 /// Thrown when the framework behind a `Source` does not exist on this platform.
 private enum SourceError: Error {

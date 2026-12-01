@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import iTunesArchive
 
 enum Output {
   /// Create a new file at URL

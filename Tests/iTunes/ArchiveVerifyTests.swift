@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+import iTunesArchive
 
 @testable import iTunes
 

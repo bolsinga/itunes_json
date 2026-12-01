@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import iTunesArchive
 
 /// The source of the data to be converted into a Track.
 enum Source: CaseIterable {

@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+import iTunesArchive
 
 @testable import iTunes
 
@@ -56,7 +57,7 @@ struct ArchiveDriverTests {
       if tag == "a" { try await Task.sleep(for: .milliseconds(150)) }
       return tag.uppercased()
     }
-    var result = [iTunes.Tag<String>]()
+    var result = [iTunesArchive.Tag<String>]()
     for try await value in reads { result.append(value) }
     #expect(result.map(\.tag) == tags)
     #expect(result.map(\.item) == ["A", "B", "C", "D", "E"])
