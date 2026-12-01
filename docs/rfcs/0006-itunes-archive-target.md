@@ -14,7 +14,7 @@ Move the archive database code out of the `iTunes` target into a new cross-platf
 
 ## Motivation
 
-`archive` builds a clean database (RFC 0005: 15,849 songs, 936 artists, 1,390 albums and 114,347 play rows, which add up to 193,615 plays), and the only way to look at it is the `sqlite3` command line. The SQL is easy to get subtly wrong. Today the code that reads and writes the database is `internal` to `iTunes`, mixed with the CLI, so nothing else can use it. A SwiftUI target (RFC 0007), an iOS or tvOS product that ships a database, and the CLI should all go through one API.
+`archive` builds a clean database (RFC 0005), and the only way to look at it is the `sqlite3` command line. The SQL is easy to get subtly wrong. Today the code that reads and writes the database is `internal` to `iTunes`, mixed with the CLI, so nothing else can use it. A SwiftUI target (RFC 0007), an iOS or tvOS product that ships a database, and the CLI should all go through one API.
 
 The author also wants to learn how to write good SQLite queries from Swift for this data, and to add many more reports later. The layer should grow by adding a type, not by changing a protocol.
 
@@ -146,7 +146,7 @@ A snapshot is applied in one transaction, so a cancelled update leaves a usable 
 
 ## Queries
 
-Verified against the real archive (schema version 6, 114,347 rows in `plays`, 193,615 plays, 91 successors).
+Checked against a real archive (schema version 6).
 
 **Plays.** `plays` has one row per play date with a `delta`. The number of plays is `SUM(delta)`, and `SUM(delta)` per song equals the song's final `count` for every song. A ranking is a plain join, leaving out the old songs that a successor replaced. The fold (RFC 0005, #983) already writes a carried play under the successor's own `itunesid`, so counting the old song's rows too would count it twice:
 
@@ -162,13 +162,13 @@ ORDER BY plays DESC, a.name, a.id
 LIMIT :limit;
 ```
 
-The subject chooses the `JOIN` and `GROUP BY`. An artist's plays are their songs' plays, using the song's artist. A compilation album belongs to its album artist (RFC 0005, "Catalog rules"), and 980 songs have an album artist that differs from the song artist, so artist and album lists can differ. Songs are ranked by `itunesid` with successors left out, and shown by name, artist and album.
+The subject chooses the `JOIN` and `GROUP BY`. An artist's plays are their songs' plays, using the song's artist. A compilation album belongs to its album artist (RFC 0005, "Catalog rules"), and a song's album artist can differ from its artist, so artist and album lists can differ. Songs are ranked by `itunesid` with successors left out, and shown by name, artist and album.
 
-**A year** is a half-open range in the machine's time zone. `plays.date` is a UTC string, always 20 characters, so comparing text is safe. The caller turns a year into `[lo, hi)` in Swift, with the zone fixed when the query is made so daylight saving does not matter. `substr(date, 1, 4) = :year` is not used: `substr` returns text with no affinity, so a bound integer never matches (0 rows for 2024, against 7,483 rows and 7,552 plays as text). A UTC year would also put a play at 11 pm on December 31 into the next year.
+**A year** is a half-open range in the machine's time zone. `plays.date` is a UTC string, always 20 characters, so comparing text is safe. The caller turns a year into `[lo, hi)` in Swift, with the zone fixed when the query is made so daylight saving does not matter. `substr(date, 1, 4) = :year` is not used: `substr` returns text with no affinity, so a bound integer never matches (a query for 2024 with the year bound as an integer returns no rows). A UTC year would also put a play at 11 pm on December 31 into the next year.
 
 **Ties.** `ORDER BY plays DESC` alone is not deterministic. Every ranking breaks ties by name, then id.
 
-**Performance.** About 19 ms for artists for a year, about 60 ms all-time, and about 82 ms for albums. The plan is a scan of `plays`, a search on the primary key of `songs`, and temporary B-trees for the grouping and ordering. No index is added. `EXPLAIN QUERY PLAN` is checked again when a report is added.
+**Performance.** Each ranking takes well under a tenth of a second on a real archive. The plan is a scan of `plays`, a search on the primary key of `songs`, and temporary B-trees for the grouping and ordering. No index is added. `EXPLAIN QUERY PLAN` is checked again when a report is added.
 
 **SQL lives** in multi-line string literals next to the query type, one query per type.
 
