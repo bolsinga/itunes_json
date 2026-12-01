@@ -17,10 +17,8 @@ jobs:
       run: swift test -v -Xswiftc -warnings-as-errors
     - name: Build iOS
       run: xcodebuild -verbose -skipPackagePluginValidation -scheme iTunes -destination 'generic/platform=iOS Simulator'
-    - name: Build iTunesArchive iOS
-      run: xcodebuild -verbose -skipPackagePluginValidation -scheme iTunesArchive -destination 'generic/platform=iOS Simulator'
-    - name: Build iTunesArchive tvOS
-      run: xcodebuild -verbose -skipPackagePluginValidation -scheme iTunesArchive -destination 'generic/platform=tvOS Simulator'
+    - name: Build tvOS
+      run: xcodebuild -verbose -skipPackagePluginValidation -scheme iTunes -destination 'generic/platform=tvOS Simulator'
 
   app:
     runs-on: xcode-27
