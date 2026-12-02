@@ -1,6 +1,6 @@
 # RFC 0006: The iTunesArchive Target
 
-Status: Draft (2026-11-30). Plan steps 2 to 5 are built (the target, the `Database` changes, the maintaining API, `ArchiveStore`). RFC 0007 builds on it.
+Status: Implemented (2026-12-01), except the "needs repair" error for a hot journal (see "Creating and updating"). RFC 0007 builds on it.
 
 ## Summary
 
@@ -8,13 +8,13 @@ Move the archive database code out of the `iTunes` target into a new cross-platf
 
 - **Reading.** `ArchiveStore` opens an archive read-only and answers questions in value types: counts, and the top artists, albums and songs by play count, for all time or a year.
 - **Writing.** An API creates or updates an archive from a sequence of snapshots, with progress and cancellation. It does not know where the snapshots come from.
-- **The commands use it.** `tunes archive` (create, update, `--verify`, `--id-changes`) and `backup --report` call this API and no longer use `Database` directly.
+- **The commands use it.** `tunes archive` (create, update, `--verify`, `--id-changes`) creates and updates through it, and `tunes counts` and `tunes top` read through it. No command uses `Database` directly.
 
 `iTunesArchive` has no git, no ArgumentParser, no Music frameworks and no SwiftUI. It builds on every platform the package builds on, including Linux.
 
 ## Motivation
 
-`archive` builds a clean database (RFC 0005), and the only way to look at it is the `sqlite3` command line. The SQL is easy to get subtly wrong. Today the code that reads and writes the database is `internal` to `iTunes`, mixed with the CLI, so nothing else can use it. A SwiftUI target (RFC 0007), an iOS or tvOS product that ships a database, and the CLI should all go through one API.
+`archive` builds a clean database (RFC 0005), and the only way to look at it is the `sqlite3` command line. The SQL is easy to get subtly wrong. The code that read and wrote the database was `internal` to `iTunes`, mixed with the CLI, so nothing else could use it. A SwiftUI target (RFC 0007), an iOS or tvOS product that ships a database, and the CLI should all go through one API.
 
 The author also wants to learn how to write good SQLite queries from Swift for this data, and to add many more reports later. The layer should grow by adding a type, not by changing a protocol.
 
@@ -110,15 +110,15 @@ public struct ArchiveProgress: Sendable, Equatable {
 }
 ```
 
-`iTunesArchive` has the engine: given a database file and a sequence of snapshots (`some AsyncSequence<Tag<[Track]>, any Error>`, which `archiveSnapshots` takes today) it applies them in tag order, and reports `ArchiveProgress`. `iTunes` has the type that conforms to `ArchiveMaintaining`: it reads the snapshots from a git `Repository` and passes them to the engine. `tunes archive` and the macOS app (RFC 0007) both use it. Verify (`--verify`) and the persistent ID report (`--id-changes`) are operations on the same type.
+`iTunesArchive` has the engine: given a database file and a sequence of snapshots (an `ArchiveSnapshotSource`, see "In the code") it applies them in tag order, and reports `ArchiveProgress`. `iTunes` has the type that conforms to `ArchiveMaintaining`: it reads the snapshots from a git `Repository` and passes them to the engine. `tunes archive` and the macOS app (RFC 0007) both use it. Verify (`--verify`) and the persistent ID report (`--id-changes`) are operations on the same type.
 
 ## Creating and updating
 
-- **Create** builds into `<name>.db.tmp` in the same directory, deleting a stale one first. When every snapshot is applied it checks the result (`PRAGMA integrity_check`), closes the connection, and renames the file over the real one. A cancelled or failed create leaves the previous database untouched. Today `--clear` deletes the file first, so a cancelled rebuild leaves nothing. A reader that has the old file open keeps a consistent view of it, and `ArchiveStore` reopens on the next query.
+- **Create** builds into `<name>.db.tmp` in the same directory, deleting a stale one first. When every snapshot is applied it checks the result (`PRAGMA integrity_check`), closes the connection, and renames the file over the real one. A cancelled or failed create leaves the previous database untouched. `--clear` is a create, so a cancelled rebuild leaves the old archive. A reader that has the old file open keeps a consistent view of it, and `ArchiveStore` reopens on the next query.
 - **Update** applies the snapshots after the newest tag to the file in place, one transaction each. A crash leaves a hot journal that the next open rolls back to the last committed snapshot, so at most one snapshot is lost, and the next update continues from there.
 - **Journal mode stays `DELETE`**, so the database is one file with nothing in sidecars. WAL is not used: it creates `-wal` and `-shm` files and copying only `itunes.db` can drop recent commits, a read-only open of a read-only directory fails, and it does not work on network file systems. A database shipped inside an app is in `DELETE` mode (a `VACUUM INTO` copy makes a compact single file) and is opened read-only.
 - **Busy timeout.** Readers and the writer set `sqlite3_busy_timeout` (about 5 seconds). A reader gets `SQLITE_BUSY` only while a writer holds the pending or exclusive lock at commit, and a writer's commit waits for a reader's shared lock. Queries take under 0.1 s, so the timeout is enough. No statement or transaction is kept open across an `await`.
-- **Hot journals.** A read-only connection cannot roll back a hot journal that a crashed update left. `SQLITE_READONLY` and `SQLITE_CANTOPEN` are reported as "needs repair".
+- **Hot journals.** A read-only connection cannot roll back a hot journal that a crashed update left. `SQLITE_READONLY` and `SQLITE_CANTOPEN` are to be reported as "needs repair". This is not built: the store throws the `DatabaseError`, and running `tunes archive` (an update) rolls the journal back.
 - **One writer at a time.** Two `tunes archive` runs on the same file would corrupt each other's view. Create and update take an exclusive `flock` on `<name>.db.lock` next to the database, and a second run fails at once with "Another create or update ... is running". The lock is on the open file, so it ends with the process however it ends. The file stays after a run, and a file that is left over locks nothing.
 - **A journal of the old file** that a crashed update left is deleted before a create moves the new file over it, so it is not applied to the new one.
 
@@ -147,7 +147,7 @@ A snapshot is applied in one transaction, so a cancelled update leaves a usable 
 
 - **Bind by name, and throw on a mismatch.** `execute(query:arguments:)` binds only when the statement's parameter count equals the number of arguments, and otherwise runs with every parameter unbound (NULL) and no error. A mistake in `:year IS NULL OR ...` would silently return the all-time list for a year. Arguments are `[String: Value]` bound with `sqlite3_bind_parameter_index`, and a name that is missing or extra throws. `Value.null` binds NULL explicitly.
 - **A read-only mode.** `Database.init` always opens `READWRITE | CREATE` and runs `PRAGMA journal_mode = DELETE` and `synchronous`. A flag opens `SQLITE_OPEN_READONLY`, skips the pragmas and never runs `prepareArchive()`. Opening a missing file read-only fails.
-- **A busy timeout**, which nothing sets today.
+- **A busy timeout**, which nothing set before.
 - **`BEGIN DEFERRED` for reads**, and a `query(sql, arguments) -> [Row]` for the single-statement case. `execute(query:)` returns `[[Row]]`.
 - **Typed access to a `Row`.** `Row` is an array of `(column, value)` pairs, and a missing column is a silent `nil`. Throwing accessors (`int`, `string`, `optionalString`, using `Int(exactly:)`) are added and every `decode` uses them, so a renamed column fails in a test. `Value` has integer, string and null. Real is added when a report needs it.
 - **`Row` and `Value` are explicitly `Sendable`.**
@@ -186,15 +186,17 @@ The subject chooses the `JOIN` and `GROUP BY`. An artist's plays are their songs
 
 - `tunes archive` creates and updates through `ArchiveMaintaining`, prints the summary it returns instead of `print`ing inside the step, and `--clear` is `create`.
 - `--verify` rebuilds into a temporary file and compares, through the same engine.
-- `--id-changes` and `backup --report` go through the API and not `Database`.
+- `--id-changes` reads the history through the `Repository`. `backup --report` reads the library, not the database. Neither uses `Database`.
+- `tunes counts` and `tunes top` are the commands that read the archive, through `ArchiveStore`.
 - `ArchiveCommand` keeps its options and its output.
 
 ## Testing
 
-- **Database and queries** use Swift Testing against an in-memory database made with the real schema and filled by the existing `ArchiveWriter` (or inserts). For the ranking: a carried successor (`carried = 1`), a copy (`carried = 0`), a chain of successors, a tie, a year boundary in a non-UTC zone, and an empty archive. A missing or extra argument throws.
-- **Every query prepares against the real schema.** A table-driven test prepares each query's SQL, so a schema change that renames a column fails there. Each query also has a test of `decode` on its real output, on a populated and an empty archive.
-- **Plans.** An `EXPLAIN QUERY PLAN` check for the top query.
-- **Create and cancel.** A cancelled create leaves the previous file. A reader that has the old file open stays consistent, and `ArchiveStore` reopens after a replace.
+- **Queries** use Swift Testing against a file archive made by the real fold. They cover a tie, a compilation, a limit, a year, a year boundary in a non-UTC zone, a successor and an empty archive. A missing or extra argument throws (`DatabaseReadTests`).
+- **Every query prepares against the real schema.** A test prepares each query's SQL, so a schema change that renames a column fails there.
+- **Plans.** An `EXPLAIN QUERY PLAN` check that the top query looks up `plays` by index.
+- **Create and cancel.** A cancelled create leaves the previous file, and `ArchiveStore` reads the new file after a replace.
+- **Not covered:** a chain of successors and a copy (`carried = 0`) through the queries, and a hot journal.
 - **The fold and the commands** keep their tests, which run on Linux in the existing `linux` job.
 
 ## Plan
@@ -203,4 +205,6 @@ The subject chooses the `JOIN` and `GROUP BY`. An artist's plays are their songs
 2. Split `iTunesArchive` out of `iTunes`, with no behavior change and every current test passing. Add the platforms.
 3. `Database` changes: read-only open, busy timeout, named binding, typed `Row` accessors, `query`. With tests.
 4. The maintaining API, cancellation, progress, create by rename and the lock file. `tunes archive` uses it.
-5. `ArchiveStore`, `counts()`, then `TopPlays` and `playYears()`. Built. The commands that read the database will use the API when one does.
+5. `ArchiveStore`, `counts()`, then `TopPlays` and `playYears()`, and the commands `counts` and `top`.
+
+Steps 1 to 5 are built.
