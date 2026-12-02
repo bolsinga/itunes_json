@@ -285,7 +285,7 @@ struct ArchiveStoreTests {
     await database.close()
   }
 
-  @Test func aHotJournalIsReportedAsNeedingRepairBeforeTheFirstQuery() async throws {
+  @Test func aHotJournalIsReportedAsAnInterruptedUpdateBeforeTheFirstQuery() async throws {
     let directory = try makeDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
     let url = try await makeArchive(plays, in: directory)
@@ -293,8 +293,8 @@ struct ArchiveStoreTests {
     let store = try ArchiveStore(file: url)
 
     let error = await #expect(throws: ArchiveReadError.self) { _ = try await store.counts() }
-    guard case .needsRepair(let path)? = error else {
-      Issue.record("Expected needsRepair, got \(String(describing: error))")
+    guard case .interruptedUpdate(let path)? = error else {
+      Issue.record("Expected interruptedUpdate, got \(String(describing: error))")
       return
     }
     #expect(path == url.path)

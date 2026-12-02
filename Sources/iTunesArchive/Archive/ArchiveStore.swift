@@ -67,7 +67,7 @@ public actor ArchiveStore: ArchiveReading {
     } catch DatabaseError.hotJournal {
       // The connection stays read-only, so a question cannot change the archive. It works again
       // after an update rolled the journal back.
-      throw ArchiveReadError.needsRepair(path: file.path)
+      throw ArchiveReadError.interruptedUpdate(path: file.path)
     }
     return try query.decode(rows)
   }
