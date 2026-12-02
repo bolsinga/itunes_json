@@ -250,6 +250,101 @@ struct ArchiveStoreTests {
     }
   }
 
+  // MARK: Hot journals
+
+  /// The journal of an update that stopped. The header is valid and has no pages, and says the file
+  /// had `pageCount` pages, so rolling it back leaves the file as it is.
+  private func hotJournal(pageCount: Int) -> Data {
+    var header = Data([0xd9, 0xd5, 0x05, 0xf9, 0x20, 0xa1, 0x63, 0xd7])
+    func append(_ value: Int) {
+      header.append(contentsOf: (0..<4).reversed().map { UInt8((value >> ($0 * 8)) & 0xff) })
+    }
+    append(0)  // Records.
+    append(1)  // Nonce.
+    append(pageCount)
+    append(512)  // Sector size.
+    append(4096)  // Page size.
+    return header
+  }
+
+  private func pageCount(of url: URL) async throws -> Int {
+    let database = try Database(
+      context: Database.Context(storage: .file(url), loggingToken: nil, readOnly: true))
+    let rows = try await database.query("SELECT page_count AS n FROM pragma_page_count()")
+    let count = try rows[0].int("n")
+    await database.close()
+    return count
+  }
+
+  private func journal(of url: URL) -> URL { URL(fileURLWithPath: url.path + "-journal") }
+
+  /// A read-write open reads, so it rolls back a hot journal, as `tunes archive` does.
+  private func rollBack(_ url: URL) async throws {
+    let database = try Database(context: Database.Context(storage: .file(url), loggingToken: nil))
+    _ = try await database.query("SELECT COUNT(*) AS n FROM songs")
+    await database.close()
+  }
+
+  @Test func aHotJournalIsReportedAsNeedingRepairBeforeTheFirstQuery() async throws {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = try await makeArchive(plays, in: directory)
+    try hotJournal(pageCount: try await pageCount(of: url)).write(to: journal(of: url))
+    let store = try ArchiveStore(file: url)
+
+    let error = await #expect(throws: ArchiveReadError.self) { _ = try await store.counts() }
+    guard case .needsRepair(let path)? = error else {
+      Issue.record("Expected needsRepair, got \(String(describing: error))")
+      return
+    }
+    #expect(path == url.path)
+    #expect(error?.description.contains("Updating the archive repairs it.") == true)
+
+    // The store did not change the file, so the journal is still there, and an update rolls it back.
+    #expect(FileManager.default.fileExists(atPath: journal(of: url).path))
+    try await rollBack(url)
+    #expect(!FileManager.default.fileExists(atPath: journal(of: url).path))
+    #expect(try await store.counts().songs == 6)
+    await store.close()
+  }
+
+  @Test func aHotJournalThatAppearsAfterAQueryIsReportedAndThenTheStoreRecovers() async throws {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = try await makeArchive(plays, in: directory)
+    let store = try ArchiveStore(file: url)
+    // The connection has the schema now, so the failure is at the step and not at the prepare.
+    #expect(try await store.counts().songs == 6)
+
+    try hotJournal(pageCount: try await pageCount(of: url)).write(to: journal(of: url))
+    await #expect(throws: ArchiveReadError.self) { _ = try await store.counts() }
+    await #expect(throws: ArchiveReadError.self) {
+      _ = try await store.top(.song, in: .allTime, limit: 5)
+    }
+
+    try await rollBack(url)
+    #expect(try await store.counts().songs == 6)
+    await store.close()
+  }
+
+  @Test func aJournalThatIsNotHotIsNotAProblem() async throws {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = try await makeArchive(plays, in: directory)
+    let store = try ArchiveStore(file: url)
+    let pages = try await pageCount(of: url)
+
+    // An empty journal, and one whose header is zeroed, as before its first sync.
+    var zeroed = hotJournal(pageCount: pages)
+    zeroed.replaceSubrange(0..<12, with: Data(count: 12))
+    for contents in [Data(), zeroed] {
+      try contents.write(to: journal(of: url))
+      #expect(try await store.counts().songs == 6)
+      #expect(FileManager.default.fileExists(atPath: journal(of: url).path))
+    }
+    await store.close()
+  }
+
   @Test func theStoreReadsTheFileThatReplacedItsFile() async throws {
     let directory = try makeDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }

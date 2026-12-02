@@ -61,7 +61,15 @@ public actor ArchiveStore: ArchiveReading {
 
   private func run<Query: ArchiveQuery>(_ query: Query) async throws -> Query.Output {
     let database = try current()
-    return try query.decode(try await database.query(query.sql, arguments: query.arguments))
+    let rows: [Database.Row]
+    do {
+      rows = try await database.query(query.sql, arguments: query.arguments)
+    } catch DatabaseError.hotJournal {
+      // The connection stays read-only, so a question cannot change the archive. It works again
+      // after an update rolled the journal back.
+      throw ArchiveReadError.needsRepair(path: file.path)
+    }
+    return try query.decode(rows)
   }
 
   public func counts() async throws -> ArchiveCounts {

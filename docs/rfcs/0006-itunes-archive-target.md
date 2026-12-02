@@ -1,6 +1,6 @@
 # RFC 0006: The iTunesArchive Target
 
-Status: Implemented (2026-12-01), except the "needs repair" error for a hot journal (see "Creating and updating"). RFC 0007 builds on it.
+Status: Implemented (2026-12-01). RFC 0007 builds on it.
 
 ## Summary
 
@@ -77,7 +77,7 @@ Nobody sees an `itunesid`. A song in a list is its name, artist and album.
 
 **`ArchiveStore`.** An `actor` over one read-only connection that implements `ArchiveReading`. It opens with `SQLITE_OPEN_READONLY`, so a bug in a query cannot change the archive. It reopens the file when the file has been replaced, so a reader sees a new database after a create (see "Creating and updating").
 
-**Built.** `ArchiveStore` keeps one connection and compares the file's device and inode with the ones it opened, so a file that a create renamed over is reopened before the next question. `close()` closes the connection. `rank` is the position in the list. `playYears()` returns every year from the first play to the last in the machine's time zone, so a year with no plays between them is included. Songs are identified by their `rowid` in `songs`. `"Needs repair"` for a hot journal is not mapped yet: it surfaces as the `DatabaseError`. `tunes counts` and `tunes top` read through the store. No other command reads the database: `--verify` and `--id-changes` already go through the engine and the repository, and `backup --report` reads the library, not the database.
+**Built.** `ArchiveStore` keeps one connection and compares the file's device and inode with the ones it opened, so a file that a create renamed over is reopened before the next question. `close()` closes the connection. `rank` is the position in the list. `playYears()` returns every year from the first play to the last in the machine's time zone, so a year with no plays between them is included. Songs are identified by their `rowid` in `songs`. A hot journal is `ArchiveReadError.needsRepair` (see "Creating and updating"). `tunes counts` and `tunes top` read through the store. No other command reads the database: `--verify` and `--id-changes` already go through the engine and the repository, and `backup --report` reads the library, not the database.
 
 **Query types.** Each question is a type behind the store:
 
@@ -118,7 +118,7 @@ public struct ArchiveProgress: Sendable, Equatable {
 - **Update** applies the snapshots after the newest tag to the file in place, one transaction each. A crash leaves a hot journal that the next open rolls back to the last committed snapshot, so at most one snapshot is lost, and the next update continues from there.
 - **Journal mode stays `DELETE`**, so the database is one file with nothing in sidecars. WAL is not used: it creates `-wal` and `-shm` files and copying only `itunes.db` can drop recent commits, a read-only open of a read-only directory fails, and it does not work on network file systems. A database shipped inside an app is in `DELETE` mode (a `VACUUM INTO` copy makes a compact single file) and is opened read-only.
 - **Busy timeout.** Readers and the writer set `sqlite3_busy_timeout` (about 5 seconds). A reader gets `SQLITE_BUSY` only while a writer holds the pending or exclusive lock at commit, and a writer's commit waits for a reader's shared lock. Queries take under 0.1 s, so the timeout is enough. No statement or transaction is kept open across an `await`.
-- **Hot journals.** A read-only connection cannot roll back a hot journal that a crashed update left. `SQLITE_READONLY` and `SQLITE_CANTOPEN` are to be reported as "needs repair". This is not built: the store throws the `DatabaseError`, and running `tunes archive` (an update) rolls the journal back.
+- **Hot journals.** A read-only connection cannot roll back a hot journal that a crashed update left. SQLite reports it as `SQLITE_READONLY_ROLLBACK` (extended code 776), and only that code, so `Database` throws `DatabaseError.hotJournal` for it and `ArchiveStore` throws `ArchiveReadError.needsRepair`. It is at the first `prepare` of a connection, and at the `step` of a connection that has read the schema before, so both are mapped. The store stays read-only, so a question cannot change the archive. Running `tunes archive` (an update) rolls the journal back, and the same store works again with no reopen. `SQLITE_CANTOPEN` and `SQLITE_BUSY` are not mapped: a missing file or no permission is not a repair, and a busy file is a writer in its commit. A journal file that is there is not enough to say a repair is needed, because SQLite does not treat an empty one, one with a zeroed header or one of a live writer as hot, so the code is what decides and the file is not looked at.
 - **One writer at a time.** Two `tunes archive` runs on the same file would corrupt each other's view. Create and update take an exclusive `flock` on `<name>.db.lock` next to the database, and a second run fails at once with "Another create or update ... is running". The lock is on the open file, so it ends with the process however it ends. The file stays after a run, and a file that is left over locks nothing.
 - **A journal of the old file** that a crashed update left is deleted before a create moves the new file over it, so it is not applied to the new one.
 
@@ -196,7 +196,8 @@ The subject chooses the `JOIN` and `GROUP BY`. An artist's plays are their songs
 - **Every query prepares against the real schema.** A test prepares each query's SQL, so a schema change that renames a column fails there.
 - **Plans.** An `EXPLAIN QUERY PLAN` check that the top query looks up `plays` by index.
 - **Create and cancel.** A cancelled create leaves the previous file, and `ArchiveStore` reads the new file after a replace.
-- **Not covered:** a chain of successors and a copy (`carried = 0`) through the queries, and a hot journal.
+- **Hot journals.** A journal made from bytes, with a valid header, is reported as needing repair before the first query and after one, and the same store works after a read-write open rolls it back. An empty journal and one with a zeroed header are not a problem.
+- **Not covered:** a chain of successors and a copy (`carried = 0`) through the queries.
 - **The fold and the commands** keep their tests, which run on Linux in the existing `linux` job.
 
 ## Plan

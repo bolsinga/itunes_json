@@ -25,6 +25,9 @@ package enum DatabaseError: Error {
   case cannotPrepare(String)
   case cannotBind(String)
   case cannotStep(String)
+  /// A read-only connection found a hot journal, which a crashed update left. Only a read-write
+  /// open rolls it back.
+  case hotJournal(String)
   case noColumnName(Int)
   case unimplementedColumnType(Int)
   case noColumnText(Int)
@@ -36,6 +39,13 @@ package enum DatabaseError: Error {
 extension DatabaseHandle {
   fileprivate var sqlError: String {
     "\(String(cString: sqlite3_errmsg(self), encoding: .utf8) ?? "unknown") \(sqlite3_errcode(self))"
+  }
+
+  /// `SQLITE_READONLY_ROLLBACK`, which Swift does not import because it is a macro of an
+  /// expression. It is the result of a read-only connection that finds a hot journal, at the first
+  /// `prepare` of a connection and at the `step` of one that has read the schema before.
+  fileprivate var isHotJournal: Bool {
+    sqlite3_extended_errcode(self) == SQLITE_READONLY | (3 << 8)
   }
 }
 
@@ -165,6 +175,7 @@ package actor Database {
           db.logging.prepare.error(
             "\(String(cString: baseAddress + offsetCopy), privacy: .public) (result: \(result, privacy: .public))"
           )
+          if db.handle.isHotJournal { throw DatabaseError.hotJournal(db.handle.sqlError) }
           throw DatabaseError.cannotPrepare(db.handle.sqlError)
         }
 
@@ -307,6 +318,10 @@ package actor Database {
         let message = errorStringBuilder()
         logging.step.error(
           "sql: \(expandedSQL, privacy: .public) error: \(message, privacy: .public)")
+        // The error is read before the reset in the `defer`.
+        if let db = sqlite3_db_handle(handle), db.isHotJournal {
+          throw DatabaseError.hotJournal(message)
+        }
         throw DatabaseError.cannotStep(message)
       }
 
