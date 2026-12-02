@@ -210,6 +210,99 @@ struct ArchiveDriverTests {
     #expect(summary.text.contains("No findings."))
   }
 
+  // MARK: Notices
+
+  private func songs(_ count: Int, playCount: Int, playDate: String) -> [Track] {
+    (1...count).map { track(id: UInt($0), playCount: playCount, playDate: playDate) }
+  }
+
+  @Test func anOrdinaryUpdateHasNoNotices() async throws {
+    let db = try database()
+    _ = try await db.archiveSnapshots(
+      reads([("iTunes-V40-2026-01-01", [track(id: 1, playCount: 40, playDate: Self.mar1)])]))
+    let summary = try await db.archiveSnapshots(
+      reads([("iTunes-V40-2026-01-02", [track(id: 1, playCount: 43, playDate: Self.mar9)])]))
+    #expect(summary.notices.isEmpty)
+    #expect(!summary.text.contains("Notices:"))
+  }
+
+  @Test func aRareFindingInAnUpdateIsNoticed() async throws {
+    let db = try database()
+    _ = try await db.archiveSnapshots(
+      reads([("iTunes-V40-2026-01-01", [track(id: 1, playCount: 5, playDate: Self.mar1)])]))
+    // The count is lower and the date is later, which is a count reset.
+    let summary = try await db.archiveSnapshots(
+      reads([("iTunes-V40-2026-01-02", [track(id: 1, playCount: 2, playDate: Self.mar9)])]))
+    #expect(summary.findings["countReset"] == 1)
+    #expect(summary.notices == ["1 new countReset finding(s). Music has rarely done this."])
+    #expect(summary.text.contains("Notices:"))
+  }
+
+  @Test func aBulkDropOfCountsIsNoticedAtTheThreshold() async throws {
+    let threshold = ArchiveNotices.bulkDropThreshold
+    let db = try database()
+    _ = try await db.archiveSnapshots(
+      reads([
+        (
+          "iTunes-V40-2026-01-01",
+          songs(threshold, playCount: 5, playDate: Self.mar1)
+        )
+      ]))
+    // The count is lower and the date is the same.
+    let summary = try await db.archiveSnapshots(
+      reads([
+        ("iTunes-V40-2026-01-02", songs(threshold, playCount: 2, playDate: Self.mar1))
+      ]))
+    #expect(summary.findings["countDecreased"] == threshold)
+    #expect(
+      summary.notices == ["iTunes-V40-2026-01-02: Music dropped the count of \(threshold) song(s)."]
+    )
+  }
+
+  @Test func fewerDropsThanTheThresholdAreNotNoticed() async throws {
+    let few = ArchiveNotices.bulkDropThreshold - 1
+    let db = try database()
+    _ = try await db.archiveSnapshots(
+      reads([("iTunes-V40-2026-01-01", songs(few, playCount: 5, playDate: Self.mar1))]))
+    let summary = try await db.archiveSnapshots(
+      reads([("iTunes-V40-2026-01-02", songs(few, playCount: 2, playDate: Self.mar1))]))
+    #expect(summary.findings["countDecreased"] == few)
+    #expect(summary.notices.isEmpty)
+  }
+
+  @Test func aCountThatRisesWithoutADateIsNoticedAsPendingPlays() async throws {
+    let db = try database()
+    _ = try await db.archiveSnapshots(
+      reads([("iTunes-V40-2026-01-01", [track(id: 1, playCount: 3, playDate: Self.mar1)])]))
+    let summary = try await db.archiveSnapshots(
+      reads([("iTunes-V40-2026-01-02", [track(id: 1, playCount: 4, playDate: Self.mar1)])]))
+    #expect(
+      summary.notices == [
+        "1 song(s) have 1 play(s) in Music's count that the archive has no date for."
+      ])
+
+    // A later play moves the date, and brings the missing play with it.
+    let later = try await db.archiveSnapshots(
+      reads([("iTunes-V40-2026-01-03", [track(id: 1, playCount: 5, playDate: Self.mar9)])]))
+    #expect(later.notices.isEmpty)
+  }
+
+  @Test func aRebuildNoticesOnlyPendingPlays() async throws {
+    let db = try database()
+    let summary = try await db.archiveSnapshots(
+      reads([
+        ("iTunes-V40-2026-01-01", [track(id: 1, playCount: 5, playDate: Self.mar1)]),
+        ("iTunes-V40-2026-01-02", [track(id: 1, playCount: 2, playDate: Self.mar9)]),
+        ("iTunes-V40-2026-01-03", [track(id: 1, playCount: 3, playDate: Self.mar9)]),
+      ]))
+    // The reset is in the history, and the rise to 3 has no new date.
+    #expect(summary.findings["countReset"] == 1)
+    #expect(
+      summary.notices == [
+        "1 song(s) have 1 play(s) in Music's count that the archive has no date for."
+      ])
+  }
+
   @Test func snapshotThatIsNotNewerStopsTheRunAndKeepsTheOnesBefore() async throws {
     let db = try database()
     _ = try await db.archiveSnapshots(reads([("iTunes-V40-2026-01-02", [track(id: 1)])]))
