@@ -488,4 +488,16 @@ struct ArchiveStoreTests {
     #expect(details.contains { $0.hasPrefix("SEARCH p USING INDEX") })
     await db.close()
   }
+
+  @Test func anotherSchemaVersionIsReportedAndNotReadAsData() async throws {
+    let directory = try makeDirectory()
+    let url = try await makeArchive(plays, in: directory)
+    let writer = try Database(context: Database.Context(storage: .file(url), loggingToken: nil))
+    try await writer.execute("UPDATE archivestate SET value = '1' WHERE key = 'schemaversion'")
+    await writer.close()
+
+    let store = try ArchiveStore(file: url, timeZone: Self.pacific)
+    await #expect(throws: ArchiveReadError.self) { try await store.counts() }
+    await store.close()
+  }
 }

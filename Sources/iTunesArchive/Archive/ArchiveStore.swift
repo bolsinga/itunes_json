@@ -28,6 +28,8 @@ public actor ArchiveStore: ArchiveReading {
   private let file: URL
   private let timeZone: TimeZone
   private var connection: (database: Database, identity: FileIdentity)?
+  /// The file whose schema version was found to be the one this version reads.
+  private var checkedIdentity: FileIdentity?
 
   /// Throws when there is no archive at `file`.
   public init(file: URL) throws {
@@ -63,6 +65,7 @@ public actor ArchiveStore: ArchiveReading {
     let database = try current()
     let rows: [Database.Row]
     do {
+      try await checkSchema(of: database)
       rows = try await database.query(query.sql, arguments: query.arguments)
     } catch DatabaseError.hotJournal {
       // The connection stays read-only, so a question cannot change the archive. It works again
@@ -70,6 +73,18 @@ public actor ArchiveStore: ArchiveReading {
       throw ArchiveReadError.interruptedUpdate(path: file.path)
     }
     return try query.decode(rows)
+  }
+
+  /// Throws when the archive is of another schema version, once for each file that is opened.
+  private func checkSchema(of database: Database) async throws {
+    guard let identity = connection?.identity, identity != checkedIdentity else { return }
+    let rows = try await database.query(
+      "SELECT value FROM archivestate WHERE key = 'schemaversion'")
+    let found = try rows.first?.optionalString("value")
+    guard found == ArchiveSchema.version else {
+      throw ArchiveReadError.schemaVersion(found: found, expected: ArchiveSchema.version)
+    }
+    checkedIdentity = identity
   }
 
   public func counts() async throws -> ArchiveCounts {

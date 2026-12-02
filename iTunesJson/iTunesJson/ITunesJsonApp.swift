@@ -5,12 +5,44 @@
 //  Created by Greg Bolsinga on 11/30/26.
 //
 
+import AppKit
 import SwiftUI
 
+/// Asks before quitting while a run is going.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+  @MainActor static var coordinator: ArchiveCoordinator?
+
+  @MainActor
+  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    guard Self.coordinator?.isWorking == true else { return .terminateNow }
+    let alert = NSAlert()
+    alert.messageText = "The archive is being updated."
+    alert.informativeText = "Quitting now stops it. The snapshots already applied are kept."
+    alert.addButton(withTitle: "Keep Running")
+    alert.addButton(withTitle: "Quit")
+    return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
+  }
+}
+
 struct ITunesJsonApp: App {
+  @NSApplicationDelegateAdaptor private var delegate: AppDelegate
+
+  // These belong to the whole app, so they are not `@SceneStorage`. The app is not sandboxed, so a
+  // path chosen in one launch works in the next.
+  @AppStorage("repositoryLocation") private var repository: URL?
+  @AppStorage("databaseDirectory") private var databaseDirectory: URL?
+  @AppStorage("databaseName") private var databaseName = "itunes"
+
+  @State private var coordinator = ArchiveCoordinator()
+
   var body: some Scene {
     WindowGroup {
-      ContentView()
+      ContentView(
+        coordinator: coordinator, repository: $repository, databaseDirectory: $databaseDirectory,
+        databaseName: databaseName
+      )
+      .onAppear { AppDelegate.coordinator = coordinator }
     }
+    .commands { ArchiveCommands() }
   }
 }
