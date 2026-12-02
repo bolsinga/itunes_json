@@ -39,7 +39,8 @@ iTunesArchive                  ArchiveReading, ArchiveMaintaining, app types (RF
   ```swift
   public enum ArchiveWindowState: Equatable {
     case noDatabase                     // nothing at the stored location yet
-    case needsRecreate                  // another schema version, or needs repair
+    case needsRecreate                  // another schema version
+    case interruptedUpdate              // an update stopped in the middle (RFC 0006, "Hot journals")
     case ready(ArchiveCounts)           // the database opens, show counts
     case working(ArchiveProgress, last: ArchiveCounts?)   // create or update running
     case cancelling
@@ -59,6 +60,7 @@ iTunesArchive                  ArchiveReading, ArchiveMaintaining, app types (RF
 - **Locations are plain `URL`s.** `@AppStorage` supports `URL`. The app is not sandboxed (its entitlements file is empty), so a path chosen in one launch works in the next. A sandboxed app would instead need to store a security-scoped bookmark.
 - **Picking.** `fileImporter` with `.folder` for the repository and for the database directory. The window asks for the repository, then the database location, and then builds the `iTunesUI` model.
 - **Validation.** A repository is valid if it is a git directory with snapshot tags, and the window says which check failed ("Not a git repository", "No snapshots found"). A database is valid if it opens read-only and has the expected schema version (`archivestate`). A restored year is checked against `playYears()`.
+- **An interrupted update.** `ArchiveStore` throws `ArchiveReadError.interruptedUpdate` when a crashed update left a hot journal, which a read-only connection cannot roll back (RFC 0006, "Hot journals"). The model maps it to `.interruptedUpdate` and not to `.needsRecreate`, because the two are fixed differently. Another schema version needs a create. An interrupted update needs an update, which rolls the journal back and keeps every snapshot that was applied. The window shows the message of the error and an Update action. A host with no `ArchiveMaintaining` has no action, and shows only the message. The error can come from any question, not only the first one the model asks, so a model that is `.ready` can move to `.interruptedUpdate` when a later question fails. After the update, the same store works again with no reopen.
 - **One run at a time, owned by the app.** An app-level coordinator, held in the `App` and given to each window's model, owns the run and serializes runs. `WindowGroup` makes a model per window, and `@AppStorage` is shared, so per-window state would allow two writers on one file and a location that changes under a run. The coordinator copies the locations when a run starts, and closing a window does not cancel the run. Quitting during a run asks first. The app holds a `ProcessInfo` activity (no idle sleep, no App Nap) while a run lasts.
 - **Menu commands.** `CommandMenu("Archive")` has "Create Archive Database…" (which passes `clear`, after confirming if a database exists) and "Update Archive Database". They reach the front window with `focusedSceneValue` (not `focusedValue`, which is lost when focus moves between subviews) and `@FocusedValue`. The value is a small `ArchiveActions { create: (() -> Void)?, update: (() -> Void)? }`, and `nil` means disabled, which is also what no focused window gives. The menu is disabled while a run is working. A button in the window does the same.
 - **The maintainer.** The app builds the `ArchiveMaintaining` from `iTunes`, with the repository and the database file.
