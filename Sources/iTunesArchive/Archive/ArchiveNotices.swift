@@ -10,8 +10,8 @@ import Foundation
 /// What a run noticed about how Music's plays behave, so a change in that is seen when it starts.
 /// The fold rules do not change with a notice. A notice is a line for the person who runs `archive`.
 package struct ArchiveNotices: Sendable {
-  /// A snapshot where Music dropped this many counts or more is worth a line. The real history has
-  /// 6 such snapshots (11 to 493 songs).
+  /// A snapshot where Music dropped this many counts or more is worth a line. Such a snapshot is
+  /// rare.
   package static let bulkDropThreshold = 10
 
   /// Findings that are rare in a real history, and how many this run added. Music did something it
