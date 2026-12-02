@@ -110,7 +110,7 @@ extension Repository {
   /// The tracks whose ID may have changed, read from every snapshot of the repository.
   func idChanges(window: Int = 3) async throws -> [IDChange] {
     var finder = IDChangeFinder()
-    for try await snapshot in try await snapshots(after: nil) { finder.add(snapshot) }
+    for try await snapshot in try await reads(after: nil) { finder.add(snapshot) }
     return finder.changes(window: window)
   }
 }

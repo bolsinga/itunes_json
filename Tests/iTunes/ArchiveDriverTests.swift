@@ -25,6 +25,22 @@ private actor Counter {
   func stop() { running -= 1 }
 }
 
+private actor Gate {
+  private var isOpen = false
+  private var waiters = [CheckedContinuation<Void, Never>]()
+
+  func wait() async {
+    if isOpen { return }
+    await withCheckedContinuation { waiters.append($0) }
+  }
+
+  func open() {
+    isOpen = true
+    for waiter in waiters { waiter.resume() }
+    waiters = []
+  }
+}
+
 struct ArchiveDriverTests {
   // Minutes and seconds vary, because dates 1 to 4 whole hours apart read as the same date.
   private static let mar1 = "2026-03-01T10:21:22Z"
@@ -53,8 +69,16 @@ struct ArchiveDriverTests {
 
   @Test func valuesAreGivenInTheOrderOfTheTagsEvenIfALaterOneIsReadFirst() async throws {
     let tags = ["a", "b", "c", "d", "e"]
+    // "a" is read last of the first three, and is still the first value.
+    let gate = Gate()
+    let counter = Counter()
     let reads = OrderedReads<String>(tags: tags, window: 3) { tag in
-      if tag == "a" { try await Task.sleep(for: .milliseconds(150)) }
+      if tag == "a" {
+        await gate.wait()
+      } else if tag == "b" || tag == "c" {
+        await counter.start()
+        if await counter.started == 2 { await gate.open() }
+      }
       return tag.uppercased()
     }
     var result = [iTunesArchive.Tag<String>]()
@@ -65,19 +89,22 @@ struct ArchiveDriverTests {
 
   @Test func atMostWindowTagsAreReadAtOnceAndNoneAreReadAheadOfTheConsumer() async throws {
     let counter = Counter()
+    // The reads wait until the whole window has started, so they all run at once.
+    let gate = Gate()
     let reads = OrderedReads<Int>(tags: (0..<20).map(String.init), window: 3) { _ in
       await counter.start()
-      try await Task.sleep(for: .milliseconds(5))
+      if await counter.started == 3 { await gate.open() }
+      await gate.wait()
       await counter.stop()
       return 0
     }
     var iterator = reads.makeAsyncIterator()
     _ = try await iterator.next()
     // Only the window was started, and the rest wait for the consumer.
-    #expect(await counter.started <= 3)
+    #expect(await counter.started == 3)
     while try await iterator.next() != nil {}
     #expect(await counter.started == 20)
-    #expect(await counter.peak <= 3)
+    #expect(await counter.peak == 3)
   }
 
   @Test func failureEndsTheSequenceAfterTheValuesBeforeIt() async throws {
