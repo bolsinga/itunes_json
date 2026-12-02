@@ -239,6 +239,88 @@ struct ArchiveStoreTests {
     await store.close()
   }
 
+  /// The `carried` of each row of `successors`, oldest first.
+  private func carried(in url: URL) async throws -> [Int] {
+    let database = try Database(
+      context: Database.Context(storage: .file(url), loggingToken: nil, readOnly: true))
+    let rows = try await database.query("SELECT carried FROM successors ORDER BY rowid")
+    let carried = try rows.map { try $0.int("carried") }
+    await database.close()
+    return carried
+  }
+
+  @Test func aChainOfSuccessorsIsCountedOnceWithTheCarriedPlays() async throws {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    // Song 30 is replaced by 31, and 31 by 32. The last song has the whole total.
+    let url = try await makeArchive(
+      [
+        (
+          "t1",
+          [
+            track(
+              id: 30, name: "Moved", album: "Chain", artist: "C", trackNumber: 1, playCount: 3,
+              playDate: "2026-01-15T10:51:52Z")
+          ]
+        ),
+        ("t2", [track(id: 31, name: "Moved", album: "Chain", artist: "C", trackNumber: 1)]),
+        ("t3", [track(id: 32, name: "Moved", album: "Chain", artist: "C", trackNumber: 1)]),
+        (
+          "t4",
+          [
+            track(
+              id: 32, name: "Moved", album: "Chain", artist: "C", trackNumber: 1, playCount: 1,
+              playDate: "2026-02-20T10:01:02Z")
+          ]
+        ),
+      ], in: directory)
+    // Each replaced song carries the whole total of the one before.
+    #expect(try await carried(in: url) == [3, 3])
+
+    let store = try ArchiveStore(file: url)
+    let counts = try await store.counts()
+    #expect(counts == ArchiveCounts(artists: 1, songs: 1, albums: 1, plays: 4))
+    #expect(try await store.top(.song, in: .allTime, limit: 10).map(\.plays) == [4])
+    #expect(try await store.top(.album, in: .allTime, limit: 10).map(\.plays) == [4])
+    #expect(try await store.top(.artist, in: .allTime, limit: 10).map(\.plays) == [4])
+    #expect(try await store.top(.song, in: .year(2026), limit: 10).map(\.plays) == [4])
+    await store.close()
+  }
+
+  @Test func aCopyOfASongCarriesNothingAndIsNotCounted() async throws {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    // Song 40 is replaced by 41, which already has the date of the last play of 40 as a play
+    // date, so the plays of 40 are the plays of 41 and nothing is carried.
+    let url = try await makeArchive(
+      [
+        (
+          "t1",
+          [
+            track(
+              id: 40, name: "Copy", album: "Dup", artist: "D", trackNumber: 1, playCount: 2,
+              playDate: "2026-01-15T10:51:52Z")
+          ]
+        ),
+        (
+          "t2",
+          [
+            track(
+              id: 41, name: "Copy", album: "Dup", artist: "D", trackNumber: 1, playCount: 5,
+              playDate: "2026-01-15T10:51:52Z")
+          ]
+        ),
+      ], in: directory)
+    #expect(try await carried(in: url) == [0])
+
+    let store = try ArchiveStore(file: url)
+    #expect(
+      try await store.counts() == ArchiveCounts(artists: 1, songs: 1, albums: 1, plays: 5))
+    #expect(try await store.top(.song, in: .allTime, limit: 10).map(\.plays) == [5])
+    #expect(try await store.top(.artist, in: .allTime, limit: 10).map(\.plays) == [5])
+    await store.close()
+  }
+
   // MARK: The file
 
   @Test func aMissingArchiveThrows() throws {
