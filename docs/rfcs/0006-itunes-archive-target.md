@@ -196,8 +196,8 @@ The subject chooses the `JOIN` and `GROUP BY`. An artist's plays are their songs
 - **Every query prepares against the real schema.** A test prepares each query's SQL, so a schema change that renames a column fails there.
 - **Plans.** An `EXPLAIN QUERY PLAN` check that the top query looks up `plays` by index.
 - **Create and cancel.** A cancelled create leaves the previous file, and `ArchiveStore` reads the new file after a replace.
+- **Successors.** A song that a successor replaced, a chain of successors and a copy (`carried = 0`) are each counted once through the queries.
 - **Hot journals.** A journal made from bytes, with a valid header, is reported as an interrupted update before the first query and after one, and the same store works after a read-write open rolls it back. An empty journal and one with a zeroed header are not a problem.
-- **Not covered:** a chain of successors and a copy (`carried = 0`) through the queries.
 - **The fold and the commands** keep their tests, which run on Linux in the existing `linux` job.
 
 ## Plan
