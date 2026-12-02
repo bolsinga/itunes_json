@@ -15,15 +15,25 @@ typealias Snapshot = iTunesArchive.Tag<[Track]>
 
 struct SourceFailure: Error {}
 
+/// A gate that holds what waits at it until it is opened.
 actor Gate {
   private var isOpen = false
   private var waiters = [CheckedContinuation<Void, Never>]()
-
-  var hasWaiters: Bool { !waiters.isEmpty }
+  private var arrivals = [CheckedContinuation<Void, Never>]()
 
   func wait() async {
     if isOpen { return }
-    await withCheckedContinuation { waiters.append($0) }
+    await withCheckedContinuation { continuation in
+      waiters.append(continuation)
+      for arrival in arrivals { arrival.resume() }
+      arrivals = []
+    }
+  }
+
+  /// Returns when something is waiting at the gate.
+  func waitForWaiter() async {
+    if !waiters.isEmpty { return }
+    await withCheckedContinuation { arrivals.append($0) }
   }
 
   func open() {
@@ -33,10 +43,47 @@ actor Gate {
   }
 }
 
-actor Recorder {
-  private(set) var values = [ArchiveProgress]()
+/// The progress of a run in the order it was reported. A test reads it once, with `wait(for:)`
+/// when the run goes on, or `all()` when it is over.
+struct ProgressEvents: Sendable {
+  private let stream: AsyncStream<ArchiveProgress>
+  private let continuation: AsyncStream<ArchiveProgress>.Continuation
 
-  func add(_ value: ArchiveProgress) { values.append(value) }
+  init() {
+    (stream, continuation) = AsyncStream.makeStream()
+  }
+
+  /// For the `progress` of a run.
+  var report: @Sendable (ArchiveProgress) -> Void {
+    { [continuation] in continuation.yield($0) }
+  }
+
+  /// Returns when `count` values have been reported.
+  func wait(for count: Int) async {
+    var seen = 0
+    guard count > 0 else { return }
+    for await _ in stream {
+      seen += 1
+      if seen == count { return }
+    }
+  }
+
+  /// Every value that was reported, once the run is over.
+  func all() async -> [ArchiveProgress] {
+    continuation.finish()
+    var values = [ArchiveProgress]()
+    for await value in stream { values.append(value) }
+    return values
+  }
+}
+
+/// Suspends until the task is cancelled, and then throws `CancellationError`.
+func suspendUntilCancelled() async throws {
+  let (stream, continuation) = AsyncStream<Never>.makeStream()
+  defer { continuation.finish() }
+  // An `AsyncStream` ends its iteration when the task is cancelled.
+  for await _ in stream {}
+  try Task.checkCancellation()
 }
 
 /// The snapshots, and then what the sequence does.
@@ -65,7 +112,7 @@ struct Snapshots: AsyncSequence, Sendable {
       case .finish: return nil
       case .fail: throw SourceFailure()
       case .hang:
-        try await Task.sleep(for: .seconds(60))
+        try await suspendUntilCancelled()
         return nil
       }
     }
@@ -89,13 +136,4 @@ struct Source: ArchiveSnapshotSource {
       total: wanted.count,
       snapshots: Snapshots(items: wanted.map { Snapshot(tag: $0.0, item: $0.1) }, ending: ending))
   }
-}
-
-/// Waits until `condition` is true.
-func waitUntil(_ condition: () async -> Bool) async throws {
-  for _ in 0..<500 {
-    if await condition() { return }
-    try await Task.sleep(for: .milliseconds(10))
-  }
-  Issue.record("Timed out waiting.")
 }

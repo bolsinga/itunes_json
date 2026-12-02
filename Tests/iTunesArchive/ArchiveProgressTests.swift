@@ -30,15 +30,15 @@ struct ArchiveProgressTests {
     }
   }
 
-  @Test func endingTheStreamCancelsTheRun() async throws {
-    let recorder = Recorder()
+  @Test(.timeLimit(.minutes(1))) func endingTheStreamCancelsTheRun() async throws {
+    let (cancelled, cancelledContinuation) = AsyncStream<Void>.makeStream()
     func readOne() async throws {
       let stream = ArchiveProgress.stream { progress in
         progress(ArchiveProgress(applied: 1, total: 9))
         try await withTaskCancellationHandler {
-          try await Task.sleep(for: .seconds(60))
+          try await suspendUntilCancelled()
         } onCancel: {
-          Task { await recorder.add(ArchiveProgress(applied: -1, total: -1)) }
+          cancelledContinuation.yield()
         }
         return ArchiveRunSummary(applied: 1, lastTag: nil, findings: [:])
       }
@@ -46,7 +46,8 @@ struct ArchiveProgressTests {
     }
 
     try await readOne()
-    try await waitUntil { await !recorder.values.isEmpty }
-    #expect(await recorder.values == [ArchiveProgress(applied: -1, total: -1)])
+    // Returns when the run was cancelled.
+    for await _ in cancelled { return }
+    Issue.record("The run was not cancelled.")
   }
 }

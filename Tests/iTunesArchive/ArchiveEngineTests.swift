@@ -50,22 +50,18 @@ struct ArchiveEngineTests {
     let directory = try makeDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
     let file = directory.appending(path: "itunes.db")
-    let recorder = Recorder()
+    let events = ProgressEvents()
 
     let summary = try await ArchiveEngine(file: file).create(
-      from: Source(all: [first, second])
-    ) { progress in
-      Task { await recorder.add(progress) }
-    }
+      from: Source(all: [first, second]), progress: events.report)
 
     #expect(summary.applied == 2)
     #expect(summary.lastTag == second.0)
     #expect(try await lastTag(of: file) == second.0)
     // The temporary file was moved, and only the lock file is left beside the archive.
     #expect(try names(in: directory) == ["itunes.db", "itunes.db.lock"])
-    try await waitUntil { await recorder.values.count == 2 }
     #expect(
-      await recorder.values.sorted { $0.applied < $1.applied } == [
+      await events.all() == [
         ArchiveProgress(applied: 1, total: 2), ArchiveProgress(applied: 2, total: 2),
       ])
   }
@@ -98,21 +94,21 @@ struct ArchiveEngineTests {
     #expect(try names(in: directory) == ["itunes.db", "itunes.db.lock"])
   }
 
-  @Test func aCancelledCreateLeavesThePreviousArchiveAndThrowsCancellationError() async throws {
+  @Test(.timeLimit(.minutes(1)))
+  func aCancelledCreateLeavesThePreviousArchiveAndThrowsCancellationError() async throws {
     let directory = try makeDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
     let file = directory.appending(path: "itunes.db")
     let engine = ArchiveEngine(file: file)
     _ = try await engine.create(from: Source(all: [first]))
     let before = try Data(contentsOf: file)
-    let recorder = Recorder()
+    let events = ProgressEvents()
 
     let task = Task {
-      try await engine.create(from: Source(all: [first, second, third], ending: .hang)) {
-        progress in Task { await recorder.add(progress) }
-      }
+      try await engine.create(
+        from: Source(all: [first, second, third], ending: .hang), progress: events.report)
     }
-    try await waitUntil { await recorder.values.count == 3 }
+    await events.wait(for: 3)
     task.cancel()
 
     await #expect(throws: CancellationError.self) { _ = try await task.value }
@@ -150,19 +146,19 @@ struct ArchiveEngineTests {
     #expect(none.lastTag == third.0)
   }
 
-  @Test func aCancelledUpdateKeepsTheSnapshotsBeforeAndTheNextUpdateContinues() async throws {
+  @Test(.timeLimit(.minutes(1)))
+  func aCancelledUpdateKeepsTheSnapshotsBeforeAndTheNextUpdateContinues() async throws {
     let directory = try makeDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
     let file = directory.appending(path: "itunes.db")
     let engine = ArchiveEngine(file: file)
-    let recorder = Recorder()
+    let events = ProgressEvents()
 
     let task = Task {
-      try await engine.update(from: Source(all: [first, second], ending: .hang)) { progress in
-        Task { await recorder.add(progress) }
-      }
+      try await engine.update(
+        from: Source(all: [first, second], ending: .hang), progress: events.report)
     }
-    try await waitUntil { await recorder.values.count == 2 }
+    await events.wait(for: 2)
     task.cancel()
     await #expect(throws: CancellationError.self) { _ = try await task.value }
     #expect(try await lastTag(of: file) == second.0)
@@ -174,7 +170,9 @@ struct ArchiveEngineTests {
 
   // MARK: Lock
 
-  @Test func aSecondRunOnTheSameFileIsRefusedWhileTheFirstRuns() async throws {
+  @Test(.timeLimit(.minutes(1))) func aSecondRunOnTheSameFileIsRefusedWhileTheFirstRuns()
+    async throws
+  {
     let directory = try makeDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
     let file = directory.appending(path: "itunes.db")
@@ -182,7 +180,7 @@ struct ArchiveEngineTests {
     let gate = Gate()
 
     let running = Task { try await engine.update(from: Source(all: [first], gate: gate)) }
-    try await waitUntil { await gate.hasWaiters }
+    await gate.waitForWaiter()
 
     await #expect(throws: ArchiveRunError.self) {
       _ = try await engine.update(from: Source(all: [second]))
