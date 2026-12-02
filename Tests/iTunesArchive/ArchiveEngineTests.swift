@@ -10,87 +10,6 @@ import Testing
 
 @testable import iTunesArchive
 
-/// `Tag` alone is the one of Testing.
-private typealias Snapshot = iTunesArchive.Tag<[Track]>
-
-private struct SourceFailure: Error {}
-
-private actor Gate {
-  private var isOpen = false
-  private var waiters = [CheckedContinuation<Void, Never>]()
-
-  var hasWaiters: Bool { !waiters.isEmpty }
-
-  func wait() async {
-    if isOpen { return }
-    await withCheckedContinuation { waiters.append($0) }
-  }
-
-  func open() {
-    isOpen = true
-    for waiter in waiters { waiter.resume() }
-    waiters = []
-  }
-}
-
-private actor Recorder {
-  private(set) var values = [ArchiveProgress]()
-
-  func add(_ value: ArchiveProgress) { values.append(value) }
-}
-
-/// The snapshots, and then what the sequence does.
-private struct Snapshots: AsyncSequence, Sendable {
-  enum Ending: Sendable {
-    case finish
-    case fail
-    /// Waits, until the task is cancelled.
-    case hang
-  }
-
-  typealias Element = Snapshot
-
-  var items: [Snapshot]
-  var ending: Ending
-
-  func makeAsyncIterator() -> Iterator { Iterator(items: items, ending: ending) }
-
-  struct Iterator: AsyncIteratorProtocol {
-    var items: [Snapshot]
-    var ending: Ending
-
-    mutating func next() async throws -> Snapshot? {
-      if !items.isEmpty { return items.removeFirst() }
-      switch ending {
-      case .finish: return nil
-      case .fail: throw SourceFailure()
-      case .hang:
-        try await Task.sleep(for: .seconds(60))
-        return nil
-      }
-    }
-  }
-}
-
-private struct Source: ArchiveSnapshotSource {
-  var all: [(String, [Track])]
-  var ending = Snapshots.Ending.finish
-  /// The source waits for this before it gives the snapshots.
-  var gate: Gate?
-
-  func snapshots(after tag: String?, through last: String?) async throws
-    -> ArchivePlan<Snapshots>
-  {
-    await gate?.wait()
-    let wanted = all.filter { snapshot in
-      (tag.map { snapshot.0 > $0 } ?? true) && (last.map { snapshot.0 <= $0 } ?? true)
-    }
-    return ArchivePlan(
-      total: wanted.count,
-      snapshots: Snapshots(items: wanted.map { Snapshot(tag: $0.0, item: $0.1) }, ending: ending))
-  }
-}
-
 struct ArchiveEngineTests {
   private static let mar1 = "2026-03-01T10:21:22Z"
   private static let mar9 = "2026-03-09T10:31:32Z"
@@ -125,15 +44,6 @@ struct ArchiveEngineTests {
     return tag
   }
 
-  /// Waits until `condition` is true.
-  private func wait(for condition: () async -> Bool) async throws {
-    for _ in 0..<500 {
-      if await condition() { return }
-      try await Task.sleep(for: .milliseconds(10))
-    }
-    Issue.record("Timed out waiting.")
-  }
-
   // MARK: Create
 
   @Test func createBuildsTheArchiveAndReportsProgress() async throws {
@@ -153,7 +63,7 @@ struct ArchiveEngineTests {
     #expect(try await lastTag(of: file) == second.0)
     // The temporary file was moved, and only the lock file is left beside the archive.
     #expect(try names(in: directory) == ["itunes.db", "itunes.db.lock"])
-    try await wait { await recorder.values.count == 2 }
+    try await waitUntil { await recorder.values.count == 2 }
     #expect(
       await recorder.values.sorted { $0.applied < $1.applied } == [
         ArchiveProgress(applied: 1, total: 2), ArchiveProgress(applied: 2, total: 2),
@@ -202,7 +112,7 @@ struct ArchiveEngineTests {
         progress in Task { await recorder.add(progress) }
       }
     }
-    try await wait { await recorder.values.count == 3 }
+    try await waitUntil { await recorder.values.count == 3 }
     task.cancel()
 
     await #expect(throws: CancellationError.self) { _ = try await task.value }
@@ -252,7 +162,7 @@ struct ArchiveEngineTests {
         Task { await recorder.add(progress) }
       }
     }
-    try await wait { await recorder.values.count == 2 }
+    try await waitUntil { await recorder.values.count == 2 }
     task.cancel()
     await #expect(throws: CancellationError.self) { _ = try await task.value }
     #expect(try await lastTag(of: file) == second.0)
@@ -272,7 +182,7 @@ struct ArchiveEngineTests {
     let gate = Gate()
 
     let running = Task { try await engine.update(from: Source(all: [first], gate: gate)) }
-    try await wait { await gate.hasWaiters }
+    try await waitUntil { await gate.hasWaiters }
 
     await #expect(throws: ArchiveRunError.self) {
       _ = try await engine.update(from: Source(all: [second]))
@@ -340,54 +250,5 @@ struct ArchiveEngineTests {
     await #expect(throws: ArchiveVerifyError.self) {
       _ = try await engine.verify(against: Source(all: [other]))
     }
-  }
-
-  // MARK: Progress stream
-
-  @Test func theStreamReportsProgressAndFinishes() async throws {
-    let stream = ArchiveProgress.stream { progress in
-      progress(ArchiveProgress(applied: 1, total: 2))
-      progress(ArchiveProgress(applied: 2, total: 2))
-      return ArchiveRunSummary(applied: 2, lastTag: nil, findings: [:])
-    }
-
-    var seen = [ArchiveProgress]()
-    for try await progress in stream { seen.append(progress) }
-    #expect(seen == [ArchiveProgress(applied: 1, total: 2), ArchiveProgress(applied: 2, total: 2)])
-  }
-
-  @Test func theStreamThrowsTheErrorOfTheRun() async throws {
-    let stream = ArchiveProgress.stream { _ in throw SourceFailure() }
-    await #expect(throws: SourceFailure.self) {
-      for try await _ in stream {}
-    }
-  }
-
-  @Test func endingTheStreamCancelsTheRun() async throws {
-    let recorder = Recorder()
-    func readOne() async throws {
-      let stream = ArchiveProgress.stream { progress in
-        progress(ArchiveProgress(applied: 1, total: 9))
-        try await withTaskCancellationHandler {
-          try await Task.sleep(for: .seconds(60))
-        } onCancel: {
-          Task { await recorder.add(ArchiveProgress(applied: -1, total: -1)) }
-        }
-        return ArchiveRunSummary(applied: 1, lastTag: nil, findings: [:])
-      }
-      for try await _ in stream { break }
-    }
-
-    try await readOne()
-    try await wait { await !recorder.values.isEmpty }
-    #expect(await recorder.values == [ArchiveProgress(applied: -1, total: -1)])
-  }
-
-  // MARK: Integrity
-
-  @Test func anIntactDatabasePassesTheIntegrityCheck() async throws {
-    let db = try Database(context: Database.Context(storage: .memory, loggingToken: nil))
-    try await db.checkIntegrity()
-    await db.close()
   }
 }

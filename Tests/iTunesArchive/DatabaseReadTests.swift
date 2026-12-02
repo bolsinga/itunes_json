@@ -248,4 +248,12 @@ struct DatabaseReadTests {
     #expect(throws: DatabaseError.self) { try rows[0].optionalString("absent") }
     await db.close()
   }
+
+  // MARK: Integrity
+
+  @Test func anIntactDatabasePassesTheIntegrityCheck() async throws {
+    let db = try Database(context: Database.Context(storage: .memory, loggingToken: nil))
+    try await db.checkIntegrity()
+    await db.close()
+  }
 }
