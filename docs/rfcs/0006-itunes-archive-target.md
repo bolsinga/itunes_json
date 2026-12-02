@@ -1,6 +1,6 @@
 # RFC 0006: The iTunesArchive Target
 
-Status: Draft (2026-11-30). Plan steps 2 to 4 are built (the target, the `Database` changes, the maintaining API). The API for reading, `ArchiveStore`, is not. RFC 0007 builds on it.
+Status: Draft (2026-11-30). Plan steps 2 to 5 are built (the target, the `Database` changes, the maintaining API, `ArchiveStore`). RFC 0007 builds on it.
 
 ## Summary
 
@@ -77,6 +77,8 @@ Nobody sees an `itunesid`. A song in a list is its name, artist and album.
 
 **`ArchiveStore`.** An `actor` over one read-only connection that implements `ArchiveReading`. It opens with `SQLITE_OPEN_READONLY`, so a bug in a query cannot change the archive. It reopens the file when the file has been replaced, so a reader sees a new database after a create (see "Creating and updating").
 
+**Built.** `ArchiveStore` keeps one connection and compares the file's device and inode with the ones it opened, so a file that a create renamed over is reopened before the next question. `close()` closes the connection. `rank` is the position in the list. `playYears()` returns every year from the first play to the last in the machine's time zone, so a year with no plays between them is included. Songs are identified by their `rowid` in `songs`. `"Needs repair"` for a hot journal is not mapped yet: it surfaces as the `DatabaseError`. No command reads a ranking today, so none uses the store yet: `--verify` and `--id-changes` already go through the engine and the repository, and `backup --report` reads the library, not the database.
+
 **Query types.** Each question is a type behind the store:
 
 ```swift
@@ -92,7 +94,7 @@ package struct Counts: ArchiveQuery { }
 package struct PlayYears: ArchiveQuery { }
 ```
 
-A new report is a new type with its SQL, its arguments and its decoder, and one method on `ArchiveStore` and `ArchiveReading`. The query types are `package`: another package gets reports from the store and does not add its own.
+`Counts`, `TopPlays` and `PlayYears` are built. A new report is a new type with its SQL, its arguments and its decoder, and one method on `ArchiveStore` and `ArchiveReading`. The query types are `package`: another package gets reports from the store and does not add its own.
 
 **Maintaining.** The write side does not know where snapshots come from:
 
@@ -201,4 +203,4 @@ The subject chooses the `JOIN` and `GROUP BY`. An artist's plays are their songs
 2. Split `iTunesArchive` out of `iTunes`, with no behavior change and every current test passing. Add the platforms.
 3. `Database` changes: read-only open, busy timeout, named binding, typed `Row` accessors, `query`. With tests.
 4. The maintaining API, cancellation, progress, create by rename and the lock file. `tunes archive` uses it.
-5. `ArchiveStore`, `counts()`, then `TopPlays` and `playYears()`. The commands that read the database use the API.
+5. `ArchiveStore`, `counts()`, then `TopPlays` and `playYears()`. Built. The commands that read the database will use the API when one does.
