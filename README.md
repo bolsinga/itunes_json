@@ -21,5 +21,8 @@ This will iterate through a git repository and build an archive database of all 
 - `--clear` deletes the database first, to build it again from the whole history. A database of another schema version has to be built again this way.
 - `--verify` rebuilds the history into a temporary database and fails if it differs from the archive.
 
+### counts and top
+These read the archive database, and cannot change it. `tunes counts` prints how many artists, albums and songs it has and how often songs were played. `tunes top artist|album|song` prints the most played, for all time or for one `--year` in this machine's time zone, up to `--limit` (10). They count everything the history has seen, including what Music no longer has, and the plays are the archive's own total, which keeps plays that Music lost when it reset a count. Both take `--file` for the database (`itunes.db`).
+
 ## Future
 Back up to a single already existing database file, instead of many snapshots of data. Music will only tell you the last time a song was played. This database will have all the times it was played. I have backup data dating to 01/01/2006 to work with.

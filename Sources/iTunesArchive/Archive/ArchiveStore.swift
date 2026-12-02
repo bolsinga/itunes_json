@@ -1,0 +1,87 @@
+//
+//  ArchiveStore.swift
+//  itunes_json
+//
+//  Created by Greg Bolsinga on 12/1/26.
+//
+
+import Foundation
+
+/// Reads an archive file through one read-only connection, so a mistake in a query cannot change
+/// the archive. When a create replaces the file, the next question opens the new one.
+public actor ArchiveStore: ArchiveReading {
+  /// Which file is at a path. A create renames a new file over the old one, so the identity changes.
+  private struct FileIdentity: Equatable {
+    let device: UInt64
+    let inode: UInt64
+
+    init(of file: URL) throws {
+      var info = stat()
+      guard stat(file.path, &info) == 0 else {
+        throw ArchiveRunError.noArchive(path: file.path)
+      }
+      device = UInt64(info.st_dev)
+      inode = UInt64(info.st_ino)
+    }
+  }
+
+  private let file: URL
+  private let timeZone: TimeZone
+  private var connection: (database: Database, identity: FileIdentity)?
+
+  /// Throws when there is no archive at `file`.
+  public init(file: URL) throws {
+    try self.init(file: file, timeZone: .current)
+  }
+
+  package init(file: URL, timeZone: TimeZone) throws {
+    self.file = file
+    self.timeZone = timeZone
+    connection = try Self.open(file)
+  }
+
+  private static func open(_ file: URL) throws -> (database: Database, identity: FileIdentity) {
+    let identity = try FileIdentity(of: file)
+    let database = try Database(
+      context: Database.Context(storage: .file(file), loggingToken: nil, readOnly: true))
+    return (database, identity)
+  }
+
+  /// The connection to the file that is at the path now.
+  private func current() throws -> Database {
+    let identity = try FileIdentity(of: file)
+    if let connection, connection.identity == identity { return connection.database }
+    // Nothing is awaited between here and the assignment, so a second question cannot also replace it.
+    let stale = connection
+    let fresh = try Self.open(file)
+    connection = fresh
+    if let stale { Task { await stale.database.close() } }
+    return fresh.database
+  }
+
+  private func run<Query: ArchiveQuery>(_ query: Query) async throws -> Query.Output {
+    let database = try current()
+    return try query.decode(try await database.query(query.sql, arguments: query.arguments))
+  }
+
+  public func counts() async throws -> ArchiveCounts {
+    try await run(Counts())
+  }
+
+  public func top(_ subject: RankingSubject, in period: PlayPeriod, limit: Int) async throws
+    -> [RankedItem]
+  {
+    try await run(TopPlays(subject: subject, period: period, limit: limit, timeZone: timeZone))
+  }
+
+  public func playYears() async throws -> [Int] {
+    try await run(PlayYears(timeZone: timeZone))
+  }
+
+  /// Closes the connection. A question after this opens it again.
+  public func close() async {
+    guard let connection else { return }
+    self.connection = nil
+    await connection.database.close()
+  }
+}

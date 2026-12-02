@@ -8,7 +8,7 @@ public struct Program: AsyncParsableCommand {
     abstract: "A tool for working with iTunes data.",
     version: iTunesVersion,
     subcommands: [
-      BackupCommand.self, ArchiveCommand.self,
+      BackupCommand.self, ArchiveCommand.self, CountsCommand.self, TopCommand.self,
     ],
     defaultSubcommand: BackupCommand.self
   )
