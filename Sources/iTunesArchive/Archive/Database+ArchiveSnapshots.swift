@@ -28,6 +28,10 @@ extension Database {
   ) async throws -> ArchiveRunSummary {
     try prepareArchive()
     var state = try loadArchiveState()
+    let rebuild = try archiveLastTag() == nil
+    let lastFindingID =
+      try execute(query: "SELECT COALESCE(MAX(id), 0) FROM findings", arguments: []).first?.first?
+      .first?.value.integer ?? 0
     var applied = 0
     for try await snapshot in snapshots {
       try Task.checkCancellation()
@@ -40,7 +44,7 @@ extension Database {
       applied += 1
       progress(ArchiveProgress(applied: applied, total: total))
     }
-    return try archiveSummary(applied: applied)
+    return try archiveSummary(applied: applied, lastFindingID: lastFindingID, rebuild: rebuild)
   }
 
   /// Throws if SQLite finds the database to be damaged.
@@ -51,7 +55,9 @@ extension Database {
     }
   }
 
-  fileprivate func archiveSummary(applied: Int) throws -> ArchiveRunSummary {
+  fileprivate func archiveSummary(applied: Int, lastFindingID: Int64, rebuild: Bool) throws
+    -> ArchiveRunSummary
+  {
     let counts =
       try execute(
         query: "SELECT code, COUNT(*) FROM findings GROUP BY code", arguments: []
@@ -61,6 +67,8 @@ extension Database {
       guard let code = row[0].value.string, let count = row[1].value.integer else { continue }
       findings[code] = Int(count)
     }
-    return ArchiveRunSummary(applied: applied, lastTag: try archiveLastTag(), findings: findings)
+    return ArchiveRunSummary(
+      applied: applied, lastTag: try archiveLastTag(), findings: findings,
+      notices: try archiveNotices(after: lastFindingID, rebuild: rebuild).lines)
   }
 }
