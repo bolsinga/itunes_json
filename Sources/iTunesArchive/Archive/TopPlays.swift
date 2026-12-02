@@ -11,8 +11,8 @@ package struct TopPlays: ArchiveQuery {
   package let subject: RankingSubject
   package let limit: Int
   /// The half-open range of `plays.date` of a year. `plays.date` is a UTC string that is always 20
-  /// characters, so comparing text is safe. `substr(date, 1, 4)` is not used: it has no affinity,
-  /// so a bound integer never matches. The zone is fixed here, so daylight saving does not matter.
+  /// characters, so comparing text is safe. The zone is fixed here, so daylight saving does not
+  /// matter.
   private let range: (lower: String, upper: String)?
 
   package init(
