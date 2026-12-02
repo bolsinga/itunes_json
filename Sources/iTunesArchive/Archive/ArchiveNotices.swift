@@ -10,13 +10,12 @@ import Foundation
 /// What a run noticed about how Music's plays behave, so a change in that is seen when it starts.
 /// The fold rules do not change with a notice. A notice is a line for the person who runs `archive`.
 package struct ArchiveNotices: Sendable {
-  /// A snapshot where Music dropped this many counts or more is worth a line. Such a snapshot is
-  /// rare.
+  /// A snapshot where Music dropped this many counts or more is worth a line.
   package static let bulkDropThreshold = 10
 
-  /// Findings that are rare in a real history, and how many this run added. Music did something it
-  /// had not done before, or not for a long time.
-  package var rare: [String: Int] = [:]
+  /// Findings of the codes in `watchedCodes`, and how many this run added. A new one means Music
+  /// did something that the archive had not seen.
+  package var watched: [String: Int] = [:]
   /// Each snapshot of this run with many `countDecreased` findings, and how many.
   package var bulkDrops: [(tag: String, songs: Int)] = []
   /// Songs whose count in Music is above what the archive has seen, and the plays that are missing.
@@ -25,8 +24,8 @@ package struct ArchiveNotices: Sendable {
   package var pendingSongs = 0
   package var pendingPlays = 0
 
-  /// The finding codes that `rare` counts.
-  package static let rareCodes = [
+  /// The finding codes that `watched` counts.
+  package static let watchedCodes = [
     PlayFindingCode.countReset.rawValue, PlayFindingCode.dateForwardNoCount.rawValue,
   ]
 
@@ -34,8 +33,8 @@ package struct ArchiveNotices: Sendable {
 
   package var lines: [String] {
     var lines = [String]()
-    for (code, count) in rare.sorted(by: { $0.key < $1.key }) {
-      lines.append("\(count) new \(code) finding(s). Music has rarely done this.")
+    for (code, count) in watched.sorted(by: { $0.key < $1.key }) {
+      lines.append("\(count) new \(code) finding(s).")
     }
     for drop in bulkDrops {
       lines.append("\(drop.tag): Music dropped the count of \(drop.songs) song(s).")
@@ -56,16 +55,16 @@ extension Database {
   package func archiveNotices(after lastFindingID: Int64, rebuild: Bool) throws -> ArchiveNotices {
     var notices = ArchiveNotices()
     if !rebuild {
-      let codes = ArchiveNotices.rareCodes.map { _ in "?" }.joined(separator: ", ")
-      let rare =
+      let codes = ArchiveNotices.watchedCodes.map { _ in "?" }.joined(separator: ", ")
+      let watched =
         try execute(
           query:
             "SELECT code, COUNT(*) FROM findings WHERE id > ? AND code IN (\(codes)) GROUP BY code",
-          arguments: [.integer(lastFindingID)] + ArchiveNotices.rareCodes.map { .string($0) }
+          arguments: [.integer(lastFindingID)] + ArchiveNotices.watchedCodes.map { .string($0) }
         ).first ?? []
-      for row in rare {
+      for row in watched {
         guard let code = row[0].value.string, let count = row[1].value.integer else { continue }
-        notices.rare[code] = Int(count)
+        notices.watched[code] = Int(count)
       }
       let drops =
         try execute(

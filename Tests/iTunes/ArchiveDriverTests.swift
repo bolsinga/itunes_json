@@ -226,7 +226,7 @@ struct ArchiveDriverTests {
     #expect(!summary.text.contains("Notices:"))
   }
 
-  @Test func aRareFindingInAnUpdateIsNoticed() async throws {
+  @Test func aWatchedFindingInAnUpdateIsNoticed() async throws {
     let db = try database()
     _ = try await db.archiveSnapshots(
       reads([("iTunes-V40-2026-01-01", [track(id: 1, playCount: 5, playDate: Self.mar1)])]))
@@ -234,7 +234,7 @@ struct ArchiveDriverTests {
     let summary = try await db.archiveSnapshots(
       reads([("iTunes-V40-2026-01-02", [track(id: 1, playCount: 2, playDate: Self.mar9)])]))
     #expect(summary.findings["countReset"] == 1)
-    #expect(summary.notices == ["1 new countReset finding(s). Music has rarely done this."])
+    #expect(summary.notices == ["1 new countReset finding(s)."])
     #expect(summary.text.contains("Notices:"))
   }
 
