@@ -73,7 +73,7 @@ public protocol ArchiveReading: Sendable {
 
 Nobody sees an `itunesid`. A song in a list is its name, artist and album.
 
-**Counts.** They are what a person sees: how many songs, artists and albums, and how often songs were played. Songs that are only another copy of a song under a new persistent ID (the `successors` table, RFC 0005) are not counted as songs.
+**Counts.** They are what a person sees: how many songs, artists and albums, and how often songs were played. Songs that are only another copy of a song under a new persistent ID (the `successors` table, RFC 0005) are not counted as songs. Songs, artists and albums that Music no longer has are counted, because the archive keeps everything the history has seen. Plays are the derived total (`SUM(delta)`, RFC 0005), which keeps the plays that Music lost when it reset a count, and not Music's own `playCount`.
 
 **`ArchiveStore`.** An `actor` over one read-only connection that implements `ArchiveReading`. It opens with `SQLITE_OPEN_READONLY`, so a bug in a query cannot change the archive. It reopens the file when the file has been replaced, so a reader sees a new database after a create (see "Creating and updating").
 
