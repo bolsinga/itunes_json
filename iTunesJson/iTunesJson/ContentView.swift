@@ -77,7 +77,11 @@ struct ContentView: View {
         problem: problem
       ) { present(.databaseDirectory) }
     } else if let model = coordinator.model {
-      ArchiveWindowView(state: model.state, actions: windowActions(for: model))
+      ArchiveWindowView(
+        state: model.state, actions: windowActions(for: model), archive: model.archive
+      )
+      .environment(\.copyMarkdown, .copyToPasteboard)
+      .environment(\.exportMarkdown, .saveToFile)
     } else {
       ProgressView()
     }

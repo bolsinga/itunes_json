@@ -9,7 +9,7 @@ import Foundation
 
 /// What a person sees of an archive. Songs that are another copy of a song under a new persistent
 /// ID (the `successors` table, RFC 0005) are not counted.
-public struct ArchiveCounts: Sendable, Equatable {
+public struct ArchiveCounts: Sendable, Hashable {
   public var artists: Int
   public var songs: Int
   public var albums: Int

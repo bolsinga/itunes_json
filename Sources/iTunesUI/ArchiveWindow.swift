@@ -24,7 +24,7 @@ public struct ArchiveWindow: View {
   public var body: some View {
     Group {
       if let model {
-        ArchiveWindowView(state: model.state, actions: model.actions)
+        ArchiveWindowView(state: model.state, actions: model.actions, archive: model.archive)
       } else {
         ProgressView()
       }
