@@ -13,9 +13,14 @@ import iTunesArchive
 
 struct RankedItemTextTests {
   @Test func aRankedItemPrintsItsArtistAndAlbum() {
-    #expect(RankedItem(id: 1, rank: 1, title: "Song", plays: 3).text == "1. Song (3 play(s))")
+    let english = Locale(identifier: "en_US")
     #expect(
-      RankedItem(id: 1, rank: 2, title: "Song", artist: "A", album: "B", plays: 1).text
-        == "2. Song — A — B (1 play(s))")
+      RankedItem(id: 1, rank: 1, title: "Song", plays: 3, playTime: 600_000).text(locale: english)
+        == "1. Song (3 play(s), 10m)")
+    #expect(
+      RankedItem(
+        id: 1, rank: 2, title: "Song", artist: "A", album: "B", plays: 1, playTime: 3_725_000
+      )
+      .text(locale: english) == "2. Song — A — B (1 play(s), 1h 2m)")
   }
 }

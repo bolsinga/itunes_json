@@ -14,20 +14,28 @@ public struct TopListSelection: Hashable, Sendable {
   public static let defaultLimit = 25
 
   public var subject: RankingSubject
+  public var measure: RankingMeasure
   /// 0 is all time, and any other value is a year.
   public var year: Int
   public var limit: Int
 
-  public init(subject: RankingSubject, year: Int, limit: Int) {
+  public init(
+    subject: RankingSubject, measure: RankingMeasure = .plays, year: Int, limit: Int
+  ) {
     self.subject = subject
+    self.measure = measure
     self.year = year
     self.limit = limit
   }
 
-  /// The stored values. A subject that is not one, and a limit that is not offered, are replaced.
-  public init(subject: String, year: Int, limit: Int) {
+  /// The stored values. A subject or measure that is not one, and a limit that is not offered, are
+  /// replaced.
+  public init(
+    subject: String, measure: String = RankingMeasure.plays.rawValue, year: Int, limit: Int
+  ) {
     self.init(
-      subject: RankingSubject(rawValue: subject) ?? .artist, year: max(year, 0),
+      subject: RankingSubject(rawValue: subject) ?? .artist,
+      measure: RankingMeasure(rawValue: measure) ?? .plays, year: max(year, 0),
       limit: Self.limits.contains(limit) ? limit : Self.defaultLimit)
   }
 
@@ -40,7 +48,8 @@ public struct TopListSelection: Hashable, Sendable {
     return result
   }
 
-  /// For example "Top 25 artists of 2024", or "Top 10 songs of all time".
+  /// For example "Top 25 artists of 2024", "Top 10 songs of all time", or "Top 10 songs by play time
+  /// of 2024".
   public var title: String {
     let subjects =
       switch subject {
@@ -48,6 +57,11 @@ public struct TopListSelection: Hashable, Sendable {
       case .album: "albums"
       case .song: "songs"
       }
-    return "Top \(limit) \(subjects) of \(year == 0 ? "all time" : String(year))"
+    let by =
+      switch measure {
+      case .plays: ""
+      case .playTime: " by play time"
+      }
+    return "Top \(limit) \(subjects)\(by) of \(year == 0 ? "all time" : String(year))"
   }
 }

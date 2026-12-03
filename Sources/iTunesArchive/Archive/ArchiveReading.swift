@@ -30,6 +30,14 @@ public enum RankingSubject: String, Sendable, CaseIterable, Codable {
   case song
 }
 
+/// What a ranking orders by.
+public enum RankingMeasure: String, Sendable, CaseIterable, Codable {
+  /// How often the songs were played.
+  case plays
+  /// How long the songs were played: each play counts the song's duration.
+  case playTime = "time"
+}
+
 public enum PlayPeriod: Sendable, Hashable {
   case allTime
   /// A calendar year in the machine's time zone.
@@ -47,9 +55,13 @@ public struct RankedItem: Sendable, Hashable, Identifiable {
   /// For a song.
   public var album: String?
   public var plays: Int
+  /// The milliseconds the songs were played: the sum of the duration of every play. It is the
+  /// song's current duration times its plays, since the archive keeps one duration per song.
+  public var playTime: Int
 
   public init(
-    id: Int, rank: Int, title: String, artist: String? = nil, album: String? = nil, plays: Int
+    id: Int, rank: Int, title: String, artist: String? = nil, album: String? = nil, plays: Int,
+    playTime: Int = 0
   ) {
     self.id = id
     self.rank = rank
@@ -57,15 +69,33 @@ public struct RankedItem: Sendable, Hashable, Identifiable {
     self.artist = artist
     self.album = album
     self.plays = plays
+    self.playTime = playTime
+  }
+
+  /// The play time as hours and minutes, with the seconds left off. For example "1h 2m".
+  public func formattedPlayTime(locale: Locale = .current) -> String {
+    Duration.milliseconds(playTime).formatted(
+      .units(
+        allowed: [.hours, .minutes], width: .narrow, fractionalPart: .hide(rounded: .towardZero)
+      ).locale(locale))
   }
 }
 
 /// The questions an archive answers.
 public protocol ArchiveReading: Sendable {
   func counts() async throws -> ArchiveCounts
-  /// The most played artists, albums or songs, the most played first.
-  func top(_ subject: RankingSubject, in period: PlayPeriod, limit: Int) async throws
-    -> [RankedItem]
+  /// The artists, albums or songs that were played the most, by count or by time, the most first.
+  func top(_ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, limit: Int)
+    async throws -> [RankedItem]
   /// The years from the first play to the last, oldest first.
   func playYears() async throws -> [Int]
+}
+
+extension ArchiveReading {
+  /// The most played, by the number of plays.
+  public func top(_ subject: RankingSubject, in period: PlayPeriod, limit: Int) async throws
+    -> [RankedItem]
+  {
+    try await top(subject, by: .plays, in: period, limit: limit)
+  }
 }

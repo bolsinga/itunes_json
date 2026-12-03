@@ -67,9 +67,9 @@ iTunesArchive                  ArchiveReading, ArchiveMaintaining, app types (RF
 
 ## Step 2: top lists and Markdown
 
-- **Controls.** A picker for the subject (artists, songs, albums), a picker for the period (all time, or a year from `playYears()`), and a picker for N. All three are `@SceneStorage`.
+- **Controls.** A picker for the subject (artists, songs, albums), a picker for what to rank by (plays, or play time, the sum of the durations of the plays), a picker for the period (all time, or a year from `playYears()`), and a picker for N. All three are `@SceneStorage`.
 - **The list.** A `List` of `RankedItem`: rank, title, and for an album its artist, and for a song its artist and album, and the plays.
-- **Markdown** is a `FormatStyle` in `iTunesUI`, a standard Foundation formatter, so it reads `items.formatted(.markdown(title: "Top 25 artists of 2024"))` and also works with `Text`. It needs no SwiftUI. It makes a numbered list with the period in the title, for example `1. Title, Artist, Album (12 plays)`, and has no date. It is tested in the `iTunesUI` tests without a view.
+- **Markdown** is a `FormatStyle` in `iTunesUI`, a standard Foundation formatter, so it reads `items.formatted(.markdown(title: "Top 25 artists of 2024"))` and also works with `Text`. It needs no SwiftUI. It makes a numbered list with the period in the title, for example `1. Title, Artist, Album (12 plays, 1h 2m)`, and has no date. A ranking by time says so in the title ("Top 25 artists by play time of 2024"). The time is in hours and minutes, with the seconds left off. It is tested in the `iTunesUI` tests without a view.
 - **Copy and export are injected.** No SwiftUI call puts text on the pasteboard on every platform without UIKit or AppKit, which would need a platform conditional. `iTunesUI` declares an environment value (an `@Entry`, such as `exportMarkdown: ((String) -> Void)?`) and shows the buttons only when it is set. The macOS app sets it with `NSPasteboard` and a save panel, an iOS host can set it with `UIPasteboard` or a `ShareLink`, and a host that sets nothing shows no buttons.
 - **Generating SwiftUI.** The same layering applies: the data is app types from `iTunesArchive`, and the views and generators are in `iTunesUI`.
 

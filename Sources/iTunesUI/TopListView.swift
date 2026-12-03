@@ -18,6 +18,7 @@ public struct TopListView: View {
 
   /// This is per window, so it is `@SceneStorage`, and it is stored as plain values.
   @SceneStorage("topList.subject") private var subject = RankingSubject.artist.rawValue
+  @SceneStorage("topList.measure") private var measure = RankingMeasure.plays.rawValue
   @SceneStorage("topList.year") private var year = 0
   @SceneStorage("topList.limit") private var limit = TopListSelection.defaultLimit
 
@@ -34,13 +35,13 @@ public struct TopListView: View {
   }
 
   private var selection: TopListSelection {
-    TopListSelection(subject: subject, year: year, limit: limit)
+    TopListSelection(subject: subject, measure: measure, year: year, limit: limit)
   }
 
   public var body: some View {
     TopListContent(
       selection: selection, years: model.years, items: model.items, failure: model.failure,
-      subject: $subject, year: $year, limit: $limit,
+      subject: $subject, measure: $measure, year: $year, limit: $limit,
       copy: copyMarkdown.map { action in { action.perform(markdown) } },
       export: exportMarkdown.map { action in { action.perform(markdown) } }
     )
@@ -63,6 +64,7 @@ struct TopListContent: View {
   let items: [RankedItem]
   let failure: String?
   @Binding var subject: String
+  @Binding var measure: String
   @Binding var year: Int
   @Binding var limit: Int
   let copy: (() -> Void)?
@@ -75,6 +77,10 @@ struct TopListContent: View {
           Text("Artists").tag(RankingSubject.artist.rawValue)
           Text("Albums").tag(RankingSubject.album.rawValue)
           Text("Songs").tag(RankingSubject.song.rawValue)
+        }
+        Picker("By", selection: $measure) {
+          Text("Plays").tag(RankingMeasure.plays.rawValue)
+          Text("Play Time").tag(RankingMeasure.playTime.rawValue)
         }
         Picker("Period", selection: $year) {
           Text("All Time").tag(0)
@@ -99,7 +105,18 @@ struct TopListContent: View {
             }
           }
           Spacer()
-          Text(item.plays.formatted()).monospacedDigit()
+          VStack(alignment: .trailing) {
+            let plays = Text(item.plays.formatted())
+            let time = Text(item.formattedPlayTime())
+            if selection.measure == .plays {
+              plays
+              time.font(.caption).foregroundStyle(.secondary)
+            } else {
+              time
+              plays.font(.caption).foregroundStyle(.secondary)
+            }
+          }
+          .monospacedDigit()
         }
       }
     }
@@ -116,9 +133,14 @@ struct TopListContent: View {
   TopListContent(
     selection: TopListSelection(subject: .song, year: 2024, limit: 25), years: [2023, 2024],
     items: [
-      RankedItem(id: 1, rank: 1, title: "Song", artist: "Artist", album: "Album", plays: 120),
-      RankedItem(id: 2, rank: 2, title: "Other", artist: "Artist", album: "Album", plays: 80),
-    ], failure: nil, subject: .constant("song"), year: .constant(2024), limit: .constant(25),
+      RankedItem(
+        id: 1, rank: 1, title: "Song", artist: "Artist", album: "Album", plays: 120,
+        playTime: 25_200_000),
+      RankedItem(
+        id: 2, rank: 2, title: "Other", artist: "Artist", album: "Album", plays: 80,
+        playTime: 16_800_000),
+    ], failure: nil, subject: .constant("song"), measure: .constant("plays"), year: .constant(2024),
+    limit: .constant(25),
     copy: {}, export: {})
 }
 
@@ -126,5 +148,5 @@ struct TopListContent: View {
   TopListContent(
     selection: TopListSelection(subject: .artist, year: 0, limit: 25), years: [], items: [],
     failure: "The archive was left in the middle of an update.", subject: .constant("artist"),
-    year: .constant(0), limit: .constant(25), copy: nil, export: nil)
+    measure: .constant("plays"), year: .constant(0), limit: .constant(25), copy: nil, export: nil)
 }

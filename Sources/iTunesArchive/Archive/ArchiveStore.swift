@@ -91,10 +91,12 @@ public actor ArchiveStore: ArchiveReading {
     try await run(Counts())
   }
 
-  public func top(_ subject: RankingSubject, in period: PlayPeriod, limit: Int) async throws
-    -> [RankedItem]
-  {
-    try await run(TopPlays(subject: subject, period: period, limit: limit, timeZone: timeZone))
+  public func top(
+    _ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, limit: Int
+  ) async throws -> [RankedItem] {
+    try await run(
+      TopPlays(
+        subject: subject, measure: measure, period: period, limit: limit, timeZone: timeZone))
   }
 
   public func playYears() async throws -> [Int] {

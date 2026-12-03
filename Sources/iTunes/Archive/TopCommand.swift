@@ -12,12 +12,15 @@ import iTunesArchive
 struct TopCommand: AsyncParsableCommand {
   static let configuration = CommandConfiguration(
     commandName: "top",
-    abstract: "Print the most played artists, albums or songs of the archive.",
+    abstract: "Print the most played artists, albums or songs of the archive, by plays or by time.",
     version: iTunesVersion
   )
 
   @Argument(help: "What to rank: artist, album or song.")
   var subject: RankingSubject
+
+  @Option(help: "What to rank by: plays, or time, which adds up the duration of every play.")
+  var by: RankingMeasure = .plays
 
   @Option(help: "Only count the plays of this calendar year, in this machine's time zone.")
   var year: Int?
@@ -33,11 +36,13 @@ struct TopCommand: AsyncParsableCommand {
 
   func run() async throws {
     let store = try archive.store()
-    let items = try await store.top(subject, in: year.map { .year($0) } ?? .allTime, limit: limit)
+    let items = try await store.top(
+      subject, by: by, in: year.map { .year($0) } ?? .allTime, limit: limit)
     await store.close()
     if items.isEmpty { print("No plays.") }
-    for item in items { print(item.text) }
+    for item in items { print(item.text()) }
   }
 }
 
 extension RankingSubject: ExpressibleByArgument {}
+extension RankingMeasure: ExpressibleByArgument {}

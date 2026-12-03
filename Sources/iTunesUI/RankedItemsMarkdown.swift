@@ -13,9 +13,11 @@ import iTunesArchive
 ///     items.formatted(.markdown(title: "Top 25 artists of 2024"))
 public struct RankedItemsMarkdown: FormatStyle, Sendable {
   public var title: String
+  public var locale: Locale
 
-  public init(title: String) {
+  public init(title: String, locale: Locale = .current) {
     self.title = title
+    self.locale = locale
   }
 
   public func format(_ items: [RankedItem]) -> String {
@@ -23,14 +25,15 @@ public struct RankedItemsMarkdown: FormatStyle, Sendable {
     if !items.isEmpty { lines.append("") }
     for item in items {
       let name = [item.title, item.artist, item.album].compactMap { $0 }.joined(separator: ", ")
-      lines.append("\(item.rank). \(name) (\(item.plays) \(item.plays == 1 ? "play" : "plays"))")
+      let plays = "\(item.plays) \(item.plays == 1 ? "play" : "plays")"
+      lines.append("\(item.rank). \(name) (\(plays), \(item.formattedPlayTime(locale: locale)))")
     }
     return lines.joined(separator: "\n")
   }
 }
 
 extension FormatStyle where Self == RankedItemsMarkdown {
-  public static func markdown(title: String) -> RankedItemsMarkdown {
-    RankedItemsMarkdown(title: title)
+  public static func markdown(title: String, locale: Locale = .current) -> RankedItemsMarkdown {
+    RankedItemsMarkdown(title: title, locale: locale)
   }
 }
