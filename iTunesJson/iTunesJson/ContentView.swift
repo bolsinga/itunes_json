@@ -21,7 +21,9 @@ struct ContentView: View {
   @Binding var databaseDirectory: URL?
   let databaseName: String
 
+  /// What the open panel is for. It is kept after the panel closes, until the result is handled.
   @State private var choosing: Choosing?
+  @State private var isImporting = false
   @State private var problem: String?
   @State private var confirmingCreate = false
 
@@ -34,19 +36,17 @@ struct ContentView: View {
       .toolbar {
         ToolbarItem {
           Menu("Locations", systemImage: "folder") {
-            Button("Choose Repository…") { choosing = .repository }
-            Button("Choose Database Location…") { choosing = .databaseDirectory }
+            Button("Choose Repository…") { present(.repository) }
+            Button("Choose Database Location…") { present(.databaseDirectory) }
           }
         }
       }
       .fileImporter(
-        isPresented: Binding(get: { choosing != nil }, set: { if !$0 { choosing = nil } }),
+        isPresented: $isImporting,
         allowedContentTypes: [.folder]
       ) { result in
-        let choice = choosing
-        choosing = nil
         guard case .success(let url) = result else { return }
-        choose(url, for: choice)
+        choose(url, for: choosing)
       }
       .confirmationDialog(
         "Create the archive database again?", isPresented: $confirmingCreate
@@ -70,12 +70,12 @@ struct ContentView: View {
       Prompt(
         "Choose the git repository that has the snapshots.", button: "Choose Repository…",
         problem: problem
-      ) { choosing = .repository }
+      ) { present(.repository) }
     } else if databaseDirectory == nil {
       Prompt(
         "Choose where the archive database is, or will be.", button: "Choose Database Location…",
         problem: problem
-      ) { choosing = .databaseDirectory }
+      ) { present(.databaseDirectory) }
     } else if let model = coordinator.model {
       ArchiveWindowView(state: model.state, actions: windowActions(for: model))
     } else {
@@ -96,6 +96,11 @@ struct ContentView: View {
 
   private var archiveActions: ArchiveActions? {
     coordinator.model.map(windowActions(for:))
+  }
+
+  private func present(_ choice: Choosing) {
+    choosing = choice
+    isImporting = true
   }
 
   private func choose(_ url: URL, for choice: Choosing?) {
