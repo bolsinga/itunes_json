@@ -101,6 +101,8 @@ struct PlaysPerYearContent: View {
           selectedMeasure == .plays
             ? "\(year.plays.formatted()) plays" : year.formattedPlayTime())
       }
+      // The bars grow or shrink to the other measure. Reduce Motion is respected by the system.
+      .animation(.smooth, value: measure)
       .chartXAxis { AxisMarks(values: labelledYears) }
       .chartYAxisLabel(selectedMeasure == .plays ? "Plays" : "Hours")
       .frame(minHeight: 160, maxHeight: 280)
