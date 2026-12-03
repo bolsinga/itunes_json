@@ -23,12 +23,13 @@ struct ArchiveStoreTests {
   private func track(
     id: UInt, name: String = "Song", album: String = "Album", artist: String = "Artist",
     compilation: Bool? = nil, trackNumber: Int? = nil, playCount: Int? = nil,
-    playDate: String? = nil
+    playDate: String? = nil, duration: Int = 1000
   ) -> Track {
     Track(
       album: album, artist: artist, compilation: compilation,
       dateAdded: "2020-01-01T00:00:00Z", name: name, persistentID: id, playCount: playCount,
-      playDateUTC: playDate, totalTime: 1000, trackCount: 3, trackNumber: trackNumber ?? Int(id),
+      playDateUTC: playDate, totalTime: duration, trackCount: 3,
+      trackNumber: trackNumber ?? Int(id),
       year: 2000)
   }
 
@@ -195,6 +196,90 @@ struct ArchiveStoreTests {
     await pacific.close()
   }
 
+  // MARK: Play time
+
+  /// Plays and durations that order the songs differently by plays and by time.
+  private var timed: [(String, [Track])] {
+    [
+      (
+        "t1",
+        [
+          track(
+            id: 1, name: "Short", album: "X", artist: "A", playCount: 10,
+            playDate: "2026-03-01T10:21:22Z", duration: 60_000),
+          track(
+            id: 2, name: "Long", album: "Y", artist: "B", playCount: 3,
+            playDate: "2026-02-03T10:11:12Z", duration: 600_000),
+          track(
+            id: 3, name: "Tied", album: "Z", artist: "C", playCount: 3,
+            playDate: "2026-04-01T10:41:42Z", duration: 600_000),
+          track(
+            id: 4, name: "Other", album: "X", artist: "A", playCount: 1,
+            playDate: "2026-05-01T10:51:52Z", duration: 300_000),
+          track(
+            id: 5, name: "Old", album: "W", artist: "D", playCount: 5,
+            playDate: "2025-06-01T10:31:32Z", duration: 1_000_000),
+          track(id: 6, name: "Unplayed", album: "W", artist: "D", duration: 1_000_000),
+        ]
+      )
+    ]
+  }
+
+  @Test func songsAreRankedByTimeAndTheOrderDiffersFromPlays() async throws {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = try ArchiveStore(file: try await makeArchive(timed, in: directory))
+
+    let byPlays = try await store.top(.song, by: .plays, in: .allTime, limit: 10)
+    #expect(byPlays.map(\.title) == ["Short", "Old", "Long", "Tied", "Other"])
+    #expect(byPlays.map(\.plays) == [10, 5, 3, 3, 1])
+    #expect(byPlays.map(\.playTime) == [600_000, 5_000_000, 1_800_000, 1_800_000, 300_000])
+
+    // Ties in time are in plays, and then by name.
+    let byTime = try await store.top(.song, by: .playTime, in: .allTime, limit: 10)
+    #expect(byTime.map(\.title) == ["Old", "Long", "Tied", "Short", "Other"])
+    #expect(byTime.map(\.rank) == [1, 2, 3, 4, 5])
+    #expect(byTime.map(\.playTime) == [5_000_000, 1_800_000, 1_800_000, 600_000, 300_000])
+    #expect(byTime.map(\.plays) == [5, 3, 3, 10, 1])
+    #expect(Set(byTime.map(\.id)).count == byTime.count)
+    await store.close()
+  }
+
+  @Test func artistsAndAlbumsAddTheTimeOfTheirSongs() async throws {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = try ArchiveStore(file: try await makeArchive(timed, in: directory))
+
+    let artists = try await store.top(.artist, by: .playTime, in: .allTime, limit: 10)
+    #expect(artists.map(\.title) == ["D", "B", "C", "A"])
+    #expect(artists.map(\.playTime) == [5_000_000, 1_800_000, 1_800_000, 900_000])
+    #expect(artists.map(\.plays) == [5, 3, 3, 11])
+
+    let albums = try await store.top(.album, by: .playTime, in: .allTime, limit: 10)
+    #expect(albums.map(\.title) == ["W", "Y", "Z", "X"])
+    #expect(albums.map(\.playTime) == [5_000_000, 1_800_000, 1_800_000, 900_000])
+    await store.close()
+  }
+
+  @Test func timeIsOfTheYearsPlays() async throws {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = try ArchiveStore(file: try await makeArchive(timed, in: directory), timeZone: .gmt)
+
+    let year = try await store.top(.song, by: .playTime, in: .year(2026), limit: 10)
+    #expect(year.map(\.title) == ["Long", "Tied", "Short", "Other"])
+    #expect(
+      try await store.top(.artist, by: .playTime, in: .year(2025), limit: 10).map(\.playTime) == [
+        5_000_000
+      ])
+    #expect(try await store.top(.song, by: .playTime, in: .year(2024), limit: 10).isEmpty)
+    #expect(
+      try await store.top(.song, by: .playTime, in: .allTime, limit: 2).map(\.title) == [
+        "Old", "Long",
+      ])
+    await store.close()
+  }
+
   // MARK: Successors
 
   @Test func aSongThatASuccessorReplacedIsNotCounted() async throws {
@@ -235,7 +320,12 @@ struct ArchiveStoreTests {
     let top = try await store.top(.song, in: .allTime, limit: 10)
     #expect(top.count == 1)
     #expect(top[0].plays == counts.plays)
+    // Every track lasts a second, so the carried plays are in the time once.
+    #expect(top[0].playTime == counts.plays * 1000)
     #expect(try await store.top(.artist, in: .allTime, limit: 10).map(\.plays) == [counts.plays])
+    #expect(
+      try await store.top(.song, by: .playTime, in: .allTime, limit: 10).map(\.playTime)
+        == [counts.plays * 1000])
     await store.close()
   }
 
@@ -469,9 +559,11 @@ struct ArchiveStoreTests {
 
     _ = try await db.query(Counts().sql)
     for subject in RankingSubject.allCases {
-      for period in [PlayPeriod.allTime, .year(2026)] {
-        let query = try TopPlays(subject: subject, period: period, limit: 5)
-        _ = try await db.query(query.sql, arguments: query.arguments)
+      for measure in RankingMeasure.allCases {
+        for period in [PlayPeriod.allTime, .year(2026)] {
+          let query = try TopPlays(subject: subject, measure: measure, period: period, limit: 5)
+          _ = try await db.query(query.sql, arguments: query.arguments)
+        }
       }
     }
     _ = try await db.query(PlayYears().sql)
@@ -481,11 +573,13 @@ struct ArchiveStoreTests {
   @Test func theTopQueryLooksUpPlaysByIndex() async throws {
     let db = try Database(context: Database.Context(storage: .memory, loggingToken: nil))
     try await db.prepareArchive()
-    let query = try TopPlays(subject: .song, period: .year(2026), limit: 5)
+    for measure in RankingMeasure.allCases {
+      let query = try TopPlays(subject: .song, measure: measure, period: .year(2026), limit: 5)
 
-    let plan = try await db.query("EXPLAIN QUERY PLAN \(query.sql)", arguments: query.arguments)
-    let details = try plan.map { try $0.string("detail") }
-    #expect(details.contains { $0.hasPrefix("SEARCH p USING INDEX") })
+      let plan = try await db.query("EXPLAIN QUERY PLAN \(query.sql)", arguments: query.arguments)
+      let details = try plan.map { try $0.string("detail") }
+      #expect(details.contains { $0.hasPrefix("SEARCH p USING INDEX") })
+    }
     await db.close()
   }
 

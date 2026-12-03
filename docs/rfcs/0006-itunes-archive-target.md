@@ -6,7 +6,7 @@ Status: Implemented (2026-12-01). RFC 0007 builds on it.
 
 Move the archive database code out of the `iTunes` target into a new cross-platform target, `iTunesArchive`, and give it one API with app-level types:
 
-- **Reading.** `ArchiveStore` opens an archive read-only and answers questions in value types: counts, and the top artists, albums and songs by play count, for all time or a year.
+- **Reading.** `ArchiveStore` opens an archive read-only and answers questions in value types: counts, and the top artists, albums and songs by play count or by play time, for all time or a year.
 - **Writing.** An API creates or updates an archive from a sequence of snapshots, with progress and cancellation. It does not know where the snapshots come from.
 - **The commands use it.** `tunes archive` (create, update, `--verify`, `--id-changes`) creates and updates through it, and `tunes counts` and `tunes top` read through it. No command uses `Database` directly.
 
@@ -49,6 +49,7 @@ public struct ArchiveCounts: Sendable, Equatable {
 }
 
 public enum RankingSubject: String, Sendable, CaseIterable, Codable { case artist, album, song }
+public enum RankingMeasure: String, Sendable, CaseIterable, Codable { case plays, playTime = "time" }
 
 public enum PlayPeriod: Sendable, Hashable {
   case allTime
@@ -66,7 +67,7 @@ public struct RankedItem: Sendable, Hashable, Identifiable {
 
 public protocol ArchiveReading: Sendable {
   func counts() async throws -> ArchiveCounts
-  func top(_ subject: RankingSubject, in period: PlayPeriod, limit: Int) async throws -> [RankedItem]
+  func top(_ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, limit: Int) async throws -> [RankedItem]
   func playYears() async throws -> [Int]
 }
 ```
@@ -174,7 +175,9 @@ The subject chooses the `JOIN` and `GROUP BY`. An artist's plays are their songs
 
 **A year** is a half-open range in the machine's time zone. `plays.date` is a UTC string, always 20 characters, so comparing text is safe. The caller turns a year into `[lo, hi)` in Swift, with the zone fixed when the query is made so daylight saving does not matter. `substr(date, 1, 4) = :year` is not used: `substr` returns text with no affinity, so a bound integer never matches (a query for 2024 with the year bound as an integer returns no rows). A UTC year would also put a play at 11 pm on December 31 into the next year.
 
-**Ties.** `ORDER BY plays DESC` alone is not deterministic. Every ranking breaks ties by name, then id.
+**Play time.** The time of a song is `SUM(p.delta * s.duration)`, with `duration` in milliseconds (Music's "Total Time", never null and always more than 0). The query always selects both `SUM(p.delta) AS plays` and that `SUM(...) AS playtime`, and `RankingMeasure` only chooses the `ORDER BY`, from a fixed string (never bound), so the joins, the filter and the grouping are the same. The `songs` row has one duration, the latest the archive saw, so an item's time is its plays times the current durations, and it is an approximation if a song was re-encoded or trimmed. A play carried to a successor counts with the successor's duration. A 64-bit sum cannot overflow with a real library. The plan is the same for both orders (checked with `EXPLAIN QUERY PLAN` for each subject), so there is no index and no schema change.
+
+**Ties.** `ORDER BY plays DESC` alone is not deterministic. Every ranking breaks ties by the other measure, then name, then id.
 
 **Performance.** Each ranking takes well under a tenth of a second on a real archive. The plan is a scan of `plays`, a search on the primary key of `songs`, and temporary B-trees for the grouping and ordering. No index is added. `EXPLAIN QUERY PLAN` is checked again when a report is added.
 

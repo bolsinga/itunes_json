@@ -29,7 +29,8 @@ public final class TopListModel {
     do {
       let years = try await reader.playYears()
       let valid = selection.valid(in: years)
-      let items = try await reader.top(valid.subject, in: valid.period, limit: valid.limit)
+      let items = try await reader.top(
+        valid.subject, by: valid.measure, in: valid.period, limit: valid.limit)
       self.years = years
       self.items = items
       failure = nil

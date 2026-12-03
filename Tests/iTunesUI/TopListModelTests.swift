@@ -14,7 +14,7 @@ import Testing
 /// Records what it was asked for.
 private final class RecordingReader: ArchiveReading, @unchecked Sendable {
   var years: [Int]
-  var asked: [(RankingSubject, PlayPeriod, Int)] = []
+  var asked: [(RankingSubject, PlayPeriod, Int, RankingMeasure)] = []
   var failure: (any Error)?
 
   init(years: [Int]) { self.years = years }
@@ -22,11 +22,11 @@ private final class RecordingReader: ArchiveReading, @unchecked Sendable {
   func counts() async throws -> ArchiveCounts {
     ArchiveCounts(artists: 0, songs: 0, albums: 0, plays: 0)
   }
-  func top(_ subject: RankingSubject, in period: PlayPeriod, limit: Int) async throws
-    -> [RankedItem]
+  func top(_ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, limit: Int)
+    async throws -> [RankedItem]
   {
     if let failure { throw failure }
-    asked.append((subject, period, limit))
+    asked.append((subject, period, limit, measure))
     return [RankedItem(id: 1, rank: 1, title: "Title", plays: 5)]
   }
   func playYears() async throws -> [Int] { years }
@@ -36,6 +36,13 @@ struct TopListSelectionTests {
   @Test func storedValuesThatDoNotFitAreReplaced() {
     let selection = TopListSelection(subject: "podcast", year: -3, limit: 7)
     #expect(selection == TopListSelection(subject: .artist, year: 0, limit: 25))
+  }
+
+  @Test func aStoredMeasureThatIsNotOneIsPlays() {
+    #expect(
+      TopListSelection(subject: "song", measure: "minutes", year: 0, limit: 25).measure == .plays)
+    #expect(
+      TopListSelection(subject: "song", measure: "time", year: 0, limit: 25).measure == .playTime)
   }
 
   @Test func storedValuesThatFitAreKept() {
@@ -63,6 +70,15 @@ struct TopListModelTests {
     #expect(reader.asked.count == 1)
     #expect(
       reader.asked[0].0 == .album && reader.asked[0].1 == .year(2024) && reader.asked[0].2 == 10)
+    #expect(reader.asked[0].3 == .plays)
+  }
+
+  @Test func theMeasureIsAskedFor() async {
+    let reader = RecordingReader(years: [])
+    let model = TopListModel(reader: reader)
+    await model.load(
+      TopListSelection(subject: .song, measure: .playTime, year: 0, limit: 25))
+    #expect(reader.asked[0].3 == .playTime)
   }
 
   @Test func aRestoredYearWithNoPlaysIsAskedForAsAllTime() async {

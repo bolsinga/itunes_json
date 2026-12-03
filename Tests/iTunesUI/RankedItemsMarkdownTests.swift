@@ -12,26 +12,38 @@ import Testing
 @testable import iTunesUI
 
 struct RankedItemsMarkdownTests {
+  private let english = Locale(identifier: "en_US")
+
   @Test func aSongHasItsArtistAndAlbum() {
     let items = [
-      RankedItem(id: 1, rank: 1, title: "Song", artist: "Artist", album: "Album", plays: 12),
-      RankedItem(id: 2, rank: 2, title: "Other", artist: "Artist", album: "Album", plays: 1),
+      RankedItem(
+        id: 1, rank: 1, title: "Song", artist: "Artist", album: "Album", plays: 12,
+        playTime: 3_725_000),
+      RankedItem(
+        id: 2, rank: 2, title: "Other", artist: "Artist", album: "Album", plays: 1, playTime: 59_000
+      ),
     ]
     #expect(
-      items.formatted(.markdown(title: "Top 25 songs of 2024"))
+      items.formatted(.markdown(title: "Top 25 songs of 2024", locale: english))
         == """
         # Top 25 songs of 2024
 
-        1. Song, Artist, Album (12 plays)
-        2. Other, Artist, Album (1 play)
+        1. Song, Artist, Album (12 plays, 1h 2m)
+        2. Other, Artist, Album (1 play, 0m)
         """)
   }
 
   @Test func anArtistHasOnlyItsName() {
-    let items = [RankedItem(id: 1, rank: 1, title: "Artist", plays: 3)]
+    let items = [RankedItem(id: 1, rank: 1, title: "Artist", plays: 3, playTime: 360_000_000)]
     #expect(
-      items.formatted(.markdown(title: "Top 10 artists of all time"))
-        == "# Top 10 artists of all time\n\n1. Artist (3 plays)")
+      items.formatted(.markdown(title: "Top 10 artists of all time", locale: english))
+        == "# Top 10 artists of all time\n\n1. Artist (3 plays, 100h)")
+  }
+
+  @Test func theTitleNamesATimeRanking() {
+    #expect(
+      TopListSelection(subject: .song, measure: .playTime, year: 2024, limit: 10).title
+        == "Top 10 songs by play time of 2024")
   }
 
   @Test func noItemsIsOnlyTheTitle() {
