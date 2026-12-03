@@ -1,0 +1,44 @@
+//
+//  ReportsView.swift
+//  itunes_json
+//
+//  Created by Greg Bolsinga on 12/2/26.
+//
+
+import SwiftUI
+import iTunesArchive
+
+/// The reports of an archive, one at a time.
+public struct ReportsView: View {
+  /// What a report is called and stored as.
+  enum Report: String, CaseIterable {
+    case top
+    case years
+  }
+
+  /// This is per window, so it is `@SceneStorage`, and it is stored as its raw value.
+  @SceneStorage("reports.selected") private var selected = Report.top.rawValue
+
+  let reader: any ArchiveReading
+  let counts: ArchiveCounts?
+
+  public init(reader: any ArchiveReading, counts: ArchiveCounts? = nil) {
+    self.reader = reader
+    self.counts = counts
+  }
+
+  public var body: some View {
+    VStack(spacing: 8) {
+      Picker("Report", selection: $selected) {
+        Text("Top").tag(Report.top.rawValue)
+        Text("By Year").tag(Report.years.rawValue)
+      }
+      .pickerStyle(.segmented)
+      .labelsHidden()
+      switch Report(rawValue: selected) ?? .top {
+      case .top: TopListView(reader: reader, counts: counts)
+      case .years: PlaysPerYearView(reader: reader, counts: counts)
+      }
+    }
+  }
+}

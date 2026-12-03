@@ -30,6 +30,10 @@ private final class RecordingReader: ArchiveReading, @unchecked Sendable {
     return [RankedItem(id: 1, rank: 1, title: "Title", plays: 5)]
   }
   func playYears() async throws -> [Int] { years }
+  func playsPerYear() async throws -> [YearPlays] {
+    if let failure { throw failure }
+    return [YearPlays(year: 2024, plays: 3, playTime: 3000)]
+  }
 }
 
 struct TopListSelectionTests {
@@ -96,5 +100,29 @@ struct TopListModelTests {
     await model.load(TopListSelection(subject: .artist, year: 0, limit: 25))
     #expect(model.failure?.contains("middle of an update") == true)
     #expect(model.items.isEmpty)
+  }
+}
+
+@MainActor
+struct PlaysPerYearModelTests {
+  @Test func loadsTheYears() async {
+    let model = PlaysPerYearModel(reader: RecordingReader(years: [2024]))
+    await model.load()
+    #expect(model.years == [YearPlays(year: 2024, plays: 3, playTime: 3000)])
+    #expect(model.failure == nil)
+  }
+
+  @Test func aFailureIsShownAndTheNextLoadClearsIt() async {
+    let reader = RecordingReader(years: [])
+    reader.failure = ArchiveReadError.interruptedUpdate(path: "/tmp/none.db")
+    let model = PlaysPerYearModel(reader: reader)
+    await model.load()
+    #expect(model.failure?.contains("middle of an update") == true)
+    #expect(model.years.isEmpty)
+
+    reader.failure = nil
+    await model.load()
+    #expect(model.failure == nil)
+    #expect(model.years.count == 1)
   }
 }

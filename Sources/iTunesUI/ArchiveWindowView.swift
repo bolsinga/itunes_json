@@ -38,7 +38,7 @@ public struct ArchiveWindowView: View {
         button("Update Archive Database", actions.update)
       case .ready(let counts):
         CountsView(counts: counts)
-        if let archive { TopListView(reader: archive, counts: counts) }
+        if let archive { ReportsView(reader: archive, counts: counts) }
         buttons
       case .working(let progress, let last):
         if let last { CountsView(counts: last) }

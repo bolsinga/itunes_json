@@ -74,7 +74,35 @@ public struct RankedItem: Sendable, Hashable, Identifiable {
 
   /// The play time as hours and minutes, with the seconds left off. For example "1h 2m".
   public func formattedPlayTime(locale: Locale = .current) -> String {
-    Duration.milliseconds(playTime).formatted(
+    PlayTime.format(milliseconds: playTime, locale: locale)
+  }
+}
+
+/// The plays of one calendar year in the machine's time zone.
+public struct YearPlays: Sendable, Hashable, Identifiable {
+  public var year: Int
+  public var plays: Int
+  /// The milliseconds the songs were played, as for `RankedItem.playTime`.
+  public var playTime: Int
+
+  public var id: Int { year }
+
+  public init(year: Int, plays: Int, playTime: Int) {
+    self.year = year
+    self.plays = plays
+    self.playTime = playTime
+  }
+
+  public func formattedPlayTime(locale: Locale = .current) -> String {
+    PlayTime.format(milliseconds: playTime, locale: locale)
+  }
+}
+
+/// How a play time is shown.
+public enum PlayTime {
+  /// Hours and minutes, with the seconds left off. For example "1h 2m".
+  public static func format(milliseconds: Int, locale: Locale = .current) -> String {
+    Duration.milliseconds(milliseconds).formatted(
       .units(
         allowed: [.hours, .minutes], width: .narrow, fractionalPart: .hide(rounded: .towardZero)
       ).locale(locale))
@@ -89,6 +117,8 @@ public protocol ArchiveReading: Sendable {
     async throws -> [RankedItem]
   /// The years from the first play to the last, oldest first.
   func playYears() async throws -> [Int]
+  /// The plays and play time of each of those years, oldest first. A year with no plays is 0.
+  func playsPerYear() async throws -> [YearPlays]
 }
 
 extension ArchiveReading {

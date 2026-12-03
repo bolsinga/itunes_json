@@ -69,6 +69,7 @@ public protocol ArchiveReading: Sendable {
   func counts() async throws -> ArchiveCounts
   func top(_ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, limit: Int) async throws -> [RankedItem]
   func playYears() async throws -> [Int]
+  func playsPerYear() async throws -> [YearPlays]
 }
 ```
 
@@ -93,9 +94,10 @@ package protocol ArchiveQuery: Sendable {
 package struct TopPlays: ArchiveQuery { /* subject, period, limit */ }
 package struct Counts: ArchiveQuery { }
 package struct PlayYears: ArchiveQuery { }
+package struct PlaysPerYear: ArchiveQuery { /* years, time zone */ }
 ```
 
-`Counts`, `TopPlays` and `PlayYears` are built. A new report is a new type with its SQL, its arguments and its decoder, and one method on `ArchiveStore` and `ArchiveReading`. The query types are `package`: another package gets reports from the store and does not add its own.
+`Counts`, `TopPlays`, `PlayYears` and `PlaysPerYear` are built. A new report is a new type with its SQL, its arguments and its decoder, and one method on `ArchiveStore` and `ArchiveReading`. The query types are `package`: another package gets reports from the store and does not add its own.
 
 **Maintaining.** The write side does not know where snapshots come from:
 
@@ -176,6 +178,8 @@ The subject chooses the `JOIN` and `GROUP BY`. An artist's plays are their songs
 **A year** is a half-open range in the machine's time zone. `plays.date` is a UTC string, always 20 characters, so comparing text is safe. The caller turns a year into `[lo, hi)` in Swift, with the zone fixed when the query is made so daylight saving does not matter. `substr(date, 1, 4) = :year` is not used: `substr` returns text with no affinity, so a bound integer never matches (a query for 2024 with the year bound as an integer returns no rows). A UTC year would also put a play at 11 pm on December 31 into the next year.
 
 **Play time.** The time of a song is `SUM(p.delta * s.duration)`, with `duration` in milliseconds (Music's "Total Time", never null and always more than 0). The query always selects both `SUM(p.delta) AS plays` and that `SUM(...) AS playtime`, and `RankingMeasure` only chooses the `ORDER BY`, from a fixed string (never bound), so the joins, the filter and the grouping are the same. The `songs` row has one duration, the latest the archive saw, so an item's time is its plays times the current durations, and it is an approximation if a song was re-encoded or trimmed. A play carried to a successor counts with the successor's duration. A 64-bit sum cannot overflow with a real library. The plan is the same for both orders (checked with `EXPLAIN QUERY PLAN` for each subject), so there is no index and no schema change.
+
+**Plays per year.** The same sums, grouped by year in the machine's time zone, for every year from `playYears()`. `GROUP BY substr(date, 1, 4)` would be the UTC year, so each year is a `[lo, hi)` pair made in Swift and passed in a `VALUES` table (`:y0, :l0, :u0, ...`), and `CROSS JOIN years y ON p.date >= y.lower AND p.date < y.upper` matches each play to its year. `CROSS JOIN` fixes the order of the loops, so `plays` is scanned once and the small table of years is the inner loop, and each play is looked up in `songs` by its primary key. A year with no plays has no row, and the decoder adds it with 0. The sum of the plays of all years is the total of `counts()`.
 
 **Ties.** `ORDER BY plays DESC` alone is not deterministic. Every ranking breaks ties by the other measure, then name, then id.
 
