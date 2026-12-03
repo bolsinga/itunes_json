@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		FE8291312CD28EE500AA6AC6 /* iTunes in Frameworks */ = {isa = PBXBuildFile; productRef = FE8291302CD28EE500AA6AC6 /* iTunes */; };
+		FE8291402CD28EE500AA6AC6 /* iTunesUI in Frameworks */ = {isa = PBXBuildFile; productRef = FE8291412CD28EE500AA6AC6 /* iTunesUI */; };
+		FE8291422CD28EE500AA6AC6 /* iTunesArchive in Frameworks */ = {isa = PBXBuildFile; productRef = FE8291432CD28EE500AA6AC6 /* iTunesArchive */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -27,6 +29,8 @@
 			isa = PBXFrameworksBuildPhase;
 			files = (
 				FE8291312CD28EE500AA6AC6 /* iTunes in Frameworks */,
+				FE8291402CD28EE500AA6AC6 /* iTunesUI in Frameworks */,
+				FE8291422CD28EE500AA6AC6 /* iTunesArchive in Frameworks */,
 			);
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -67,6 +71,8 @@
 			name = iTunesJson;
 			packageProductDependencies = (
 				FE8291302CD28EE500AA6AC6 /* iTunes */,
+				FE8291412CD28EE500AA6AC6 /* iTunesUI */,
+				FE8291432CD28EE500AA6AC6 /* iTunesArchive */,
 			);
 			productName = iTunesJson;
 			productReference = FE82911D2CD28D4D00AA6AC6 /* iTunesJson.app */;
@@ -331,6 +337,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = FE82912F2CD28EE500AA6AC6 /* XCLocalSwiftPackageReference ".." */;
 			productName = iTunes;
+		};
+		FE8291412CD28EE500AA6AC6 /* iTunesUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FE82912F2CD28EE500AA6AC6 /* XCLocalSwiftPackageReference ".." */;
+			productName = iTunesUI;
+		};
+		FE8291432CD28EE500AA6AC6 /* iTunesArchive */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FE82912F2CD28EE500AA6AC6 /* XCLocalSwiftPackageReference ".." */;
+			productName = iTunesArchive;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

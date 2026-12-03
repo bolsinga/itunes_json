@@ -1,6 +1,6 @@
 # RFC 0007: iTunesUI and the iTunesJson Window
 
-Status: Draft (2026-11-30). Nothing in this RFC is built. It depends on RFC 0006, the `iTunesArchive` target and its API.
+Status: Draft (2026-11-30). Step 1 is built (2026-12-02): the `iTunesUI` target, the model, the views, and the app's coordinator, stored locations, pickers and menu. Step 2 is not. It depends on RFC 0006, the `iTunesArchive` target and its API.
 
 ## Summary
 

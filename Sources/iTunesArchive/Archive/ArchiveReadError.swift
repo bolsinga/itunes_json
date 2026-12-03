@@ -12,10 +12,14 @@ package enum ArchiveReadError: Error, CustomStringConvertible {
   /// An update stopped in the middle and left a hot journal. A read-only connection cannot roll it
   /// back, and updating the archive does.
   case interruptedUpdate(path: String)
+  /// The archive was written by another version of the schema. Only creating it again fixes that.
+  case schemaVersion(found: String?, expected: String)
 
   package var description: String {
     switch self {
     case .invalidYear(let year): "\(year) is not a year."
+    case .schemaVersion(let found, let expected):
+      "The archive has schema version \(found ?? "none"), and this version needs \(expected). Create it again."
     case .interruptedUpdate(let path):
       "The archive at \(path) was left in the middle of an update. Updating the archive repairs it."
     }
