@@ -1,0 +1,130 @@
+//
+//  TopListView.swift
+//  itunes_json
+//
+//  Created by Greg Bolsinga on 12/2/26.
+//
+
+import SwiftUI
+import iTunesArchive
+
+/// The most played artists, albums or songs of an archive, for all time or one year.
+public struct TopListView: View {
+  /// A change of the archive or of the selection reads the list again.
+  private struct LoadID: Hashable {
+    let selection: TopListSelection
+    let counts: ArchiveCounts?
+  }
+
+  /// This is per window, so it is `@SceneStorage`, and it is stored as plain values.
+  @SceneStorage("topList.subject") private var subject = RankingSubject.artist.rawValue
+  @SceneStorage("topList.year") private var year = 0
+  @SceneStorage("topList.limit") private var limit = TopListSelection.defaultLimit
+
+  @Environment(\.copyMarkdown) private var copyMarkdown
+  @Environment(\.exportMarkdown) private var exportMarkdown
+
+  @State private var model: TopListModel
+  /// The counts of the archive when the list was asked for. A change of them reads it again.
+  private let counts: ArchiveCounts?
+
+  public init(reader: any ArchiveReading, counts: ArchiveCounts? = nil) {
+    _model = State(initialValue: TopListModel(reader: reader))
+    self.counts = counts
+  }
+
+  private var selection: TopListSelection {
+    TopListSelection(subject: subject, year: year, limit: limit)
+  }
+
+  public var body: some View {
+    TopListContent(
+      selection: selection, years: model.years, items: model.items, failure: model.failure,
+      subject: $subject, year: $year, limit: $limit,
+      copy: copyMarkdown.map { action in { action.perform(markdown) } },
+      export: exportMarkdown.map { action in { action.perform(markdown) } }
+    )
+    .task(id: LoadID(selection: selection, counts: counts)) {
+      let valid = await model.load(selection)
+      // A year that was stored and has no plays is not kept.
+      if valid.year != year { year = valid.year }
+    }
+  }
+
+  private var markdown: String {
+    model.items.formatted(.markdown(title: selection.title))
+  }
+}
+
+/// The controls and the list, from values only.
+struct TopListContent: View {
+  let selection: TopListSelection
+  let years: [Int]
+  let items: [RankedItem]
+  let failure: String?
+  @Binding var subject: String
+  @Binding var year: Int
+  @Binding var limit: Int
+  let copy: (() -> Void)?
+  let export: (() -> Void)?
+
+  var body: some View {
+    VStack(spacing: 8) {
+      HStack {
+        Picker("Show", selection: $subject) {
+          Text("Artists").tag(RankingSubject.artist.rawValue)
+          Text("Albums").tag(RankingSubject.album.rawValue)
+          Text("Songs").tag(RankingSubject.song.rawValue)
+        }
+        Picker("Period", selection: $year) {
+          Text("All Time").tag(0)
+          ForEach(years.reversed(), id: \.self) { Text(String($0)).tag($0) }
+        }
+        Picker("Top", selection: $limit) {
+          ForEach(TopListSelection.limits, id: \.self) { Text($0.formatted()).tag($0) }
+        }
+        if let copy { Button("Copy", action: copy) }
+        if let export { Button("Export…", action: export) }
+      }
+      if let failure {
+        Text(failure).foregroundStyle(.red)
+      }
+      List(items) { item in
+        HStack {
+          Text("\(item.rank)").monospacedDigit().foregroundStyle(.secondary)
+          VStack(alignment: .leading) {
+            Text(item.title)
+            if let detail = Self.detail(of: item) {
+              Text(detail).font(.caption).foregroundStyle(.secondary)
+            }
+          }
+          Spacer()
+          Text(item.plays.formatted()).monospacedDigit()
+        }
+      }
+    }
+  }
+
+  /// The artist of an album, and the artist and album of a song.
+  private static func detail(of item: RankedItem) -> String? {
+    let parts = [item.artist, item.album].compactMap { $0 }
+    return parts.isEmpty ? nil : parts.joined(separator: " — ")
+  }
+}
+
+#Preview("Top songs") {
+  TopListContent(
+    selection: TopListSelection(subject: .song, year: 2024, limit: 25), years: [2023, 2024],
+    items: [
+      RankedItem(id: 1, rank: 1, title: "Song", artist: "Artist", album: "Album", plays: 120),
+      RankedItem(id: 2, rank: 2, title: "Other", artist: "Artist", album: "Album", plays: 80),
+    ], failure: nil, subject: .constant("song"), year: .constant(2024), limit: .constant(25),
+    copy: {}, export: {})
+}
+
+#Preview("Failed") {
+  TopListContent(
+    selection: TopListSelection(subject: .artist, year: 0, limit: 25), years: [], items: [],
+    failure: "The archive was left in the middle of an update.", subject: .constant("artist"),
+    year: .constant(0), limit: .constant(25), copy: nil, export: nil)
+}

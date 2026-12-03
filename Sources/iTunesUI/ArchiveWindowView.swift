@@ -12,10 +12,16 @@ import iTunesArchive
 public struct ArchiveWindowView: View {
   let state: ArchiveWindowState
   let actions: ArchiveActions
+  let archive: (any ArchiveReading)?
 
-  public init(state: ArchiveWindowState, actions: ArchiveActions) {
+  /// - Parameter archive: What the lists are read from. Without one, a ready window shows only
+  ///   the counts.
+  public init(
+    state: ArchiveWindowState, actions: ArchiveActions, archive: (any ArchiveReading)? = nil
+  ) {
     self.state = state
     self.actions = actions
+    self.archive = archive
   }
 
   public var body: some View {
@@ -32,6 +38,7 @@ public struct ArchiveWindowView: View {
         button("Update Archive Database", actions.update)
       case .ready(let counts):
         CountsView(counts: counts)
+        if let archive { TopListView(reader: archive, counts: counts) }
         buttons
       case .working(let progress, let last):
         if let last { CountsView(counts: last) }

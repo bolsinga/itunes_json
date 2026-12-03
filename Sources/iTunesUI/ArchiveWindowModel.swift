@@ -35,6 +35,9 @@ public final class ArchiveWindowModel {
     self.open = open
   }
 
+  /// The archive to ask for more than the counts, once it opens.
+  public var archive: (any ArchiveReading)? { reader }
+
   public var isWorking: Bool {
     switch state {
     case .working, .cancelling: true
