@@ -46,6 +46,26 @@ struct RankedItemsMarkdownTests {
         == "Top 10 songs by play time of 2024")
   }
 
+  @Test func yearsAreATable() {
+    let years = [
+      YearPlays(year: 2023, plays: 0, playTime: 0),
+      YearPlays(year: 2024, plays: 1500, playTime: 3_725_000),
+    ]
+    #expect(
+      years.formatted(.markdown(title: "Plays per year", locale: english))
+        == """
+        # Plays per year
+
+        | Year | Plays | Play time |
+        |---:|---:|---:|
+        | 2023 | 0 | 0m |
+        | 2024 | 1500 | 1h 2m |
+        """)
+    #expect(
+      [YearPlays]().formatted(.markdown(title: "Plays per year", locale: english))
+        == "# Plays per year")
+  }
+
   @Test func noItemsIsOnlyTheTitle() {
     #expect(
       [RankedItem]().formatted(.markdown(title: "Top 10 albums of 2020"))

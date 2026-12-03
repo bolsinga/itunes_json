@@ -99,6 +99,7 @@ struct ArchiveStoreTests {
       #expect(try await store.top(subject, in: .year(2026), limit: 10).isEmpty)
     }
     #expect(try await store.playYears().isEmpty)
+    #expect(try await store.playsPerYear().isEmpty)
     await store.close()
   }
 
@@ -280,6 +281,97 @@ struct ArchiveStoreTests {
     await store.close()
   }
 
+  // MARK: Plays per year
+
+  @Test func eachYearHasItsPlaysAndTime() async throws {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = try ArchiveStore(file: try await makeArchive(timed, in: directory), timeZone: .gmt)
+
+    #expect(
+      try await store.playsPerYear() == [
+        YearPlays(year: 2025, plays: 5, playTime: 5_000_000),
+        YearPlays(year: 2026, plays: 17, playTime: 4_500_000),
+      ])
+    let counts = try await store.counts()
+    #expect(try await store.playsPerYear().map(\.plays).reduce(0, +) == counts.plays)
+    await store.close()
+  }
+
+  @Test func aYearWithNoPlaysBetweenTwoYearsIsZero() async throws {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = try await makeArchive(
+      [
+        (
+          "t1",
+          [
+            track(id: 1, name: "A", playCount: 2, playDate: "2023-05-01T10:00:00Z"),
+            track(id: 2, name: "B", playCount: 1, playDate: "2026-05-01T10:00:00Z"),
+          ]
+        )
+      ], in: directory)
+    let store = try ArchiveStore(file: url, timeZone: .gmt)
+
+    let years = try await store.playsPerYear()
+    #expect(years.map(\.year) == [2023, 2024, 2025, 2026])
+    #expect(years.map(\.plays) == [2, 0, 0, 1])
+    #expect(years.map(\.playTime) == [2000, 0, 0, 1000])
+    await store.close()
+  }
+
+  @Test func playsPerYearAreInTheStoresTimeZone() async throws {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    // 3 am UTC on January 1 is the evening of December 31 in Los Angeles. A play at the very start
+    // of a local year is in that year.
+    let url = try await makeArchive(
+      [
+        (
+          "t1",
+          [
+            track(id: 1, name: "Midnight", playCount: 3, playDate: "2026-01-01T03:04:05Z"),
+            track(id: 2, name: "Start", playCount: 1, playDate: "2026-01-01T08:00:00Z"),
+          ]
+        )
+      ], in: directory)
+
+    let utc = try ArchiveStore(file: url, timeZone: .gmt)
+    #expect(try await utc.playsPerYear() == [YearPlays(year: 2026, plays: 4, playTime: 4000)])
+    await utc.close()
+
+    let pacific = try ArchiveStore(file: url, timeZone: Self.pacific)
+    #expect(
+      try await pacific.playsPerYear() == [
+        YearPlays(year: 2025, plays: 3, playTime: 3000),
+        YearPlays(year: 2026, plays: 1, playTime: 1000),
+      ])
+    await pacific.close()
+  }
+
+  @Test func aYearEndsAtItsLastSecond() async throws {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = try await makeArchive(
+      [
+        (
+          "t1",
+          [
+            track(id: 1, name: "Last", playCount: 2, playDate: "2025-12-31T23:59:59Z"),
+            track(id: 2, name: "First", playCount: 1, playDate: "2026-01-01T00:00:00Z"),
+          ]
+        )
+      ], in: directory)
+    let store = try ArchiveStore(file: url, timeZone: .gmt)
+
+    #expect(
+      try await store.playsPerYear() == [
+        YearPlays(year: 2025, plays: 2, playTime: 2000),
+        YearPlays(year: 2026, plays: 1, playTime: 1000),
+      ])
+    await store.close()
+  }
+
   // MARK: Successors
 
   @Test func aSongThatASuccessorReplacedIsNotCounted() async throws {
@@ -322,6 +414,7 @@ struct ArchiveStoreTests {
     #expect(top[0].plays == counts.plays)
     // Every track lasts a second, so the carried plays are in the time once.
     #expect(top[0].playTime == counts.plays * 1000)
+    #expect(try await store.playsPerYear().map(\.plays).reduce(0, +) == counts.plays)
     #expect(try await store.top(.artist, in: .allTime, limit: 10).map(\.plays) == [counts.plays])
     #expect(
       try await store.top(.song, by: .playTime, in: .allTime, limit: 10).map(\.playTime)
@@ -567,6 +660,8 @@ struct ArchiveStoreTests {
       }
     }
     _ = try await db.query(PlayYears().sql)
+    let perYear = try PlaysPerYear(years: 2024...2026)
+    _ = try await db.query(perYear.sql, arguments: perYear.arguments)
     await db.close()
   }
 
@@ -580,6 +675,18 @@ struct ArchiveStoreTests {
       let details = try plan.map { try $0.string("detail") }
       #expect(details.contains { $0.hasPrefix("SEARCH p USING INDEX") })
     }
+    await db.close()
+  }
+
+  @Test func playsPerYearReadsPlaysOnceAndMatchesYearsByTheirRange() async throws {
+    let db = try Database(context: Database.Context(storage: .memory, loggingToken: nil))
+    try await db.prepareArchive()
+    let query = try PlaysPerYear(years: 2020...2026)
+
+    let plan = try await db.query("EXPLAIN QUERY PLAN \(query.sql)", arguments: query.arguments)
+    let details = try plan.map { try $0.string("detail") }
+    #expect(details.filter { $0.hasPrefix("SCAN p") }.count == 1)
+    #expect(details.contains { $0.hasPrefix("SEARCH s USING") })
     await db.close()
   }
 

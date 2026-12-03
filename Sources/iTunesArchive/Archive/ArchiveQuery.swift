@@ -17,6 +17,19 @@ package protocol ArchiveQuery: Sendable {
 }
 
 extension ArchiveQuery {
+  /// The half-open range of `plays.date` of a year in a time zone. `plays.date` is a UTC string that
+  /// is always 20 characters, so comparing text is safe. The zone is fixed here, so daylight saving
+  /// does not matter.
+  static func range(of year: Int, in timeZone: TimeZone) throws -> (lower: String, upper: String) {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = timeZone
+    guard let start = calendar.date(from: DateComponents(year: year)),
+      let end = calendar.date(byAdding: .year, value: 1, to: start)
+    else { throw ArchiveReadError.invalidYear(year) }
+    let style = Date.ISO8601FormatStyle(timeZone: .gmt)
+    return (start.formatted(style), end.formatted(style))
+  }
+
   /// The songs that count: not the old songs that a successor replaced. The fold already writes a
   /// carried play under the successor, so counting the old song too would count it twice. Songs
   /// that Music no longer has count, because the archive keeps what it has seen.

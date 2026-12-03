@@ -29,6 +29,7 @@ private final class FakeReader: ArchiveReading, @unchecked Sendable {
     async throws -> [RankedItem]
   { [] }
   func playYears() async throws -> [Int] { [] }
+  func playsPerYear() async throws -> [YearPlays] { [] }
 }
 
 /// Finishes right after its progress, or runs until it is cancelled.

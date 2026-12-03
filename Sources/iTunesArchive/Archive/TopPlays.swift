@@ -11,9 +11,7 @@ package struct TopPlays: ArchiveQuery {
   package let subject: RankingSubject
   package let measure: RankingMeasure
   package let limit: Int
-  /// The half-open range of `plays.date` of a year. `plays.date` is a UTC string that is always 20
-  /// characters, so comparing text is safe. The zone is fixed here, so daylight saving does not
-  /// matter.
+  /// The range of `plays.date` of a year.
   private let range: (lower: String, upper: String)?
 
   package init(
@@ -27,13 +25,7 @@ package struct TopPlays: ArchiveQuery {
     case .allTime:
       range = nil
     case .year(let year):
-      var calendar = Calendar(identifier: .gregorian)
-      calendar.timeZone = timeZone
-      guard let start = calendar.date(from: DateComponents(year: year)),
-        let end = calendar.date(byAdding: .year, value: 1, to: start)
-      else { throw ArchiveReadError.invalidYear(year) }
-      let style = Date.ISO8601FormatStyle(timeZone: .gmt)
-      range = (start.formatted(style), end.formatted(style))
+      range = try Self.range(of: year, in: timeZone)
     }
   }
 

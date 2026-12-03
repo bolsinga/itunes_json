@@ -12,6 +12,13 @@ import iTunesArchive
 @testable import iTunes
 
 struct RankedItemTextTests {
+  @Test func aYearPrintsItsPlaysAndTime() {
+    #expect(
+      YearPlays(year: 2024, plays: 12, playTime: 3_725_000).text(
+        locale: Locale(identifier: "en_US"))
+        == "2024: 12 play(s), 1h 2m")
+  }
+
   @Test func aRankedItemPrintsItsArtistAndAlbum() {
     let english = Locale(identifier: "en_US")
     #expect(
