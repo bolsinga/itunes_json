@@ -377,6 +377,44 @@ struct ArchiveWriterTests {
     #expect(findings[1][3] == "name=\"Old Name\" sortname=\"\"")
   }
 
+  @Test func discsWithDifferentNamesAreLoggedOnceWhileTheyStay() async throws {
+    let db = try await database()
+    var state = ArchiveState()
+    let discs = [
+      Track(
+        album: "White Album [Disc 1]", artist: "Artist", discCount: 2, discNumber: 1, name: "One",
+        persistentID: 1, totalTime: 1000, trackCount: 1, trackNumber: 1, year: 2000),
+      Track(
+        album: "White Album [Disc 2]", artist: "Artist", discCount: 2, discNumber: 2, name: "Two",
+        persistentID: 2, totalTime: 1000, trackCount: 1, trackNumber: 1, year: 2000),
+    ]
+    try await write(db, &state, "t1", discs)
+    try await write(db, &state, "t2", discs)
+    #expect(
+      try await query(
+        db, "SELECT tag, itunesid, code FROM findings WHERE code = 'discNameMismatch'")
+        == [["t1", "NULL", "discNameMismatch"]])
+
+    // Both discs get one name, so there is nothing to find, and the albums are still two rows.
+    try await write(
+      db, &state, "t3",
+      [
+        Track(
+          album: "White Album", artist: "Artist", discCount: 2, discNumber: 1, name: "One",
+          persistentID: 1, totalTime: 1000, trackCount: 1, trackNumber: 1, year: 2000),
+        Track(
+          album: "White Album", artist: "Artist", discCount: 2, discNumber: 2, name: "Two",
+          persistentID: 2, totalTime: 1000, trackCount: 1, trackNumber: 1, year: 2000),
+      ])
+    #expect(
+      try await query(db, "SELECT name, discnumber FROM albums ORDER BY discnumber") == [
+        ["White Album", "1"], ["White Album", "2"],
+      ])
+    #expect(
+      try await query(db, "SELECT COUNT(*) FROM findings WHERE code = 'discNameMismatch'")
+        == [["1"]])
+  }
+
   @Test func aRenamedAlbumMovesItsSongsAndKeepsTheirPlays() async throws {
     let db = try await database()
     var state = ArchiveState()
