@@ -189,6 +189,10 @@ CREATE TABLE IF NOT EXISTS findings (
   code TEXT NOT NULL,
   detail TEXT NOT NULL
 ) STRICT;
+CREATE TABLE IF NOT EXISTS snapshots (
+  tag TEXT NOT NULL PRIMARY KEY,     -- every snapshot that was applied, in the same transaction
+  date TEXT NOT NULL                 -- the day in its tag, "2025-01-01" for iTunes-V40-2025-01-01.02, '' if the tag has none
+) STRICT;
 CREATE TABLE IF NOT EXISTS archivestate (
   key TEXT NOT NULL PRIMARY KEY,     -- lasttag, schemaversion, toolversion
   value TEXT NOT NULL
@@ -201,9 +205,10 @@ CREATE TABLE IF NOT EXISTS archivestate (
 - **`artistids` and `albumids` are removed.**
 - **There are no lax flags.** The rules produce data that satisfies the strict schema, so lax is not needed.
 - **Music's count next to the derived total (decided).** `plays.count` is the derived total, the plays that the history has. Music's own count is lower for a song whose count Music dropped (682 songs and 3,312 plays in the first full run), and the archive keeps both: `playstate.musiccount` is Music's count as of the last snapshot that had the song, and it is exact, which `seencount` is not for a play that waits for a later date. `lastplays` has `musiccount` next to `count`, and `tracks` has `musicplaycount` next to `playcount`. `lostplays` lists the songs whose derived total is higher than Music's count, with the difference. The derived total stays the default, since it is the listening history. A song whose derived total is lower than Music's count has a play that waits for a later date, and is not a lost play.
+- **`snapshots` (version 7)** has a row for each snapshot that was applied, so the number of snapshots of a year is a count and not a guess from other tables. Only a snapshot that changed a play count has a `plays.tag`, and a tag with no changes has no row anywhere else. `date` is the day in the tag's stamp, which is the day the backup was made, so a year of snapshots has no time zone. A tag that is not a structured tag has `''` and is not counted in a year. The row is written in the transaction of the snapshot, so a refused snapshot has none, and it is compared by `archive --verify`. An archive of version 6 has no rows for the snapshots it applied, so it has to be built again.
 - **`dateaddedchanges`** has the columns that "Date added and date released" lists. Its rows are compared by `archive --verify`.
 - **`successors`** has `itunesid`, `successor`, `tag` (the snapshot that linked them) and `carried` (the plays added to the successor). Its rows are compared by `archive --verify`. `lastplays` takes the newest date and the highest total of each song, since a carried row can be dated before the successor's own plays.
-- **Schema version.** The archive keeps `schemaversion` (now 6). An archive of another version has other tables, so `prepareArchive` refuses it, and the archive has to be built again with `--clear`.
+- **Schema version.** The archive keeps `schemaversion` (now 7). An archive of another version has other tables, so `prepareArchive` refuses it, and the archive has to be built again with `--clear`.
 - **Views.** `lastplays` and `tracks` keep their meaning, except that `tracks` leaves out a song that has a successor. `removedsongs`, `sharedplaydates`, `playsbeforeadded`, `dateaddedchangebatches` and `finalsuccessors` are new. The SQL is in `ArchiveSchema.swift`, and `Database.prepareArchive()` creates it and turns on foreign keys for the connection.
 
 ### Update and rebuild

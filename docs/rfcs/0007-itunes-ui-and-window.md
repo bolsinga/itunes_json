@@ -10,7 +10,7 @@ Turn the `iTunesJson` app window into a place to look at the archive database, a
 - **The app** is macOS. It asks where the git repository and the database are, remembers both, and has menu commands to create and update the archive database.
 - **Step 1.** The window asks for the two locations, the menu creates and updates the database ("Create" clears, "Update" does not), and once there is a database the window shows the number of artists, songs, albums and plays. After a cold launch it finds a database made in an earlier session.
 - **Step 2.** The window shows the top N artists, songs or albums by play count, for all time or for one year. The list can be copied and exported as Markdown.
-- **Step 3.** The window also shows the plays and the play time of each year, from the first play to the last, as a bar chart and a list. A year with no plays is shown as 0. It can be copied and exported as Markdown.
+- **Step 3.** The window also shows the plays and the play time of each year, from the first play or snapshot to the last, as a bar chart and a list. A second chart under it shows the snapshots of each year, so the plays can be compared with how often they were read. A year with none is shown as 0. It can be copied and exported as Markdown.
 
 The window is also a workbench: the author will add other reports, and generate SwiftUI and Markdown from the data.
 
@@ -78,8 +78,8 @@ iTunesArchive                  ArchiveReading, ArchiveMaintaining, app types (RF
 
 - **The query** is `PlaysPerYear` in `iTunesArchive`, behind `ArchiveReading.playsPerYear() -> [YearPlays]` (year, plays, play time in milliseconds). It is the same count as a ranking, with the same exclusion of replaced songs, grouped by year instead of by subject (RFC 0006, "Queries").
 - **A year is in the machine's time zone**, like the period of a ranking, so it cannot be a `GROUP BY` of the date text, which is UTC. The store reads `playYears()` first, turns each year of the range into a `[lower, upper)` pair of UTC strings in Swift, and passes them as a `VALUES` table that each play is matched to. A year with no plays has no row, and the decoder adds it with 0, so the years are always unbroken. The two reads are not one transaction, so a play added between them is left out until the next question.
-- **Reports.** The ready window has a picker for the report ("Top" or "By Year", `@SceneStorage`) and shows `TopListView` or `PlaysPerYearView`. The latter has a picker for plays or play time, a `Chart` of bars (time in hours), and a list, newest year first.
-- **Markdown** is a second `FormatStyle`, `years.formatted(.markdown(title: "Plays per year"))`, and makes a table with a column each for the year, the plays and the play time. It uses the injected copy and export of step 2.
+- **Reports.** The ready window has a picker for the report ("Top" or "By Year", `@SceneStorage`) and shows `TopListView` or `PlaysPerYearView`. The latter has a picker for plays or play time, a `Chart` of bars (time in hours), a second `Chart` of the snapshots of each year with its years and the width of its axis labels the same as the first, so they line up, and a list, newest year first. The bars change with an animation when the picker changes.
+- **Markdown** is a second `FormatStyle`, `years.formatted(.markdown(title: "Plays per year"))`, and makes a table with a column each for the year, the plays, the play time and the snapshots. It uses the injected copy and export of step 2.
 - **CLI.** `tunes years` prints a line for each year.
 
 ## Testing

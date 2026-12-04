@@ -62,7 +62,7 @@ struct ArchiveWriterTests {
     for name in [
       "added", "albums", "archivestate", "artists", "findings", "lastplays", "playstate", "plays",
       "playsbeforeadded", "dateaddedchanges", "dateaddedchangebatches", "released", "removedsongs",
-      "sharedplaydates", "songs", "successors",
+      "sharedplaydates", "snapshots", "songs", "successors",
       "finalsuccessors",
       "tracks",
     ] {
@@ -486,6 +486,34 @@ struct ArchiveWriterTests {
     #expect(
       try await query(db, "SELECT tag, itunesid, code FROM findings WHERE code LIKE 'album%'")
         == [["t1", "NULL", "albumTitleVariant"]])
+  }
+
+  @Test func everySnapshotIsRecordedWithTheDateOfItsTag() async throws {
+    let db = try await database()
+    var state = ArchiveState()
+    try await write(db, &state, "iTunes-V40-2026-03-01", [track(id: 1)])
+    try await write(db, &state, "iTunes-V40-2026-03-01.02", [track(id: 1)])
+    try await write(db, &state, "iTunes-V40-2026-03-09", [track(id: 1)])
+    try await write(db, &state, "zzz", [track(id: 1)])
+    #expect(
+      try await query(db, "SELECT tag, date FROM snapshots ORDER BY rowid") == [
+        ["iTunes-V40-2026-03-01", "2026-03-01"], ["iTunes-V40-2026-03-01.02", "2026-03-01"],
+        ["iTunes-V40-2026-03-09", "2026-03-09"], ["zzz", ""],
+      ])
+    #expect(
+      try await query(
+        db, "SELECT substr(date, 1, 4), COUNT(*) FROM snapshots WHERE date != '' GROUP BY 1")
+        == [["2026", "3"]])
+  }
+
+  @Test func aRefusedSnapshotIsNotRecorded() async throws {
+    let db = try await database()
+    var state = ArchiveState()
+    try await write(db, &state, "iTunes-V40-2026-03-09", [track(id: 1)])
+    var older = state
+    let changes = older.apply(snapshot("iTunes-V40-2026-03-01", [track(id: 2)]))
+    await #expect(throws: ArchiveWriteError.self) { try await db.writeArchive(changes) }
+    #expect(try await query(db, "SELECT tag FROM snapshots") == [["iTunes-V40-2026-03-09"]])
   }
 
   @Test func sortNameFollowsTheNewestData() async throws {

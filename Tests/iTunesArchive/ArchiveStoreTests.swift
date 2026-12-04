@@ -349,6 +349,56 @@ struct ArchiveStoreTests {
     await pacific.close()
   }
 
+  @Test func snapshotsAreCountedInTheYearOfTheirTag() async throws {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    // The first snapshot is in 2006, and the play in it is dated 2004. The tags of 2007 have a
+    // second tag of one day, and a tag that is not a structured tag has no year.
+    let url = try await makeArchive(
+      [
+        (
+          "iTunes-V40-2006-01-01",
+          [track(id: 1, name: "Old", playCount: 4, playDate: "2004-05-01T10:00:00Z")]
+        ),
+        (
+          "iTunes-V40-2007-03-01",
+          [track(id: 1, name: "Old", playCount: 4, playDate: "2004-05-01T10:00:00Z")]
+        ),
+        (
+          "iTunes-V40-2007-03-01.01",
+          [track(id: 1, name: "Old", playCount: 5, playDate: "2007-03-01T10:00:00Z")]
+        ),
+        ("later", [track(id: 1, name: "Old", playCount: 5, playDate: "2007-03-01T10:00:00Z")]),
+      ], in: directory)
+    let store = try ArchiveStore(file: url, timeZone: .gmt)
+
+    // 2005 is between the first play and the first snapshot, and has neither.
+    #expect(
+      try await store.playsPerYear() == [
+        YearPlays(year: 2004, plays: 4, playTime: 4000, snapshots: 0),
+        YearPlays(year: 2005, plays: 0, playTime: 0, snapshots: 0),
+        YearPlays(year: 2006, plays: 0, playTime: 0, snapshots: 1),
+        YearPlays(year: 2007, plays: 1, playTime: 1000, snapshots: 2),
+      ])
+    await store.close()
+  }
+
+  @Test func yearsRunToTheFirstSnapshotWhenThereAreNoPlays() async throws {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = try await makeArchive(
+      [
+        ("iTunes-V40-2020-06-01", [track(id: 1)]),
+        ("iTunes-V40-2022-06-01", [track(id: 1)]),
+      ], in: directory)
+    let store = try ArchiveStore(file: url, timeZone: .gmt)
+
+    #expect(try await store.playYears().isEmpty)
+    #expect(
+      try await store.playsPerYear().map(\.snapshots) == [1, 0, 1])
+    await store.close()
+  }
+
   @Test func aYearEndsAtItsLastSecond() async throws {
     let directory = try makeDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
@@ -662,6 +712,7 @@ struct ArchiveStoreTests {
     _ = try await db.query(PlayYears().sql)
     let perYear = try PlaysPerYear(years: 2024...2026)
     _ = try await db.query(perYear.sql, arguments: perYear.arguments)
+    _ = try await db.query(SnapshotsPerYear().sql)
     await db.close()
   }
 

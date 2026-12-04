@@ -24,11 +24,13 @@ public struct YearsMarkdown: FormatStyle, Sendable {
     var lines = ["# \(title)"]
     if !years.isEmpty {
       lines.append("")
-      lines.append("| Year | Plays | Play time |")
-      lines.append("|---:|---:|---:|")
+      lines.append("| Year | Plays | Play time | Snapshots |")
+      lines.append("|---:|---:|---:|---:|")
     }
     for year in years {
-      lines.append("| \(year.year) | \(year.plays) | \(year.formattedPlayTime(locale: locale)) |")
+      lines.append(
+        "| \(year.year) | \(year.plays) | \(year.formattedPlayTime(locale: locale)) | \(year.snapshots) |"
+      )
     }
     return lines.joined(separator: "\n")
   }
