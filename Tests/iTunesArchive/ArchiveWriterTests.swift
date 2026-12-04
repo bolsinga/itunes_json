@@ -415,6 +415,61 @@ struct ArchiveWriterTests {
         == [["1"]])
   }
 
+  @Test func aRenamedAlbumMovesItsSongsAndKeepsTheirPlays() async throws {
+    let db = try await database()
+    var state = ArchiveState()
+    try await write(
+      db, &state, "t1",
+      [
+        track(id: 1, album: "Old Album", playCount: 3, playDate: Self.feb3),
+        track(id: 2, album: "Old Album", trackNumber: 2),
+      ])
+    try await write(
+      db, &state, "t2",
+      [
+        track(id: 1, album: "New Album", playCount: 4, playDate: Self.mar1),
+        track(id: 2, album: "New Album", trackNumber: 2),
+      ])
+    #expect(try await query(db, "SELECT name FROM albums") == [["New Album"]])
+    #expect(
+      try await query(
+        db, "SELECT s.itunesid, al.name FROM songs s JOIN albums al ON al.id = s.albumid ORDER BY 1"
+      ) == [["1", "New Album"], ["2", "New Album"]])
+    // The plays belong to the song, so the rename does not touch them.
+    #expect(
+      try await query(db, "SELECT itunesid, SUM(delta) FROM plays GROUP BY itunesid")
+        == [["1", "4"]])
+    // The old album is logged with its whole row, and the rename is not a split.
+    let findings = try await query(db, "SELECT tag, itunesid, code, detail FROM findings")
+    #expect(
+      findings == [
+        [
+          "t2", "NULL", "albumRemoved",
+          "owner=\"Artist\" name=\"Old Album\" sortname=\"\" trackcount=2 disccount=1 discnumber=1 compilation=0",
+        ]
+      ])
+  }
+
+  @Test func anAlbumWithOnlySomeSongsRenamedIsTwoAlbumsUntilTheRest() async throws {
+    let db = try await database()
+    var state = ArchiveState()
+    let first = track(id: 1, album: "Old Album")
+    let second = track(id: 2, album: "Old Album", trackNumber: 2)
+    try await write(db, &state, "t1", [first, second])
+    try await write(
+      db, &state, "t2", [track(id: 1, album: "New Album"), second])
+    #expect(
+      try await query(db, "SELECT name FROM albums ORDER BY name")
+        == [["New Album"], ["Old Album"]])
+    #expect(try await query(db, "SELECT code FROM findings").isEmpty)
+
+    try await write(
+      db, &state, "t3",
+      [track(id: 1, album: "New Album"), track(id: 2, album: "New Album", trackNumber: 2)])
+    #expect(try await query(db, "SELECT name FROM albums") == [["New Album"]])
+    #expect(try await query(db, "SELECT code FROM findings") == [["albumRemoved"]])
+  }
+
   @Test func sortNameFollowsTheNewestData() async throws {
     let db = try await database()
     var state = ArchiveState()
