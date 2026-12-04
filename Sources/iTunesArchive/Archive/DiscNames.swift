@@ -7,16 +7,44 @@
 
 import Foundation
 
-extension String {
-  /// The name without a disc marker at its end, and whether it had one. A marker is "[Disc 1]",
-  /// "(CD 2)", "(Disc 1 of 2)", "- Disc 2" or ": Disc Two". A disc number is digits or a number as a
-  /// word. A regex is not `Sendable`, so it is made where it is used.
-  package var withoutDiscMarker: (name: String, hadMarker: Bool) {
-    let marker =
-      /\s*(?:[\[(]\s*(?:disc|disk|cd)\s*(?:\d+|one|two|three|four|five|six)(?:\s*(?:of|\/)\s*\d+)?\s*[\])]|[-–—:,]\s*(?:disc|disk|cd)\s*(?:\d+|one|two|three|four|five|six)(?:\s*(?:of|\/)\s*\d+)?)\s*$/
-      .ignoresCase()
-    guard let match = firstMatch(of: marker) else { return (self, false) }
-    return (String(self[..<match.range.lowerBound]), true)
+/// Takes the disc marker and the suffixes off album names. A regex is not `Sendable` and costs a
+/// lot to make, so a finding makes one of these when it runs and not for each track, and each
+/// name is worked out once, since many tracks have the same album.
+package struct AlbumNameSuffixes {
+  /// A disc marker at the end of a name: "[Disc 1]", "(CD 2)", "(Disc 1 of 2)", "- Disc 2" or
+  /// ": Disc Two". A disc number is digits or a number as a word.
+  private let discMarker: Regex<Substring> =
+    /\s*(?:[\[(]\s*(?:disc|disk|cd)\s*(?:\d+|one|two|three|four|five|six)(?:\s*(?:of|\/)\s*\d+)?\s*[\])]|[-–—:,]\s*(?:disc|disk|cd)\s*(?:\d+|one|two|three|four|five|six)(?:\s*(?:of|\/)\s*\d+)?)\s*$/
+    .ignoresCase()
+  /// A suffix at the end of a name: "(...)", "[...]" or " - ...".
+  private let suffix: Regex<Substring> =
+    /\s*(?:\([^()]*\)|\[[^\[\]]*\]|\s[-–—]\s[^-–—]*)$/
+  private var withoutDiscMarkers: [String: (name: String, hadMarker: Bool)] = [:]
+  private var withoutSuffixes: [String: String] = [:]
+
+  package init() {}
+
+  /// The name without a disc marker at its end, and whether it had one.
+  package mutating func withoutDiscMarker(_ name: String) -> (name: String, hadMarker: Bool) {
+    if let found = withoutDiscMarkers[name] { return found }
+    var result = (name: name, hadMarker: false)
+    if let match = name.firstMatch(of: discMarker) {
+      result = (String(name[..<match.range.lowerBound]), true)
+    }
+    withoutDiscMarkers[name] = result
+    return result
+  }
+
+  /// The title without the suffixes at its end. A suffix is taken off again until there is none,
+  /// so "Live [Disc 1] [Bonus]" is "Live". A name that is only a suffix is left as it is.
+  package mutating func withoutSuffixes(_ name: String) -> String {
+    if let found = withoutSuffixes[name] { return found }
+    var title = name
+    while let match = title.firstMatch(of: suffix), match.range.lowerBound > title.startIndex {
+      title = String(title[..<match.range.lowerBound])
+    }
+    withoutSuffixes[name] = title
+    return title
   }
 }
 
@@ -47,9 +75,11 @@ extension Array where Element == Track {
   ///
   /// Like `albumSplit`, it only logs: the names are for Music to fix.
   package var discNameFindings: [AlbumFinding] {
+    var suffixes = AlbumNameSuffixes()
     let groups = Dictionary(grouping: self) { track in
       DiscNameKey(
-        owner: track.albumIdentity.owner, name: (track.album ?? "").withoutDiscMarker.name)
+        owner: track.albumIdentity.owner,
+        name: suffixes.withoutDiscMarker(track.album ?? "").name)
     }
     return groups.keys.filter { !$0.name.isEmpty }.sorted {
       ($0.owner, $0.name) < ($1.owner, $1.name)
@@ -57,7 +87,8 @@ extension Array where Element == Track {
     .compactMap { key in
       let tracks = groups[key] ?? []
       let byName = Dictionary(grouping: tracks) { $0.album ?? "" }
-      guard byName.count > 1, byName.keys.contains(where: { $0.withoutDiscMarker.hadMarker })
+      guard byName.count > 1,
+        byName.keys.contains(where: { suffixes.withoutDiscMarker($0).hadMarker })
       else { return nil }
       return AlbumFinding(
         persistentID: nil, code: .discNameMismatch,

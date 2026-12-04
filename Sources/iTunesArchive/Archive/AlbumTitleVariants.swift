@@ -7,20 +7,6 @@
 
 import Foundation
 
-extension String {
-  /// The title without the suffixes at its end: "(...)", "[...]" and " - ...". A suffix is taken
-  /// off again until there is none, so "Live [Disc 1] [Bonus]" is "Live". A name that is only a
-  /// suffix is left as it is. A regex is not `Sendable`, so it is made where it is used.
-  fileprivate var withoutSuffixes: String {
-    let suffix = /\s*(?:\([^()]*\)|\[[^\[\]]*\]|\s[-–—]\s[^-–—]*)$/
-    var title = self
-    while let match = title.firstMatch(of: suffix), match.range.lowerBound > title.startIndex {
-      title = String(title[..<match.range.lowerBound])
-    }
-    return title
-  }
-}
-
 private struct TitleKey: Hashable {
   let owner: String
   /// The title in lowercase, so "Fade" and "fade (Bonus)" are the same title.
@@ -38,9 +24,11 @@ extension Array where Element == Track {
   /// An album that `discNameFindings` already has, because only the disc markers differ, is not
   /// found again. Like `albumSplit`, it only logs: the names are for Music to fix.
   package var albumTitleVariantFindings: [AlbumFinding] {
+    var suffixes = AlbumNameSuffixes()
     let groups = Dictionary(grouping: self) { track in
       TitleKey(
-        owner: track.albumIdentity.owner, title: (track.album ?? "").withoutSuffixes.lowercased())
+        owner: track.albumIdentity.owner,
+        title: suffixes.withoutSuffixes(track.album ?? "").lowercased())
     }
     return groups.keys.filter { !$0.title.isEmpty }.sorted {
       ($0.owner, $0.title) < ($1.owner, $1.title)
@@ -49,9 +37,9 @@ extension Array where Element == Track {
       let byName = Dictionary(grouping: groups[key] ?? []) { $0.album ?? "" }
       guard byName.count > 1 else { return nil }
       // Only the disc markers differ: that is `discNameMismatch`.
-      let withoutMarkers = Set(byName.keys.map { $0.withoutDiscMarker.name })
+      let withoutMarkers = Set(byName.keys.map { suffixes.withoutDiscMarker($0).name })
       guard withoutMarkers.count > 1 else { return nil }
-      let title = byName.keys.sorted().first?.withoutSuffixes ?? key.title
+      let title = byName.keys.sorted().first.map { suffixes.withoutSuffixes($0) } ?? key.title
       return AlbumFinding(
         persistentID: nil, code: .albumTitleVariant,
         detail: "title=\(title) owner=\(key.owner) names=\(byName.namesDetail)")
