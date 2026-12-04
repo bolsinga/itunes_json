@@ -49,6 +49,7 @@ package enum AlbumFindingCode: String, Sendable {
   case duplicateTrackNumber
   case compilationFlagMismatch
   case discNameMismatch
+  case albumTitleVariant
 }
 
 package struct AlbumFinding: Equatable, Sendable {

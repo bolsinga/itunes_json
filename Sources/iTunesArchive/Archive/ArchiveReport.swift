@@ -82,6 +82,12 @@ package struct ArchiveReport: Sendable {
         title: "Discs of one album that have different names",
         lines: reduction.tracks.discNameFindings.map(\.detail)))
 
+    // Albums of one owner that have the same title but for a suffix.
+    sections.append(
+      Section(
+        title: "Albums that have the same title but for a suffix",
+        lines: reduction.tracks.albumTitleVariantFindings.map(\.detail)))
+
     // The same track in the library more than once, under different persistent IDs. Each entry has
     // its own play count, so the plays of one track are split, or counted twice.
     let byTrack = Dictionary(grouping: reduction.entries) {
