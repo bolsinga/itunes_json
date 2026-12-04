@@ -470,6 +470,24 @@ struct ArchiveWriterTests {
     #expect(try await query(db, "SELECT code FROM findings") == [["albumRemoved"]])
   }
 
+  @Test func albumsWithTheSameTitleAndADifferentSuffixAreLoggedOnce() async throws {
+    let db = try await database()
+    var state = ArchiveState()
+    let albums = [
+      Track(
+        album: "Fade", artist: "Yo La Tengo", name: "One", persistentID: 1, totalTime: 1000,
+        trackCount: 1, trackNumber: 1, year: 2000),
+      Track(
+        album: "Fade (Bonus)", artist: "Yo La Tengo", name: "Two", persistentID: 2,
+        totalTime: 1000, trackCount: 1, trackNumber: 1, year: 2000),
+    ]
+    try await write(db, &state, "t1", albums)
+    try await write(db, &state, "t2", albums)
+    #expect(
+      try await query(db, "SELECT tag, itunesid, code FROM findings WHERE code LIKE 'album%'")
+        == [["t1", "NULL", "albumTitleVariant"]])
+  }
+
   @Test func sortNameFollowsTheNewestData() async throws {
     let db = try await database()
     var state = ArchiveState()

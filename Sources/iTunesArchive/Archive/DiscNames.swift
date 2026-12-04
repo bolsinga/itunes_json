@@ -11,12 +11,25 @@ extension String {
   /// The name without a disc marker at its end, and whether it had one. A marker is "[Disc 1]",
   /// "(CD 2)", "(Disc 1 of 2)", "- Disc 2" or ": Disc Two". A disc number is digits or a number as a
   /// word. A regex is not `Sendable`, so it is made where it is used.
-  fileprivate var withoutDiscMarker: (name: String, hadMarker: Bool) {
+  package var withoutDiscMarker: (name: String, hadMarker: Bool) {
     let marker =
       /\s*(?:[\[(]\s*(?:disc|disk|cd)\s*(?:\d+|one|two|three|four|five|six)(?:\s*(?:of|\/)\s*\d+)?\s*[\])]|[-–—:,]\s*(?:disc|disk|cd)\s*(?:\d+|one|two|three|four|five|six)(?:\s*(?:of|\/)\s*\d+)?)\s*$/
       .ignoresCase()
     guard let match = firstMatch(of: marker) else { return (self, false) }
     return (String(self[..<match.range.lowerBound]), true)
+  }
+}
+
+extension Dictionary where Key == String, Value == [Track] {
+  /// Each album name with the disc numbers and disc counts its tracks have and how many tracks.
+  package var namesDetail: String {
+    keys.sorted().map { name in
+      let named = self[name] ?? []
+      let numbers = Set(named.map(\.albumDiscNumber)).sorted().map(String.init)
+      let counts = Set(named.map(\.albumDiscCount)).sorted().map(String.init)
+      return
+        "\"\(name)\" (discNumbers=\(numbers.joined(separator: ",")) discCounts=\(counts.joined(separator: ",")) tracks=\(named.count))"
+    }.joined(separator: " ")
   }
 }
 
@@ -46,16 +59,9 @@ extension Array where Element == Track {
       let byName = Dictionary(grouping: tracks) { $0.album ?? "" }
       guard byName.count > 1, byName.keys.contains(where: { $0.withoutDiscMarker.hadMarker })
       else { return nil }
-      let names = byName.keys.sorted().map { name in
-        let named = byName[name] ?? []
-        let numbers = Set(named.map(\.albumDiscNumber)).sorted().map(String.init)
-        let counts = Set(named.map(\.albumDiscCount)).sorted().map(String.init)
-        return
-          "\"\(name)\" (discNumbers=\(numbers.joined(separator: ",")) discCounts=\(counts.joined(separator: ",")) tracks=\(named.count))"
-      }
       return AlbumFinding(
         persistentID: nil, code: .discNameMismatch,
-        detail: "album=\(key.name) owner=\(key.owner) names=\(names.joined(separator: " "))")
+        detail: "album=\(key.name) owner=\(key.owner) names=\(byName.namesDetail)")
     }
   }
 }

@@ -35,6 +35,7 @@ extension ArchiveState {
     findings += reduction.tracks.duplicateTrackNumberFindings.map { (.album($0), tag) }
     findings += reduction.tracks.compilationFlagFindings.map { (.album($0), tag) }
     findings += reduction.tracks.discNameFindings.map { (.album($0), tag) }
+    findings += reduction.tracks.albumTitleVariantFindings.map { (.album($0), tag) }
 
     // A track that is not valid yet is kept, until it is.
     let invalidIDs = Set(reduction.invalid.map(\.persistentID))
