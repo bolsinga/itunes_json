@@ -78,6 +78,20 @@ struct PlaysPerYearContent: View {
     return years.enumerated().filter { $0.offset % step == 0 }.map { String($0.element.year) }
   }
 
+  /// The labels of the left axis have one width in both charts, so the years line up.
+  @AxisContentBuilder
+  private var yAxis: some AxisContent {
+    AxisMarks(position: .leading) { value in
+      AxisGridLine()
+      AxisValueLabel {
+        if let number = value.as(Double.self) {
+          Text(number, format: .number.notation(.compactName))
+            .frame(width: 40, alignment: .trailing)
+        }
+      }
+    }
+  }
+
   var body: some View {
     VStack(spacing: 8) {
       HStack {
@@ -104,8 +118,23 @@ struct PlaysPerYearContent: View {
       // The bars grow or shrink to the other measure. Reduce Motion is respected by the system.
       .animation(.smooth, value: measure)
       .chartXAxis { AxisMarks(values: labelledYears) }
+      .chartYAxis { yAxis }
       .chartYAxisLabel(selectedMeasure == .plays ? "Plays" : "Hours")
       .frame(minHeight: 160, maxHeight: 280)
+      // How often the archive was read in each year, to compare with the plays above. A year
+      // with few snapshots has its plays dated by few readings.
+      Chart(years) { year in
+        BarMark(
+          x: .value("Year", String(year.year)), y: .value("Snapshots", Double(year.snapshots))
+        )
+        .foregroundStyle(.secondary)
+        .accessibilityLabel(String(year.year))
+        .accessibilityValue("\(year.snapshots.formatted()) snapshots")
+      }
+      .chartXAxis { AxisMarks(values: labelledYears) }
+      .chartYAxis { yAxis }
+      .chartYAxisLabel("Snapshots")
+      .frame(height: 100)
       List(years.reversed()) { year in
         HStack {
           Text(String(year.year)).monospacedDigit()
@@ -120,6 +149,8 @@ struct PlaysPerYearContent: View {
               time
               plays.font(.caption).foregroundStyle(.secondary)
             }
+            Text("\(year.snapshots.formatted()) snapshots")
+              .font(.caption).foregroundStyle(.secondary)
           }
           .monospacedDigit()
         }
@@ -131,9 +162,9 @@ struct PlaysPerYearContent: View {
 #Preview("Plays per year") {
   PlaysPerYearContent(
     years: [
-      YearPlays(year: 2022, plays: 900, playTime: 216_000_000),
-      YearPlays(year: 2023, plays: 0, playTime: 0),
-      YearPlays(year: 2024, plays: 1500, playTime: 360_000_000),
+      YearPlays(year: 2022, plays: 900, playTime: 216_000_000, snapshots: 12),
+      YearPlays(year: 2023, plays: 0, playTime: 0, snapshots: 0),
+      YearPlays(year: 2024, plays: 1500, playTime: 360_000_000, snapshots: 300),
     ], failure: nil, measure: .constant("plays"), copy: {}, export: {})
 }
 

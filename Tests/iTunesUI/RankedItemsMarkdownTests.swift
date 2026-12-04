@@ -48,18 +48,18 @@ struct RankedItemsMarkdownTests {
 
   @Test func yearsAreATable() {
     let years = [
-      YearPlays(year: 2023, plays: 0, playTime: 0),
-      YearPlays(year: 2024, plays: 1500, playTime: 3_725_000),
+      YearPlays(year: 2023, plays: 0, playTime: 0, snapshots: 0),
+      YearPlays(year: 2024, plays: 1500, playTime: 3_725_000, snapshots: 12),
     ]
     #expect(
       years.formatted(.markdown(title: "Plays per year", locale: english))
         == """
         # Plays per year
 
-        | Year | Plays | Play time |
-        |---:|---:|---:|
-        | 2023 | 0 | 0m |
-        | 2024 | 1500 | 1h 2m |
+        | Year | Plays | Play time | Snapshots |
+        |---:|---:|---:|---:|
+        | 2023 | 0 | 0m | 0 |
+        | 2024 | 1500 | 1h 2m | 12 |
         """)
     #expect(
       [YearPlays]().formatted(.markdown(title: "Plays per year", locale: english))

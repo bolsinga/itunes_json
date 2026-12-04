@@ -103,12 +103,18 @@ public actor ArchiveStore: ArchiveReading {
     try await run(PlayYears(timeZone: timeZone))
   }
 
-  /// The years are read first, so a play added between the two reads is left out until the next
-  /// question.
+  /// The years are the years of the plays and of the snapshots, read first, so a play added
+  /// between the reads is left out until the next question.
   public func playsPerYear() async throws -> [YearPlays] {
-    let years = try await playYears()
-    guard let first = years.first, let last = years.last else { return [] }
-    return try await run(PlaysPerYear(years: first...last, timeZone: timeZone))
+    let snapshots = try await run(SnapshotsPerYear())
+    let years = try await playYears() + snapshots.keys
+    guard let first = years.min(), let last = years.max() else { return [] }
+    let plays = try await run(PlaysPerYear(years: first...last, timeZone: timeZone))
+    return plays.map { year in
+      var year = year
+      year.snapshots = snapshots[year.year] ?? 0
+      return year
+    }
   }
 
   /// Closes the connection. A question after this opens it again.

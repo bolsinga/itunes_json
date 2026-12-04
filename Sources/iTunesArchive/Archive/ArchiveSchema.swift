@@ -10,14 +10,14 @@ import Foundation
 /// The tables and views of the derived archive. See RFC 0005, "Schema changes".
 package enum ArchiveSchema {
   /// The version written to `archivestate`. Change it when the tables change.
-  package static let version = "6"
+  package static let version = "7"
 
   /// The tables that verifying compares, with the rows of each that are compared. The tool
   /// version is not compared, because it says which build wrote the archive.
   package static let comparedTables: [(table: String, filter: String)] = [
     ("artists", ""), ("albums", ""), ("songs", ""), ("added", ""), ("released", ""),
     ("plays", ""), ("playstate", ""), ("successors", ""), ("dateaddedchanges", ""),
-    ("findings", ""),
+    ("findings", ""), ("snapshots", ""),
     ("archivestate", "WHERE key != 'toolversion'"),
   ]
 
@@ -133,6 +133,11 @@ package enum ArchiveSchema {
       code TEXT NOT NULL,
       detail TEXT NOT NULL
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS snapshots (
+      tag TEXT NOT NULL PRIMARY KEY,
+      date TEXT NOT NULL,
+      CHECK(length(tag) > 0)
+    ) STRICT, WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS archivestate (
       key TEXT NOT NULL PRIMARY KEY,
       value TEXT NOT NULL

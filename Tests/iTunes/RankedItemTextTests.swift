@@ -14,9 +14,9 @@ import iTunesArchive
 struct RankedItemTextTests {
   @Test func aYearPrintsItsPlaysAndTime() {
     #expect(
-      YearPlays(year: 2024, plays: 12, playTime: 3_725_000).text(
+      YearPlays(year: 2024, plays: 12, playTime: 3_725_000, snapshots: 3).text(
         locale: Locale(identifier: "en_US"))
-        == "2024: 12 play(s), 1h 2m")
+        == "2024: 12 play(s), 1h 2m, 3 snapshot(s)")
   }
 
   @Test func aRankedItemPrintsItsArtistAndAlbum() {

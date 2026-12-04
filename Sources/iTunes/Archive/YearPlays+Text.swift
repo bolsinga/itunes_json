@@ -9,8 +9,8 @@ import Foundation
 import iTunesArchive
 
 extension YearPlays {
-  /// The year, the plays and the play time.
+  /// The year, the plays, the play time and the snapshots.
   func text(locale: Locale = .current) -> String {
-    "\(year): \(plays) play(s), \(formattedPlayTime(locale: locale))"
+    "\(year): \(plays) play(s), \(formattedPlayTime(locale: locale)), \(snapshots) snapshot(s)"
   }
 }

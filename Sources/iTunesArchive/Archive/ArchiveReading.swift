@@ -78,19 +78,23 @@ public struct RankedItem: Sendable, Hashable, Identifiable {
   }
 }
 
-/// The plays of one calendar year in the machine's time zone.
+/// The plays of one calendar year in the machine's time zone, and the snapshots of that year.
 public struct YearPlays: Sendable, Hashable, Identifiable {
   public var year: Int
   public var plays: Int
   /// The milliseconds the songs were played, as for `RankedItem.playTime`.
   public var playTime: Int
+  /// How many snapshots the archive applied in the year, by the date in their tags. Snapshots are
+  /// what the plays are read from, so a year with few has its plays dated by few readings.
+  public var snapshots: Int
 
   public var id: Int { year }
 
-  public init(year: Int, plays: Int, playTime: Int) {
+  public init(year: Int, plays: Int, playTime: Int, snapshots: Int = 0) {
     self.year = year
     self.plays = plays
     self.playTime = playTime
+    self.snapshots = snapshots
   }
 
   public func formattedPlayTime(locale: Locale = .current) -> String {
@@ -117,7 +121,8 @@ public protocol ArchiveReading: Sendable {
     async throws -> [RankedItem]
   /// The years from the first play to the last, oldest first.
   func playYears() async throws -> [Int]
-  /// The plays and play time of each of those years, oldest first. A year with no plays is 0.
+  /// The plays, play time and snapshots of each year from the first play or snapshot to the last,
+  /// oldest first. A year with none is 0.
   func playsPerYear() async throws -> [YearPlays]
 }
 
