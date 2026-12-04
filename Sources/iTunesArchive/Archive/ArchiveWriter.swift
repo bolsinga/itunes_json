@@ -81,7 +81,7 @@ extension Database {
       try db.writeFindings(changes.findings)
       try db.removeUnusedRows(tag: changes.tag)
       try db.writeCarryOver(changes)
-      try db.writeSnapshot(changes.tag)
+      try db.countSnapshot(tag: changes.tag)
       try db.setArchiveState("lasttag", changes.tag)
     }
   }
@@ -102,13 +102,19 @@ extension Database {
     return try statement.execute { errorString }
   }
 
-  /// Records that the snapshot was applied, with the date its tag has: "2025-01-01" for
-  /// "iTunes-V40-2025-01-01.02". A tag that is not a structured tag has no date, and is ''.
-  fileprivate func writeSnapshot(_ tag: String) throws {
-    let date = TagParser().structuredTag(tag).map { String($0.stamp.prefix(10)) } ?? ""
-    let statement = try prepare("INSERT INTO snapshots (tag, date) VALUES (?, ?)")
+  /// Counts the snapshot in the year its tag has: 2025 for "iTunes-V40-2025-01-01.02". A tag that
+  /// is not a structured tag has no year, and is not counted.
+  fileprivate func countSnapshot(tag: String) throws {
+    guard let year = TagParser().structuredTag(tag).flatMap({ Int($0.stamp.prefix(4)) }) else {
+      return
+    }
+    let statement = try prepare(
+      """
+      INSERT INTO snapshotyears (year, snapshots) VALUES (?, 1)
+      ON CONFLICT(year) DO UPDATE SET snapshots = snapshots + 1
+      """)
     defer { statement.close() }
-    try run(statement, [.string(tag), .string(date)])
+    try run(statement, [.integer(Int64(year))])
   }
 
   fileprivate func setArchiveState(_ key: String, _ value: String) throws {

@@ -17,7 +17,7 @@ package enum ArchiveSchema {
   package static let comparedTables: [(table: String, filter: String)] = [
     ("artists", ""), ("albums", ""), ("songs", ""), ("added", ""), ("released", ""),
     ("plays", ""), ("playstate", ""), ("successors", ""), ("dateaddedchanges", ""),
-    ("findings", ""), ("snapshots", ""),
+    ("findings", ""), ("snapshotyears", ""),
     ("archivestate", "WHERE key != 'toolversion'"),
   ]
 
@@ -133,10 +133,10 @@ package enum ArchiveSchema {
       code TEXT NOT NULL,
       detail TEXT NOT NULL
     ) STRICT;
-    CREATE TABLE IF NOT EXISTS snapshots (
-      tag TEXT NOT NULL PRIMARY KEY,
-      date TEXT NOT NULL,
-      CHECK(length(tag) > 0)
+    CREATE TABLE IF NOT EXISTS snapshotyears (
+      year INTEGER PRIMARY KEY,
+      snapshots INTEGER NOT NULL,
+      CHECK(snapshots > 0)
     ) STRICT;
     CREATE TABLE IF NOT EXISTS archivestate (
       key TEXT NOT NULL PRIMARY KEY,

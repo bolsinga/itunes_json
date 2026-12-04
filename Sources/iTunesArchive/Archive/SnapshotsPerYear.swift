@@ -9,14 +9,11 @@ import Foundation
 
 /// How many snapshots were applied in each year. A snapshot is in the year its tag is dated, which
 /// is the day it was made, so there is no time zone. A snapshot whose tag has no date is not counted.
+/// The archive keeps the count of each year (`snapshotyears`), not a row for each snapshot.
 package struct SnapshotsPerYear: ArchiveQuery {
   package var sql: String {
     """
-    SELECT substr(date, 1, 4) AS year, COUNT(*) AS snapshots
-    FROM snapshots
-    WHERE date != ''
-    GROUP BY year
-    ORDER BY year
+    SELECT year, snapshots FROM snapshotyears ORDER BY year
     """
   }
 
@@ -26,8 +23,7 @@ package struct SnapshotsPerYear: ArchiveQuery {
   package func decode(_ rows: [Database.Row]) throws -> [Int: Int] {
     var counts: [Int: Int] = [:]
     for row in rows {
-      guard let year = Int(try row.string("year")) else { continue }
-      counts[year] = try row.int("snapshots")
+      counts[try row.int("year")] = try row.int("snapshots")
     }
     return counts
   }
