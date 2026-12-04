@@ -62,7 +62,7 @@ struct ArchiveWriterTests {
     for name in [
       "added", "albums", "archivestate", "artists", "findings", "lastplays", "playstate", "plays",
       "playsbeforeadded", "dateaddedchanges", "dateaddedchangebatches", "released", "removedsongs",
-      "sharedplaydates", "snapshotyears", "songs", "successors",
+      "sharedplaydates", "snapshots", "songs", "successors",
       "finalsuccessors",
       "tracks",
     ] {
@@ -488,28 +488,29 @@ struct ArchiveWriterTests {
         == [["t1", "NULL", "albumTitleVariant"]])
   }
 
-  @Test func eachSnapshotIsCountedInTheYearOfItsTag() async throws {
+  @Test func everySnapshotIsRecordedWithTheDateOfItsTag() async throws {
     let db = try await database()
     var state = ArchiveState()
     try await write(db, &state, "iTunes-V40-2025-12-31", [track(id: 1)])
     try await write(db, &state, "iTunes-V40-2026-03-01", [track(id: 1)])
     try await write(db, &state, "iTunes-V40-2026-03-01.02", [track(id: 1)])
-    try await write(db, &state, "iTunes-V40-2026-03-09", [track(id: 1)])
-    // A tag that is not a structured tag has no year.
+    // A tag that is not a structured tag has no date.
     try await write(db, &state, "zzz", [track(id: 1)])
     #expect(
-      try await query(db, "SELECT year, snapshots FROM snapshotyears ORDER BY year")
-        == [["2025", "1"], ["2026", "3"]])
+      try await query(db, "SELECT tag, date FROM snapshots ORDER BY tag") == [
+        ["iTunes-V40-2025-12-31", "2025-12-31"], ["iTunes-V40-2026-03-01", "2026-03-01"],
+        ["iTunes-V40-2026-03-01.02", "2026-03-01"], ["zzz", ""],
+      ])
   }
 
-  @Test func aRefusedSnapshotIsNotCounted() async throws {
+  @Test func aRefusedSnapshotIsNotRecorded() async throws {
     let db = try await database()
     var state = ArchiveState()
     try await write(db, &state, "iTunes-V40-2026-03-09", [track(id: 1)])
     var older = state
     let changes = older.apply(snapshot("iTunes-V40-2026-03-01", [track(id: 2)]))
     await #expect(throws: ArchiveWriteError.self) { try await db.writeArchive(changes) }
-    #expect(try await query(db, "SELECT year, snapshots FROM snapshotyears") == [["2026", "1"]])
+    #expect(try await query(db, "SELECT tag FROM snapshots") == [["iTunes-V40-2026-03-09"]])
   }
 
   @Test func sortNameFollowsTheNewestData() async throws {
