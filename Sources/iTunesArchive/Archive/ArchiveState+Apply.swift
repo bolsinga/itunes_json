@@ -14,18 +14,20 @@ extension ArchiveState {
   /// The caller gives the snapshots in tag order and does not give one twice.
   ///
   /// This is `prepare`, `fold` and `finish` one after the other. A caller that can do more than
-  /// one thing at once runs `Array<Track>.albumFindings` for the tracks of the prepared snapshot
-  /// beside `fold`, which does not read them, and gives the findings to `finish`.
+  /// one thing at once stages the snapshots ahead (`StagedSnapshot`), which is all of `prepare`
+  /// that does not read the state.
   package mutating func apply(_ snapshot: Tag<[Track]>) -> SnapshotChanges {
     let prepared = prepare(snapshot)
     let folded = fold(prepared)
-    return finish(prepared, folded, albumFindings: prepared.reduction.tracks.albumFindings)
+    return finish(prepared, folded, albumFindings: prepared.albumFindings)
   }
 
   /// What `prepare` leaves for `fold` and `finish`.
   package struct PreparedSnapshot {
     fileprivate let tag: String
     package let reduction: CatalogReduction
+    /// Of the tracks of `reduction`.
+    package let albumFindings: [AlbumFinding]
   }
 
   /// What `fold` leaves for `finish`.
@@ -41,15 +43,23 @@ extension ArchiveState {
   /// The first step of `apply`: the music of the snapshot, reduced to valid tracks, which the
   /// state has to say. The album findings are of the tracks it leaves.
   package mutating func prepare(_ snapshot: Tag<[Track]>) -> PreparedSnapshot {
-    let tag = snapshot.tag
+    prepare(StagedSnapshot(snapshot))
+  }
 
-    // Only music is archived, as for the flat databases: podcasts, voice memos, videos, books and
-    // the like are left out without a finding.
-    let music = snapshot.item.music
+  /// The first step of `apply` for a snapshot that is staged.
+  package mutating func prepare(_ staged: StagedSnapshot) -> PreparedSnapshot {
+    var reduction = staged.reduction
+    var albumFindings = staged.albumFindings
 
-    // A number that is invalid here but was valid before keeps its newest valid value.
-    let patched = music.map { $0.filledFromValid(attributes[$0.persistentID]) }
-    let reduction = CatalogReduction(Tag(tag: tag, item: patched))
+    // A number that is invalid here but was valid before keeps its newest valid value. Most
+    // snapshots have nothing to fill in, and then the reduction is the one that was staged.
+    if let snapshot = staged.snapshot,
+      staged.incomplete.contains(where: { $0.filledFromValid(attributes[$0.persistentID]) != $0 })
+    {
+      let patched = snapshot.item.music.map { $0.filledFromValid(attributes[$0.persistentID]) }
+      reduction = CatalogReduction(Tag(tag: staged.tag, item: patched))
+      albumFindings = reduction.tracks.albumFindings
+    }
     for track in reduction.entries {
       attributes[track.persistentID] = CatalogAttributes.newestValid(
         oldestFirst: [
@@ -57,7 +67,7 @@ extension ArchiveState {
         ]
       )
     }
-    return PreparedSnapshot(tag: tag, reduction: reduction)
+    return PreparedSnapshot(tag: staged.tag, reduction: reduction, albumFindings: albumFindings)
   }
 
   /// The second step of `apply`: each valid track, in order, which is the work that changes the
