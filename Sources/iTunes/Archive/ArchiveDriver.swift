@@ -77,8 +77,9 @@ struct OrderedReads<T: Sendable>: AsyncSequence {
 extension Repository: ArchiveSnapshotSource {
   /// The snapshots after `tag`, if there is one, up to `last`, if there is one, in tag order. The
   /// tags are the ones `tagDatum()` reads. A few are read and decoded at once, and one is applied
-  /// at a time.
-  func reads(after tag: String?, through last: String? = nil, window: Int = 4) async throws
+  /// at a time. Ten keeps the thread that applies them from waiting for a read. More does not
+  /// make a run shorter, and holds more snapshots at once.
+  func reads(after tag: String?, through last: String? = nil, window: Int = 10) async throws
     -> OrderedReads<[Track]>
   {
     try await git.status()
