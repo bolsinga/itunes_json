@@ -64,8 +64,10 @@ public final class ArchiveWindowModel {
     state = await currentState()
   }
 
+  /// Makes the archive again, which replaces the file, so the file is let go of first. SQLite
+  /// reports a file that is replaced while a connection has it open.
   public func create() {
-    start { $0.create() }
+    start(letGoOfTheFile: true) { $0.create() }
   }
 
   public func update() {
@@ -85,6 +87,7 @@ public final class ArchiveWindowModel {
   }
 
   private func start(
+    letGoOfTheFile: Bool = false,
     _ make:
       @escaping @Sendable (any ArchiveMaintaining) -> AsyncThrowingStream<
         ArchiveProgress, any Error
@@ -95,6 +98,7 @@ public final class ArchiveWindowModel {
     if case .ready(let counts) = state { last = counts }
     state = .working(ArchiveProgress(applied: 0, total: 0), last: last)
     run = Task { [weak self] in
+      if letGoOfTheFile { await self?.reader?.close() }
       var failure: (any Error)?
       do {
         for try await progress in make(maintainer) {
