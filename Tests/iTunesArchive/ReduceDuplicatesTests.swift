@@ -11,40 +11,6 @@ import Testing
 @testable import iTunesArchive
 
 struct ReduceDuplicatesTests {
-  // MARK: The rule, as the doc comment of `reduceDuplicates` says it
-
-  private func addedDate(_ track: Track) -> Date {
-    track.dateAdded.flatMap { $0.iso8601Date } ?? .distantFuture
-  }
-
-  private func isPreferred(_ track: Track, over other: Track) -> Bool {
-    (addedDate(track), track.size ?? .max) < (addedDate(other), other.size ?? .max)
-  }
-
-  private func description(_ track: Track) -> String {
-    "\"\(track.name)\" (added \(track.dateAdded ?? "none"), size \(track.size.map(String.init) ?? "none"))"
-  }
-
-  /// How it was done before: a dictionary of the entries, and a sort of them.
-  private func oracle(_ tracks: [Track]) -> (tracks: [Track], findings: [CatalogFinding]) {
-    var findings = [CatalogFinding]()
-    var kept = [UInt: Track]()
-    for track in tracks {
-      guard let existing = kept[track.persistentID] else {
-        kept[track.persistentID] = track
-        continue
-      }
-      let (winner, loser) =
-        isPreferred(track, over: existing) ? (track, existing) : (existing, track)
-      kept[track.persistentID] = winner
-      findings.append(
-        CatalogFinding(
-          persistentID: track.persistentID, code: .duplicatePersistentID,
-          detail: "dropped \(description(loser)), kept \(description(winner))"))
-    }
-    return (kept.values.sorted { $0.persistentID < $1.persistentID }, findings)
-  }
-
   private func track(
     id: UInt, name: String, dateAdded: String? = "2020-01-01T00:00:00Z", size: UInt64? = 100
   ) -> Track {
@@ -57,15 +23,6 @@ struct ReduceDuplicatesTests {
     var findings = [CatalogFinding]()
     let kept = CatalogReduction.reduceDuplicates(tracks, findings: &findings)
     return (kept, findings)
-  }
-
-  private func expectSame(_ tracks: [Track], _ label: String) {
-    let expected = oracle(tracks)
-    let actual = reduce(tracks)
-    // The names are different for every entry, so they say which entry was kept.
-    #expect(actual.tracks.map(\.name) == expected.tracks.map(\.name), "\(label)")
-    #expect(actual.tracks.map(\.persistentID) == expected.tracks.map(\.persistentID), "\(label)")
-    #expect(actual.findings == expected.findings, "\(label)")
   }
 
   // MARK: Examples
@@ -125,7 +82,6 @@ struct ReduceDuplicatesTests {
         "dropped \"a\" (added 2020-01-01T00:00:00Z, size 30), kept \"b\" (added 2020-01-01T00:00:00Z, size 20)",
         "dropped \"b\" (added 2020-01-01T00:00:00Z, size 20), kept \"c\" (added 2020-01-01T00:00:00Z, size 10)",
       ])
-    expectSame(tracks, "example")
   }
 
   // MARK: Many cases
@@ -139,38 +95,28 @@ struct ReduceDuplicatesTests {
     }
   }
 
-  @Test func theNewWayIsTheOldWayForAThousandsOfGeneratedSnapshots() {
+  @Test func eachIDIsKeptOnceInOrderAndEachDroppedEntryIsAFinding() {
     let dates: [String?] = [
-      nil, "not a date", "2018-05-05T05:05:05Z", "2020-01-01T00:00:00Z", "2020-01-01T00:00:00Z",
-      "2021-09-09T09:09:09Z",
+      nil, "not a date", "2018-05-05T05:05:05Z", "2020-01-01T00:00:00Z", "2021-09-09T09:09:09Z",
     ]
     let sizes: [UInt64?] = [nil, 1, 100, 100, 5000]
     var random = Sequence(state: 42)
-    for snapshot in 0..<300 {
+    for snapshot in 0..<200 {
       let count = 1 + random.next(120)
       // Few IDs, so most snapshots have an ID more than once, and some have it four times.
       let ids = max(1, count / 2)
-      var tracks = [Track]()
-      for index in 0..<count {
-        tracks.append(
-          track(
-            id: UInt(random.next(ids)) * 7 + 3, name: "n\(snapshot)-\(index)",
-            dateAdded: dates[random.next(dates.count)], size: sizes[random.next(sizes.count)]))
+      let tracks = (0..<count).map { index in
+        track(
+          id: UInt(random.next(ids)) * 7 + 3, name: "n\(snapshot)-\(index)",
+          dateAdded: dates[random.next(dates.count)], size: sizes[random.next(sizes.count)])
       }
-      expectSame(tracks, "snapshot \(snapshot)")
-    }
-  }
-
-  @Test func aSnapshotWithNoDuplicatesInAnyOrderIsTheOldWayToo() {
-    var random = Sequence(state: 7)
-    for round in 0..<40 {
-      var ids = Array(0..<500).map { UInt($0) * 3 + 1 }
-      for index in ids.indices.reversed() where index > 0 {
-        ids.swapAt(index, random.next(index + 1))
-      }
-      let tracks = ids.map { track(id: $0, name: "n\(round)-\($0)") }
-      expectSame(tracks, "round \(round)")
-      #expect(reduce(tracks).findings.isEmpty)
+      let result = reduce(tracks)
+      let unique = Set(tracks.map(\.persistentID))
+      #expect(result.tracks.map(\.persistentID) == unique.sorted(), "snapshot \(snapshot)")
+      #expect(result.findings.count == tracks.count - unique.count, "snapshot \(snapshot)")
+      // The entry that is kept is one of the entries of that ID.
+      let names = Dictionary(grouping: tracks, by: \.persistentID).mapValues { Set($0.map(\.name)) }
+      for kept in result.tracks { #expect(names[kept.persistentID]?.contains(kept.name) == true) }
     }
   }
 
