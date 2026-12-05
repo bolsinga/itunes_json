@@ -124,9 +124,14 @@ public protocol ArchiveReading: Sendable {
   /// The plays, play time and snapshots of each year from the first play or snapshot to the last,
   /// oldest first. A year with none is 0.
   func playsPerYear() async throws -> [YearPlays]
+  /// Lets go of the file, which a caller does before the file is replaced. A question after this
+  /// opens it again.
+  func close() async
 }
 
 extension ArchiveReading {
+  public func close() async {}
+
   /// The most played, by the number of plays.
   public func top(_ subject: RankingSubject, in period: PlayPeriod, limit: Int) async throws
     -> [RankedItem]

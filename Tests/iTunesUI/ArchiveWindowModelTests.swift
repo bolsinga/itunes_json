@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Synchronization
 import Testing
 
 @testable import iTunesArchive
@@ -17,6 +18,7 @@ private let counts = ArchiveCounts(artists: 1, songs: 2, albums: 3, plays: 4)
 private final class FakeReader: ArchiveReading, @unchecked Sendable {
   private let outcomes: [Result<ArchiveCounts, any Error>]
   private var asked = 0
+  private(set) var closed = 0
 
   init(_ outcomes: Result<ArchiveCounts, any Error>...) { self.outcomes = outcomes }
 
@@ -30,6 +32,7 @@ private final class FakeReader: ArchiveReading, @unchecked Sendable {
   { [] }
   func playYears() async throws -> [Int] { [] }
   func playsPerYear() async throws -> [YearPlays] { [] }
+  func close() async { closed += 1 }
 }
 
 /// Finishes right after its progress, or runs until it is cancelled.
@@ -40,8 +43,11 @@ private struct FakeMaintainer: ArchiveMaintaining {
     case untilCancelled
   }
   let behavior: Behavior
+  /// Called when a run starts.
+  var onRun: @Sendable () -> Void = {}
 
   private func run() -> AsyncThrowingStream<ArchiveProgress, any Error> {
+    onRun()
     let (stream, continuation) = AsyncThrowingStream<ArchiveProgress, any Error>.makeStream()
     switch behavior {
     case .finish(let progress):
@@ -126,6 +132,28 @@ struct ArchiveWindowModelTests {
     await model.load()
     #expect(model.actions.create != nil)
     #expect(model.actions.update == nil)
+  }
+
+  @Test func createLetsGoOfTheFileBeforeItReplacesIt() async {
+    let reader = FakeReader(.success(counts))
+    let closedWhenItStarted = Mutex(-1)
+    var maintainer = FakeMaintainer(behavior: .finish([]))
+    maintainer.onRun = { closedWhenItStarted.withLock { $0 = reader.closed } }
+    let model = model(reader: reader, maintainer: maintainer)
+    await model.load()
+    model.create()
+    await model.finished()
+    #expect(closedWhenItStarted.withLock { $0 } == 1)
+    #expect(model.state == .ready(counts))
+  }
+
+  @Test func updateKeepsTheFileOpen() async {
+    let reader = FakeReader(.success(counts))
+    let model = model(reader: reader, maintainer: FakeMaintainer(behavior: .finish([])))
+    await model.load()
+    model.update()
+    await model.finished()
+    #expect(reader.closed == 0)
   }
 
   @Test func updateRunsThenShowsTheCounts() async {
