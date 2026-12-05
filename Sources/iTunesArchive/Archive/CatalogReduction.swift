@@ -113,24 +113,29 @@ package struct CatalogReduction: Sendable {
 
   /// Keeps the entry with the earliest `dateAdded`, then the smallest `size`, then the first one.
   /// A missing date or size is later or larger than any other.
-  private static func reduceDuplicates(_ tracks: [Track], findings: inout [CatalogFinding])
+  ///
+  /// It works with the position of each entry in `tracks`, and not with the entries, which have
+  /// dozens of strings that a dictionary and a sort would copy, and that was the longest part of
+  /// reducing a snapshot. An entry is copied once, into the result.
+  package static func reduceDuplicates(_ tracks: [Track], findings: inout [CatalogFinding])
     -> [Track]
   {
-    var kept = [UInt: Track]()
-    for track in tracks {
-      guard let existing = kept[track.persistentID] else {
-        kept[track.persistentID] = track
+    var kept = [UInt: Int](minimumCapacity: tracks.count)
+    for (index, track) in tracks.enumerated() {
+      guard let keptIndex = kept[track.persistentID] else {
+        kept[track.persistentID] = index
         continue
       }
-      let (winner, loser) =
-        track.isPreferred(over: existing) ? (track, existing) : (existing, track)
-      kept[track.persistentID] = winner
+      let existing = tracks[keptIndex]
+      let prefersNew = track.isPreferred(over: existing)
+      let (winner, loser) = prefersNew ? (track, existing) : (existing, track)
+      kept[track.persistentID] = prefersNew ? index : keptIndex
       findings.append(
         CatalogFinding(
           persistentID: track.persistentID, code: .duplicatePersistentID,
           detail: "dropped \(loser.entryDescription), kept \(winner.entryDescription)"))
     }
-    return kept.values.sorted { $0.persistentID < $1.persistentID }
+    return kept.sorted { $0.key < $1.key }.map { tracks[$0.value] }
   }
 
   /// An artist's sort name is the one any of its tracks has.
