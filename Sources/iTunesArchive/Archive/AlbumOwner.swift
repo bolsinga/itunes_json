@@ -79,20 +79,23 @@ extension AlbumIdentity {
   }
 }
 
-extension Array where Element == Track {
+extension AlbumIndex {
   /// One finding for each album name and disc number that would become more than one album row
   /// for a reason in `AlbumSplitReason`.
   package var albumSplitFindings: [AlbumFinding] {
-    let groups = Dictionary(grouping: self) {
-      AlbumGroupKey(name: $0.album ?? "", discNumber: $0.albumDiscNumber)
+    var groups = [AlbumGroupKey: [Int]]()
+    for (index, album) in albums.enumerated() {
+      groups[
+        AlbumGroupKey(name: album.identity.name, discNumber: album.identity.discNumber),
+        default: []
+      ].append(index)
     }
-    return groups.keys.sorted { ($0.name, $0.discNumber) < ($1.name, $1.discNumber) }
+    return groups.keys.filter { (groups[$0]?.count ?? 0) > 1 }
+      .sorted { ($0.name, $0.discNumber) < ($1.name, $1.discNumber) }
       .compactMap { key in
-        let tracks = groups[key] ?? []
-        let counts = tracks.reduce(into: [AlbumIdentity: Int]()) {
-          $0[$1.albumIdentity, default: 0] += 1
-        }
-        guard counts.count > 1 else { return nil }
+        let members = groups[key] ?? []
+        var counts = [AlbumIdentity: Int]()
+        for index in members { counts[albums[index].identity] = albums[index].trackIndices.count }
 
         var reasons = Set<AlbumSplitReason>()
         let byOwner = Dictionary(grouping: counts.keys, by: \.owner)
@@ -107,7 +110,8 @@ extension Array where Element == Track {
           return lhs.key.sortKey.lexicographicallyPrecedes(rhs.key.sortKey)
         }
         let common = variants[0].key
-        let outliers = tracks.filter { $0.albumIdentity != common }.map(\.persistentID).sorted()
+        let outliers = members.filter { albums[$0].identity != common }
+          .flatMap { albums[$0].trackIndices }.map { tracks[$0].persistentID }.sorted()
         let variantText = variants.map {
           "(owner=\($0.key.owner) trackCount=\($0.key.trackCount) discCount=\($0.key.discCount) compilation=\($0.key.compilation) tracks=\($0.value))"
         }.joined(separator: " ")
@@ -121,4 +125,10 @@ extension Array where Element == Track {
         )
       }
   }
+}
+
+extension Array where Element == Track {
+  /// One finding for each album name and disc number that would become more than one album row
+  /// for a reason in `AlbumSplitReason`.
+  package var albumSplitFindings: [AlbumFinding] { AlbumIndex(self).albumSplitFindings }
 }

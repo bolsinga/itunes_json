@@ -13,7 +13,6 @@ extension Array where Element == Track {
   /// variants. Each is a function of the tracks alone, so a caller can work them out at once
   /// (`ArchiveState.apply` does them one after the other) and give them in this order.
   package var albumFindings: [AlbumFinding] {
-    albumSplitFindings + duplicateTrackNumberFindings + compilationFlagFindings
-      + discNameFindings + albumTitleVariantFindings
+    AlbumIndex(self).albumFindings
   }
 }

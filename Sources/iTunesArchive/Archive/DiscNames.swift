@@ -48,22 +48,40 @@ package struct AlbumNameSuffixes {
   }
 }
 
-extension Dictionary where Key == String, Value == [Track] {
-  /// Each album name with the disc numbers and disc counts its tracks have and how many tracks.
-  package var namesDetail: String {
-    keys.sorted().map { name in
-      let named = self[name] ?? []
-      let numbers = Set(named.map(\.albumDiscNumber)).sorted().map(String.init)
-      let counts = Set(named.map(\.albumDiscCount)).sorted().map(String.init)
-      return
-        "\"\(name)\" (discNumbers=\(numbers.joined(separator: ",")) discCounts=\(counts.joined(separator: ",")) tracks=\(named.count))"
-    }.joined(separator: " ")
-  }
-}
-
 private struct DiscNameKey: Hashable {
   let owner: String
   let name: String
+}
+
+extension AlbumIndex {
+  /// One finding for each album of one owner that has more than one name, because the name of a
+  /// disc ends in its disc number, as in "The Beatles (White Album) [Disc 1]" and "[Disc 2]". Each
+  /// disc becomes its own album already (the disc number is in the identity), so the name does not
+  /// have to say it, and the discs have names that Music does not group. A name that is the same
+  /// for every disc is not a finding.
+  ///
+  /// Like `albumSplit`, it only logs: the names are for Music to fix.
+  package var discNameFindings: [AlbumFinding] {
+    var suffixes = AlbumNameSuffixes()
+    var groups = [DiscNameKey: [Int]]()
+    for (index, album) in albums.enumerated() {
+      let key = DiscNameKey(
+        owner: album.identity.owner, name: suffixes.withoutDiscMarker(album.identity.name).name)
+      groups[key, default: []].append(index)
+    }
+    return groups.keys.filter { !$0.name.isEmpty }.sorted {
+      ($0.owner, $0.name) < ($1.owner, $1.name)
+    }
+    .compactMap { key in
+      let byName = nameStats(of: groups[key] ?? [])
+      guard byName.count > 1,
+        byName.keys.contains(where: { suffixes.withoutDiscMarker($0).hadMarker })
+      else { return nil }
+      return AlbumFinding(
+        persistentID: nil, code: .discNameMismatch,
+        detail: "album=\(key.name) owner=\(key.owner) names=\(byName.namesDetail)")
+    }
+  }
 }
 
 extension Array where Element == Track {
@@ -74,25 +92,5 @@ extension Array where Element == Track {
   /// for every disc is not a finding.
   ///
   /// Like `albumSplit`, it only logs: the names are for Music to fix.
-  package var discNameFindings: [AlbumFinding] {
-    var suffixes = AlbumNameSuffixes()
-    let groups = Dictionary(grouping: self) { track in
-      DiscNameKey(
-        owner: track.albumIdentity.owner,
-        name: suffixes.withoutDiscMarker(track.album ?? "").name)
-    }
-    return groups.keys.filter { !$0.name.isEmpty }.sorted {
-      ($0.owner, $0.name) < ($1.owner, $1.name)
-    }
-    .compactMap { key in
-      let tracks = groups[key] ?? []
-      let byName = Dictionary(grouping: tracks) { $0.album ?? "" }
-      guard byName.count > 1,
-        byName.keys.contains(where: { suffixes.withoutDiscMarker($0).hadMarker })
-      else { return nil }
-      return AlbumFinding(
-        persistentID: nil, code: .discNameMismatch,
-        detail: "album=\(key.name) owner=\(key.owner) names=\(byName.namesDetail)")
-    }
-  }
+  package var discNameFindings: [AlbumFinding] { AlbumIndex(self).discNameFindings }
 }

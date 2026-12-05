@@ -23,7 +23,7 @@ extension Database {
   ///
   /// The changes of a snapshot are worked out in the caller's task, which is not the actor, while
   /// the transaction of the snapshot before it is written, and its album findings are worked out
-  /// at the same time as each other and as the rest of it. At most one transaction is being
+  /// at the same time as the rest of it. At most one transaction is being
   /// written, so the transactions are in tag order, and what is in the archive is always the
   /// snapshots up to one tag. A run that fails or is cancelled has written every snapshot whose
   /// changes were handed to the actor, which can be the one after the one it stopped at.
@@ -50,16 +50,11 @@ extension Database {
           Logger.archiveEngine.info("\(snapshot.tag, privacy: .public)")
           let prepared = state.prepare(snapshot)
           // The album findings are of the tracks alone, so they are worked out while the state is
-          // folded, which does not read them. They are put together in the order `apply` has.
+          // folded, which does not read them. They are in the order `apply` has.
           let tracks = prepared.reduction.tracks
-          async let split = tracks.albumSplitFindings
-          async let duplicates = tracks.duplicateTrackNumberFindings
-          async let compilations = tracks.compilationFlagFindings
-          async let discs = tracks.discNameFindings
-          async let variants = tracks.albumTitleVariantFindings
+          async let albumFindings = AlbumIndex.albumFindings(of: tracks)
           let folded = state.fold(prepared)
-          let albumFindings = await split + duplicates + compilations + discs + variants
-          let changes = state.finish(prepared, folded, albumFindings: albumFindings)
+          let changes = state.finish(prepared, folded, albumFindings: await albumFindings)
           // The transaction before this one is finished before the next is started.
           try await group.next()
           submitted += 1
