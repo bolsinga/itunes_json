@@ -17,7 +17,7 @@ extension ArchiveState {
 
     // Only music is archived, as for the flat databases: podcasts, voice memos, videos, books and
     // the like are left out without a finding.
-    let music = snapshot.item.filter(\.isMusic)
+    let music = snapshot.item.music
 
     // A number that is invalid here but was valid before keeps its newest valid value.
     let patched = music.map { $0.filledFromValid(attributes[$0.persistentID]) }

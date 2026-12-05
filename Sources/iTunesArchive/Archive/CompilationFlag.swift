@@ -16,8 +16,8 @@ extension Array where Element == Track {
   package var compilationFlagFindings: [AlbumFinding] {
     let groups = Dictionary(grouping: self, by: \.albumIdentity)
     return groups.keys.sorted {
-      ($0.owner, $0.name, $0.discNumber, $0.trackCount, $0.discCount)
-        < ($1.owner, $1.name, $1.discNumber, $1.trackCount, $1.discCount)
+      ($0.owner, $0.name, $0.discNumber, $0.trackCount, $0.discCount, $0.compilation ? 1 : 0)
+        < ($1.owner, $1.name, $1.discNumber, $1.trackCount, $1.discCount, $1.compilation ? 1 : 0)
     }
     .compactMap { identity in
       let tracks = groups[identity] ?? []
