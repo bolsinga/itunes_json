@@ -7,9 +7,47 @@
 
 import Foundation
 
-private struct NumberedAlbumKey: Hashable {
-  let album: AlbumIdentity
-  let trackNumber: Int
+extension AlbumIndex {
+  /// One finding for each album row and track number that has songs with different names. One of
+  /// them has the wrong number, which Music has to fix. Songs with the same name are the same
+  /// track under more than one persistent ID, which is not this problem (see RFC 0005, "A track
+  /// that is more than one song").
+  package var duplicateTrackNumberFindings: [AlbumFinding] {
+    // The tracks of each album that have a number that another track of the album has.
+    var found = [(album: Int, trackNumber: Int, positions: [Int])]()
+    for (index, album) in albums.enumerated() where album.positions.count > 1 {
+      var byNumber = [Int: [Int]]()
+      for position in album.positions {
+        byNumber[tracks[position].trackNumber ?? 0, default: []].append(position)
+      }
+      for (number, positions) in byNumber where positions.count > 1 {
+        found.append((index, number, positions))
+      }
+    }
+    return found.sorted {
+      let lhs = albums[$0.album].identity
+      let rhs = albums[$1.album].identity
+      return (
+        lhs.owner, lhs.name, lhs.discNumber, lhs.trackCount,
+        lhs.discCount * 2 + (lhs.compilation ? 1 : 0), $0.trackNumber
+      )
+        < (
+          rhs.owner, rhs.name, rhs.discNumber, rhs.trackCount,
+          rhs.discCount * 2 + (rhs.compilation ? 1 : 0), $1.trackNumber
+        )
+    }
+    .compactMap { group in
+      let named = group.positions.map { tracks[$0] }.sorted { $0.persistentID < $1.persistentID }
+      guard Set(named.map(\.name)).count > 1 else { return nil }
+      let identity = albums[group.album].identity
+      let songs = named.map { "\"\($0.name)\" [\($0.persistentID)]" }.joined(separator: ", ")
+      return AlbumFinding(
+        persistentID: nil, code: .duplicateTrackNumber,
+        detail:
+          "album=\(identity.name) discNumber=\(identity.discNumber) trackNumber=\(group.trackNumber) songs=\(songs)",
+        related: named.map(\.persistentID))
+    }
+  }
 }
 
 extension Array where Element == Track {
@@ -18,28 +56,6 @@ extension Array where Element == Track {
   /// track under more than one persistent ID, which is not this problem (see RFC 0005, "A track
   /// that is more than one song").
   package var duplicateTrackNumberFindings: [AlbumFinding] {
-    let groups = Dictionary(grouping: self) {
-      NumberedAlbumKey(album: $0.albumIdentity, trackNumber: $0.trackNumber ?? 0)
-    }
-    return groups.keys.sorted {
-      (
-        $0.album.owner, $0.album.name, $0.album.discNumber, $0.album.trackCount,
-        $0.album.discCount * 2 + ($0.album.compilation ? 1 : 0), $0.trackNumber
-      )
-        < (
-          $1.album.owner, $1.album.name, $1.album.discNumber, $1.album.trackCount,
-          $1.album.discCount * 2 + ($1.album.compilation ? 1 : 0), $1.trackNumber
-        )
-    }
-    .compactMap { key in
-      let tracks = (groups[key] ?? []).sorted { $0.persistentID < $1.persistentID }
-      guard Set(tracks.map(\.name)).count > 1 else { return nil }
-      let songs = tracks.map { "\"\($0.name)\" [\($0.persistentID)]" }.joined(separator: ", ")
-      return AlbumFinding(
-        persistentID: nil, code: .duplicateTrackNumber,
-        detail:
-          "album=\(key.album.name) discNumber=\(key.album.discNumber) trackNumber=\(key.trackNumber) songs=\(songs)",
-        related: tracks.map(\.persistentID))
-    }
+    AlbumIndex(self).duplicateTrackNumberFindings
   }
 }

@@ -13,7 +13,7 @@ private struct TitleKey: Hashable {
   let title: String
 }
 
-extension Array where Element == Track {
+extension AlbumIndex {
   /// One finding for each album of one owner that has more than one name with the same title once
   /// the suffixes are taken off, such as "Fade" and "Fade (Bonus)", "Embryonic" and "Embryonic
   /// (Alternate)", or "Substance [Disc 1]" and "Substance (Remastered)". These are albums that
@@ -25,16 +25,18 @@ extension Array where Element == Track {
   /// found again. Like `albumSplit`, it only logs: the names are for Music to fix.
   package var albumTitleVariantFindings: [AlbumFinding] {
     var suffixes = AlbumNameSuffixes()
-    let groups = Dictionary(grouping: self) { track in
-      TitleKey(
-        owner: track.albumIdentity.owner,
-        title: suffixes.withoutSuffixes(track.album ?? "").lowercased())
+    var groups = [TitleKey: [Int]]()
+    for (index, album) in albums.enumerated() {
+      let key = TitleKey(
+        owner: album.identity.owner,
+        title: suffixes.withoutSuffixes(album.identity.name).lowercased())
+      groups[key, default: []].append(index)
     }
     return groups.keys.filter { !$0.title.isEmpty }.sorted {
       ($0.owner, $0.title) < ($1.owner, $1.title)
     }
     .compactMap { key in
-      let byName = Dictionary(grouping: groups[key] ?? []) { $0.album ?? "" }
+      let byName = nameStats(of: groups[key] ?? [])
       guard byName.count > 1 else { return nil }
       // Only the disc markers differ: that is `discNameMismatch`.
       let withoutMarkers = Set(byName.keys.map { suffixes.withoutDiscMarker($0).name })
@@ -44,5 +46,18 @@ extension Array where Element == Track {
         persistentID: nil, code: .albumTitleVariant,
         detail: "title=\(title) owner=\(key.owner) names=\(byName.namesDetail)")
     }
+  }
+}
+
+extension Array where Element == Track {
+  /// One finding for each album of one owner that has more than one name with the same title once
+  /// the suffixes are taken off, such as "Fade" and "Fade (Bonus)", "Embryonic" and "Embryonic
+  /// (Alternate)", or "Substance [Disc 1]" and "Substance (Remastered)". These are albums that
+  /// Music does not group, which is what a suffix of a bonus disc, an edition or a volume does.
+  ///
+  /// An album that `discNameFindings` already has, because only the disc markers differ, is not
+  /// found again. Like `albumSplit`, it only logs: the names are for Music to fix.
+  package var albumTitleVariantFindings: [AlbumFinding] {
+    AlbumIndex(self).albumTitleVariantFindings
   }
 }
