@@ -15,8 +15,12 @@ import Foundation
 package struct AlbumIndex: Sendable {
   package struct Album: Sendable {
     package let identity: AlbumIdentity
-    /// The positions in `tracks` of the tracks of the album, in order.
-    package var positions: [Int]
+    /// Where the tracks of the album are in `tracks`, as indices into it, in the order they are
+    /// there. They are not the numbers of the tracks on the album. The tracks of a snapshot are in
+    /// the order of their persistent IDs, so the tracks of an album are spread out: an album of
+    /// three tracks can have `trackIndices` of `[4, 1207, 9981]`. An index is kept and not the
+    /// track, because a track has dozens of strings, and copying them is what this index avoids.
+    package var trackIndices: [Int]
   }
 
   package let tracks: [Track]
@@ -26,13 +30,13 @@ package struct AlbumIndex: Sendable {
   package init(_ tracks: [Track]) {
     var found = [AlbumIdentity: Int]()
     var albums = [Album]()
-    for (position, track) in tracks.enumerated() {
+    for (trackIndex, track) in tracks.enumerated() {
       let identity = track.albumIdentity
       if let index = found[identity] {
-        albums[index].positions.append(position)
+        albums[index].trackIndices.append(trackIndex)
       } else {
         found[identity] = albums.count
-        albums.append(Album(identity: identity, positions: [position]))
+        albums.append(Album(identity: identity, trackIndices: [trackIndex]))
       }
     }
     self.tracks = tracks
@@ -85,7 +89,7 @@ extension AlbumNameStats {
   fileprivate mutating func add(_ album: AlbumIndex.Album) {
     discNumbers.insert(album.identity.discNumber)
     discCounts.insert(album.identity.discCount)
-    tracks += album.positions.count
+    tracks += album.trackIndices.count
   }
 }
 

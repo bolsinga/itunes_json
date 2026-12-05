@@ -31,7 +31,7 @@ extension AlbumIndex {
       }
       .compactMap { album in
         let identity = album.identity
-        let artists = Set(album.positions.map { tracks[$0].artistName?.name ?? "" })
+        let artists = Set(album.trackIndices.map { tracks[$0].artistName?.name ?? "" })
         let reason: String
         if identity.owner == variousArtistsName && !identity.compilation {
           reason = "variousArtistsNotCompilation"
@@ -43,7 +43,7 @@ extension AlbumIndex {
         return AlbumFinding(
           persistentID: nil, code: .compilationFlagMismatch,
           detail:
-            "album=\(identity.name) discNumber=\(identity.discNumber) owner=\(identity.owner) compilation=\(identity.compilation) reason=\(reason) songArtists=\(artists.count) tracks=\(album.positions.count)"
+            "album=\(identity.name) discNumber=\(identity.discNumber) owner=\(identity.owner) compilation=\(identity.compilation) reason=\(reason) songArtists=\(artists.count) tracks=\(album.trackIndices.count)"
         )
       }
   }

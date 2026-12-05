@@ -95,7 +95,7 @@ extension AlbumIndex {
       .compactMap { key in
         let members = groups[key] ?? []
         var counts = [AlbumIdentity: Int]()
-        for index in members { counts[albums[index].identity] = albums[index].positions.count }
+        for index in members { counts[albums[index].identity] = albums[index].trackIndices.count }
 
         var reasons = Set<AlbumSplitReason>()
         let byOwner = Dictionary(grouping: counts.keys, by: \.owner)
@@ -111,7 +111,7 @@ extension AlbumIndex {
         }
         let common = variants[0].key
         let outliers = members.filter { albums[$0].identity != common }
-          .flatMap { albums[$0].positions }.map { tracks[$0].persistentID }.sorted()
+          .flatMap { albums[$0].trackIndices }.map { tracks[$0].persistentID }.sorted()
         let variantText = variants.map {
           "(owner=\($0.key.owner) trackCount=\($0.key.trackCount) discCount=\($0.key.discCount) compilation=\($0.key.compilation) tracks=\($0.value))"
         }.joined(separator: " ")

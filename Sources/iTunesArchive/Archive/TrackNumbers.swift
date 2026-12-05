@@ -14,14 +14,14 @@ extension AlbumIndex {
   /// that is more than one song").
   package var duplicateTrackNumberFindings: [AlbumFinding] {
     // The tracks of each album that have a number that another track of the album has.
-    var found = [(album: Int, trackNumber: Int, positions: [Int])]()
-    for (index, album) in albums.enumerated() where album.positions.count > 1 {
+    var found = [(album: Int, trackNumber: Int, trackIndices: [Int])]()
+    for (index, album) in albums.enumerated() where album.trackIndices.count > 1 {
       var byNumber = [Int: [Int]]()
-      for position in album.positions {
-        byNumber[tracks[position].trackNumber ?? 0, default: []].append(position)
+      for trackIndex in album.trackIndices {
+        byNumber[tracks[trackIndex].trackNumber ?? 0, default: []].append(trackIndex)
       }
-      for (number, positions) in byNumber where positions.count > 1 {
-        found.append((index, number, positions))
+      for (number, trackIndices) in byNumber where trackIndices.count > 1 {
+        found.append((index, number, trackIndices))
       }
     }
     return found.sorted {
@@ -37,7 +37,7 @@ extension AlbumIndex {
         )
     }
     .compactMap { group in
-      let named = group.positions.map { tracks[$0] }.sorted { $0.persistentID < $1.persistentID }
+      let named = group.trackIndices.map { tracks[$0] }.sorted { $0.persistentID < $1.persistentID }
       guard Set(named.map(\.name)).count > 1 else { return nil }
       let identity = albums[group.album].identity
       let songs = named.map { "\"\($0.name)\" [\($0.persistentID)]" }.joined(separator: ", ")
