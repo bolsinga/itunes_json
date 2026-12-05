@@ -10,8 +10,10 @@ import Testing
 
 @testable import iTunesArchive
 
-/// The album findings, worked out from an `AlbumIndex`, are what they were when each one grouped
-/// the tracks itself (`AlbumFindingsOracle.swift`).
+/// The album findings, worked out from an `AlbumIndex`, on libraries that have every kind of album
+/// that they look for. What each finding says is tested one by one in `AlbumOwnerTests`,
+/// `DiscNamesTests` and `AlbumTitleVariantsTests`. These are what has to be true of all of them
+/// together.
 struct AlbumIndexTests {
   /// A sequence that is always the same, so a failure can be run again.
   private struct Sequence {
@@ -72,30 +74,34 @@ struct AlbumIndexTests {
     return tracks
   }
 
-  @Test func eachFindingIsWhatItWasForGeneratedLibraries() {
-    var codes = [AlbumFindingCode: Int]()
-    for seed in 1...50 {
-      let tracks = library(seed: UInt64(seed), albums: 20 + seed)
-      #expect(tracks.albumSplitFindings == tracks.oracleAlbumSplitFindings, "split \(seed)")
-      #expect(
-        tracks.duplicateTrackNumberFindings == tracks.oracleDuplicateTrackNumberFindings,
-        "duplicate \(seed)")
-      #expect(
-        tracks.compilationFlagFindings == tracks.oracleCompilationFlagFindings,
-        "compilation \(seed)"
-      )
-      #expect(tracks.discNameFindings == tracks.oracleDiscNameFindings, "disc \(seed)")
-      #expect(
-        tracks.albumTitleVariantFindings == tracks.oracleAlbumTitleVariantFindings, "title \(seed)")
-      #expect(tracks.albumFindings == tracks.oracleAlbumFindings, "all \(seed)")
-      for finding in tracks.oracleAlbumFindings { codes[finding.code, default: 0] += 1 }
+  /// The tracks in another order, which is always the same for a seed.
+  private func reordered(_ tracks: [Track], seed: UInt64) -> [Track] {
+    var random = Sequence(state: seed)
+    var result = tracks
+    for index in result.indices.reversed() where index > 0 {
+      result.swapAt(index, random.next(index + 1))
     }
-    // So that they are not equal for having nothing in them.
+    return result
+  }
+
+  @Test func theFindingsDoNotDependOnTheOrderOfTheTracks() {
+    var codes = [AlbumFindingCode: Int]()
+    for seed in 1...30 {
+      let tracks = library(seed: UInt64(seed), albums: 20 + seed * 2)
+      let findings = tracks.albumFindings
+      for finding in findings { codes[finding.code, default: 0] += 1 }
+      #expect(tracks.reversed().albumFindings == findings, "reversed \(seed)")
+      for other in 1...3 {
+        let shuffled = reordered(tracks, seed: UInt64(seed * 10 + other))
+        #expect(shuffled.albumFindings == findings, "shuffled \(seed) \(other)")
+      }
+    }
+    // So that they are not the same for having nothing in them.
     for code in [
       AlbumFindingCode.albumSplit, .duplicateTrackNumber, .compilationFlagMismatch,
       .discNameMismatch, .albumTitleVariant,
     ] {
-      #expect((codes[code] ?? 0) >= 40, "\(code): \(codes[code] ?? 0)")
+      #expect((codes[code] ?? 0) >= 20, "\(code): \(codes[code] ?? 0)")
     }
   }
 
@@ -103,16 +109,18 @@ struct AlbumIndexTests {
     for seed in 1...20 {
       let tracks = library(seed: UInt64(seed) * 1000, albums: 30 + seed * 4)
       let together = await AlbumIndex.albumFindings(of: tracks)
-      #expect(together == tracks.oracleAlbumFindings, "seed \(seed)")
       #expect(together == tracks.albumFindings, "seed \(seed)")
+      // In the order they are written.
+      #expect(
+        together
+          == tracks.albumSplitFindings + tracks.duplicateTrackNumberFindings
+          + tracks.compilationFlagFindings + tracks.discNameFindings
+          + tracks.albumTitleVariantFindings, "seed \(seed)")
     }
   }
 
   @Test func noTracksAndOneTrackHaveNoFindings() {
-    let none = [Track]()
-    #expect(none.albumFindings.isEmpty)
-    #expect(none.albumFindings == none.oracleAlbumFindings)
-    let one = [Track(album: "A", artist: "B", name: "C", persistentID: 1)]
-    #expect(one.albumFindings == one.oracleAlbumFindings)
+    #expect([Track]().albumFindings.isEmpty)
+    #expect([Track(album: "A", artist: "B", name: "C", persistentID: 1)].albumFindings.isEmpty)
   }
 }
