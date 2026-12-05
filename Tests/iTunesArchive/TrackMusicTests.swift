@@ -11,34 +11,6 @@ import Testing
 @testable import iTunesArchive
 
 struct TrackMusicTests {
-  /// What `isMusic` was before the part of the kind was moved out, to compare with.
-  private func frozenIsMusic(_ track: Track) -> Bool {
-    if let podcast = track.podcast, podcast { return false }
-    if track.trackCount == nil && track.album != nil && track.kind != nil
-      && track.album == "Voice Memos" && track.kind == "AAC audio file"
-    {
-      return false
-    }
-    if let tVShow = track.tVShow, tVShow { return false }
-
-    let kind: String = track.kind?.lowercased() ?? ""
-    guard !kind.contains(" app") else { return false }
-    guard !kind.contains("book") else { return false }
-    guard !kind.contains("video") else { return false }
-    guard !kind.contains("pdf") else { return false }
-    guard !kind.contains("itunes lp") else { return false }
-    guard !kind.contains("itunes extras") else { return false }
-    guard !kind.contains("internet audio stream") else { return false }
-    guard kind != "quicktime movie file" else { return false }
-    guard track.artistName != nil else { return false }
-    if track.kind == nil, let totalTime = track.totalTime, totalTime == 0,
-      let trackType = track.trackType, trackType == "Remote"
-    {
-      return false
-    }
-    return true
-  }
-
   /// Every kind that the checks name, in other cases, with near misses and odd strings.
   private static let kinds: [String?] = [
     nil, "", " ", "MPEG audio file", "AAC audio file", "Purchased AAC audio file",
@@ -76,15 +48,49 @@ struct TrackMusicTests {
     }
     #expect(tracks.count > 20_000)
 
-    let oracle = tracks.filter { frozenIsMusic($0) }
-    #expect(oracle.count > 0 && oracle.count < tracks.count)
-    #expect(tracks.music.map(\.persistentID) == oracle.map(\.persistentID))
-    #expect(tracks.filter(\.isMusic).map(\.persistentID) == oracle.map(\.persistentID))
-    // One by one, so a difference names the track.
-    let different = tracks.filter { $0.isMusic != frozenIsMusic($0) }.prefix(3).map {
-      "\($0.kind ?? "nil") \($0.persistentID)"
+    let expected = tracks.filter(\.isMusic)
+    // So that they are not the same for having everything or nothing in them.
+    #expect(expected.count > 0 && expected.count < tracks.count)
+    #expect(tracks.music.map(\.persistentID) == expected.map(\.persistentID))
+  }
+
+  private func track(
+    kind: String? = "MPEG audio file", artist: String? = "Artist", albumArtist: String? = nil,
+    podcast: Bool? = nil, tVShow: Bool? = nil, album: String? = "Album", trackCount: Int? = 5,
+    totalTime: Int? = 1000, trackType: String? = nil
+  ) -> Track {
+    Track(
+      album: album, albumArtist: albumArtist, artist: artist, kind: kind, name: "Song",
+      persistentID: 1, podcast: podcast, totalTime: totalTime, trackCount: trackCount,
+      trackType: trackType, tVShow: tVShow)
+  }
+
+  @Test func musicIsATrackThatIsNotOneOfTheOtherThings() {
+    #expect(track().isMusic)
+    #expect(track(kind: "AAC audio file").isMusic)
+    #expect(track(kind: "Purchased AAC audio file").isMusic)
+    // The artist can be the album artist.
+    #expect(track(artist: nil, albumArtist: "Band").isMusic)
+    #expect(track(kind: nil, totalTime: 1000, trackType: "Remote").isMusic)
+
+    #expect(!track(podcast: true).isMusic)
+    #expect(track(podcast: false).isMusic)
+    #expect(!track(tVShow: true).isMusic)
+    #expect(!track(artist: nil, albumArtist: nil).isMusic)
+    #expect(!track(kind: "AAC audio file", album: "Voice Memos", trackCount: nil).isMusic)
+    #expect(track(kind: "AAC audio file", album: "Voice Memos", trackCount: 3).isMusic)
+    // A track of Music that is not there: no kind, no time, and a remote one.
+    #expect(!track(kind: nil, totalTime: 0, trackType: "Remote").isMusic)
+  }
+
+  @Test func theKindsThatAreNotMusicAreNotMusic() {
+    for kind in [
+      "iOS Application", "iPhone app", "Audiobook", "Book", "MPEG-4 video file", "Video",
+      "PDF document", "iTunes LP", "iTunes Extras", "Internet audio stream",
+      "QuickTime movie file", "quicktime movie file",
+    ] {
+      #expect(!track(kind: kind).isMusic, "\(kind)")
     }
-    #expect(different.isEmpty, "\(different)")
   }
 
   @Test func theKindOfAMissingKindAndAnEmptyOneIsTheSame() {
