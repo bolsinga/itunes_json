@@ -282,6 +282,64 @@ struct ArchivePipelineTests {
     #expect(steps == whole)
   }
 
+  @Test func aSnapshotStagedAtTheSameTimeAsItsFindingsIsTheOneStagedOneByOne() async {
+    for snapshot in everyFindingSnapshots {
+      let oneByOne = StagedSnapshot(snapshot)
+      let atOnce = await StagedSnapshot.stage(snapshot)
+      #expect(atOnce.tag == oneByOne.tag)
+      #expect(atOnce.reduction.tracks == oneByOne.reduction.tracks)
+      #expect(atOnce.reduction.findings == oneByOne.reduction.findings)
+      #expect(atOnce.albumFindings == oneByOne.albumFindings)
+      #expect(atOnce.incomplete == oneByOne.incomplete)
+    }
+    #expect(!(await StagedSnapshot.stage(everyFindingSnapshots[1])).albumFindings.isEmpty)
+  }
+
+  private func numbered(_ count: Int) -> [Snapshot] {
+    (1...count).map { Snapshot(tag: "iTunes-V1-2020-01-\(String(format: "%02d", $0))", item: []) }
+  }
+
+  @Test func theSnapshotsAreStagedInTheOrderTheyAreGiven() async throws {
+    let snapshots = numbered(20)
+    var staged = StagedSnapshots(Snapshots(items: snapshots, ending: .finish), ahead: 3)
+    defer { staged.cancel() }
+    var tags = [String]()
+    while let next = try await staged.next() { tags.append(next.tag) }
+    #expect(tags == snapshots.map(\.tag))
+  }
+
+  @Test func noSnapshotsAreNoStagedSnapshots() async throws {
+    var staged = StagedSnapshots(Snapshots(items: [], ending: .finish), ahead: 3)
+    defer { staged.cancel() }
+    #expect(try await staged.next() == nil)
+  }
+
+  @Test func aFailureEndsTheStagedSnapshotsAfterTheOnesBeforeIt() async throws {
+    var staged = StagedSnapshots(Snapshots(items: numbered(5), ending: .fail), ahead: 2)
+    defer { staged.cancel() }
+    var count = 0
+    await #expect(throws: SourceFailure.self) {
+      while try await staged.next() != nil { count += 1 }
+    }
+    #expect(count == 5)
+  }
+
+  @Test func cancellingWhileWaitingForASnapshotThrowsAndDoesNotEndTheSnapshots() async {
+    let reached = Gate()
+    let task = Task {
+      var staged = StagedSnapshots(Snapshots(items: numbered(2), ending: .hang), ahead: 2)
+      defer { staged.cancel() }
+      var count = 0
+      while try await staged.next() != nil {
+        count += 1
+        if count == 2 { await reached.open() }
+      }
+    }
+    await reached.wait()
+    task.cancel()
+    await #expect(throws: CancellationError.self) { try await task.value }
+  }
+
   @Test func theFindingsAreWrittenInTheSameOrderWhenTheyAreWorkedOutAtOnce() async throws {
     let directory = try makeDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }

@@ -22,11 +22,13 @@ extension Database {
   /// snapshots, and throws `CancellationError`.
   ///
   /// The changes of a snapshot are worked out in the caller's task, which is not the actor, while
-  /// the transaction of the snapshot before it is written, and its album findings are worked out
-  /// at the same time as the rest of it. At most one transaction is being
-  /// written, so the transactions are in tag order, and what is in the archive is always the
-  /// snapshots up to one tag. A run that fails or is cancelled has written every snapshot whose
-  /// changes were handed to the actor, which can be the one after the one it stopped at.
+  /// the transaction of the snapshot before it is written. What of the next snapshots does not
+  /// read the state, which is the reduction of the music and the album findings, is staged a
+  /// few ahead (`StagedSnapshot`), so the task only does what has to be done one snapshot at a
+  /// time. At most one transaction is being written, so the transactions are in tag order, and
+  /// what is in the archive is always the snapshots up to one tag. A run that fails or is
+  /// cancelled has written every snapshot whose changes were handed to the actor, which can be
+  /// the one after the one it stopped at.
   /// - Parameter beforeWrite: Called with the tag, before its transaction is written. For tests.
   @concurrent
   package func archiveSnapshots(
@@ -44,17 +46,16 @@ extension Database {
       .first?.first?.value.integer ?? 0
     let applied = try await withThrowingTaskGroup(of: Void.self) { group in
       var submitted = 0
+      // What of the next snapshots does not read the state is done while this one is applied.
+      var feed = StagedSnapshots(snapshots, ahead: 2)
+      defer { feed.cancel() }
       do {
-        for try await snapshot in snapshots {
+        while let staged = try await feed.next() {
           try Task.checkCancellation()
-          Logger.archiveEngine.info("\(snapshot.tag, privacy: .public)")
-          let prepared = state.prepare(snapshot)
-          // The album findings are of the tracks alone, so they are worked out while the state is
-          // folded, which does not read them. They are in the order `apply` has.
-          let tracks = prepared.reduction.tracks
-          async let albumFindings = AlbumIndex.albumFindings(of: tracks)
+          Logger.archiveEngine.info("\(staged.tag, privacy: .public)")
+          let prepared = state.prepare(staged)
           let folded = state.fold(prepared)
-          let changes = state.finish(prepared, folded, albumFindings: await albumFindings)
+          let changes = state.finish(prepared, folded, albumFindings: prepared.albumFindings)
           // The transaction before this one is finished before the next is started.
           try await group.next()
           submitted += 1
