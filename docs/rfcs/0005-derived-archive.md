@@ -215,7 +215,7 @@ CREATE TABLE IF NOT EXISTS archivestate (
 
 `archivestate.lasttag` is the newest tag applied. An update applies the newest tag in one transaction that also writes `lasttag`. It refuses a tag that is not newer than `lasttag`. A rebuild starts from an empty database and applies every tag, oldest first, in the same way. The tags are ordered by their date, as `archive` orders them today.
 
-The album findings of a snapshot are in a fixed order, since the `findings` table has an autoincrement id that `--verify` compares. Where two album rows differ only in the compilation flag, the one without it is first.
+The album findings of a snapshot are functions of its reduced tracks and nothing else, and they are written in a fixed order (the catalog's, then the album split, the duplicate track numbers, the compilation flag, the disc names, the title variants, the date added's and the plays'), since the `findings` table has an autoincrement id that `--verify` compares. Where two album rows differ only in the compilation flag, the one without it is first.
 
 The changes of a snapshot come from the state in memory and do not read the database, so the changes of the next snapshot are worked out while the transaction of the one before is written, with at most one transaction in flight. The archive is always the snapshots up to one tag. When a run fails or is cancelled, the transaction that is in flight finishes or rolls back as a whole, so what is left is the snapshots up to the last one that was handed over, and an update starts again from `lasttag`. If the source fails after a transaction failed, the error of the transaction is the one reported, since it is of the earlier snapshot.
 
