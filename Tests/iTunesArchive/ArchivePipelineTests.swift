@@ -200,4 +200,151 @@ struct ArchivePipelineTests {
     await #expect(throws: CancellationError.self) { try await run.value }
     #expect(try await db.archiveLastTag() == Self.second)
   }
+
+  // MARK: Album findings at the same time
+
+  private func fullTrack(
+    _ id: UInt, album: String, artist: String, name: String = "Song", albumArtist: String? = nil,
+    trackNumber: Int = 1, trackCount: Int = 3, discNumber: Int = 1, discCount: Int = 1,
+    dateAdded: String = "2020-01-01T00:00:00Z"
+  ) -> Track {
+    Track(
+      album: album, albumArtist: albumArtist, artist: artist, dateAdded: dateAdded,
+      discCount: discCount, discNumber: discNumber, name: "\(name) \(id)", persistentID: id,
+      totalTime: 1000, trackCount: trackCount, trackNumber: trackNumber, year: 2000)
+  }
+
+  /// Every album finding and a date added that changes, so the order the findings are written in
+  /// is checked: the catalog's, the albums', the date added's and then the plays'.
+  private func everyFinding(dateAdded: String) -> [Track] {
+    [
+      // albumSplit: one album, two track counts.
+      fullTrack(1, album: "Split", artist: "A", trackCount: 2),
+      fullTrack(2, album: "Split", artist: "A", trackNumber: 2, trackCount: 3),
+      // duplicateTrackNumber.
+      fullTrack(3, album: "Dup", artist: "B"),
+      fullTrack(4, album: "Dup", artist: "B"),
+      // compilationFlagMismatch: Various Artists with no flag.
+      fullTrack(5, album: "Comp", artist: "C", albumArtist: "Various Artists"),
+      fullTrack(6, album: "Comp", artist: "D", albumArtist: "Various Artists", trackNumber: 2),
+      // discNameMismatch.
+      fullTrack(7, album: "Disc [Disc 1]", artist: "E", discNumber: 1, discCount: 2),
+      fullTrack(8, album: "Disc [Disc 2]", artist: "E", discNumber: 2, discCount: 2),
+      // albumTitleVariant.
+      fullTrack(9, album: "Fade", artist: "F"),
+      fullTrack(10, album: "Fade (Bonus)", artist: "F"),
+      // dateAddedChanged, when the date is not the one before.
+      fullTrack(11, album: "Plain", artist: "G", dateAdded: dateAdded),
+    ]
+  }
+
+  private var everyFindingSnapshots: [Snapshot] {
+    [
+      // Nothing is wrong yet, and then everything is at once, with a date added that changed.
+      Snapshot(
+        tag: Self.first,
+        item: [fullTrack(11, album: "Plain", artist: "G", dateAdded: "2020-01-01T00:00:00Z")]),
+      Snapshot(tag: Self.second, item: everyFinding(dateAdded: "2020-06-15T12:34:56Z")),
+      Snapshot(tag: Self.third, item: everyFinding(dateAdded: "2020-06-15T12:34:56Z")),
+    ]
+  }
+
+  private func makeDirectory() throws -> URL {
+    let directory = FileManager.default.temporaryDirectory.appending(
+      path: "ArchivePipelineTests-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    return directory
+  }
+
+  @Test func theAlbumFindingsAreInTheOrderTheyAreWritten() {
+    let tracks = everyFinding(dateAdded: "2020-01-01T00:00:00Z")
+    #expect(
+      tracks.albumFindings
+        == tracks.albumSplitFindings + tracks.duplicateTrackNumberFindings
+        + tracks.compilationFlagFindings + tracks.discNameFindings
+        + tracks.albumTitleVariantFindings)
+    #expect(Set(tracks.albumFindings.map(\.code)).count == 5)
+  }
+
+  @Test func theStepsOfApplyAreApply() {
+    var steps = ArchiveState()
+    var whole = ArchiveState()
+    for snapshot in everyFindingSnapshots {
+      let prepared = steps.prepare(snapshot)
+      let folded = steps.fold(prepared)
+      let byStep = steps.finish(
+        prepared, folded, albumFindings: prepared.reduction.tracks.albumFindings)
+      let byApply = whole.apply(snapshot)
+      #expect(byStep.findings == byApply.findings)
+      #expect(byStep.songs == byApply.songs)
+      #expect(byStep.dateAddedChanges == byApply.dateAddedChanges)
+    }
+    #expect(steps == whole)
+  }
+
+  @Test func theFindingsAreWrittenInTheSameOrderWhenTheyAreWorkedOutAtOnce() async throws {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+
+    // One by one, with `apply`.
+    let serial = try Database(
+      context: Database.Context(
+        storage: .file(directory.appending(path: "serial.db")), loggingToken: nil))
+    try await serial.prepareArchive()
+    var state = ArchiveState()
+    for snapshot in everyFindingSnapshots {
+      try await serial.writeArchive(state.apply(snapshot))
+    }
+
+    // As the archive step does them.
+    let pipelined = try Database(
+      context: Database.Context(
+        storage: .file(directory.appending(path: "pipelined.db")), loggingToken: nil))
+    _ = try await pipelined.archiveSnapshots(
+      Snapshots(items: everyFindingSnapshots, ending: .finish), total: 3)
+
+    // Every column of every table, the ids of the findings included.
+    let differences = try await serial.archiveDifferences(
+      rebuiltAt: directory.appending(path: "pipelined.db").path)
+    #expect(differences.isEmpty, "\(differences)")
+
+    // So that it is not equal for having nothing in it.
+    let codes = try await pipelined.execute(
+      query: "SELECT DISTINCT code FROM findings ORDER BY code", arguments: []
+    ).first?.compactMap { $0.first?.value.string }
+    #expect(
+      codes == [
+        "albumSplit", "albumTitleVariant", "compilationFlagMismatch", "dateAddedChanged",
+        "discNameMismatch", "duplicateTrackNumber",
+      ])
+
+    // Written in the order of the findings: the albums', and then the date added's.
+    let written = try await pipelined.execute(
+      query: "SELECT code FROM findings WHERE tag = '\(Self.second)' ORDER BY id", arguments: []
+    ).first?.compactMap { $0.first?.value.string }
+    #expect(
+      written == [
+        "albumSplit", "duplicateTrackNumber", "compilationFlagMismatch", "discNameMismatch",
+        "albumTitleVariant", "dateAddedChanged",
+      ])
+    await serial.close()
+    await pipelined.close()
+  }
+
+  @Test func theSameFindingsComeEveryTime() async throws {
+    var results = Set<[String]>()
+    for _ in 0..<25 {
+      let db = try database()
+      _ = try await db.archiveSnapshots(
+        Snapshots(items: everyFindingSnapshots, ending: .finish), total: 3)
+      let rows = try await db.execute(
+        query: "SELECT id, tag, code, detail FROM findings ORDER BY id", arguments: []
+      ).first?.map { $0.map(\.value.description).joined(separator: "|") }
+      results.insert(rows ?? [])
+      await db.close()
+    }
+    #expect(results.count == 1)
+    // Each of the six is written once, since the later snapshots repeat them.
+    #expect(results.first?.count == 6)
+  }
 }

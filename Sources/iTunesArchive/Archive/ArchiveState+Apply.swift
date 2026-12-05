@@ -12,7 +12,35 @@ extension ArchiveState {
   /// the newest one to the state the earlier ones left, so both give the same changes.
   ///
   /// The caller gives the snapshots in tag order and does not give one twice.
+  ///
+  /// This is `prepare`, `fold` and `finish` one after the other. A caller that can do more than
+  /// one thing at once runs `Array<Track>.albumFindings` for the tracks of the prepared snapshot
+  /// beside `fold`, which does not read them, and gives the findings to `finish`.
   package mutating func apply(_ snapshot: Tag<[Track]>) -> SnapshotChanges {
+    let prepared = prepare(snapshot)
+    let folded = fold(prepared)
+    return finish(prepared, folded, albumFindings: prepared.reduction.tracks.albumFindings)
+  }
+
+  /// What `prepare` leaves for `fold` and `finish`.
+  package struct PreparedSnapshot {
+    fileprivate let tag: String
+    package let reduction: CatalogReduction
+  }
+
+  /// What `fold` leaves for `finish`.
+  package struct FoldedSnapshot {
+    fileprivate var folded: Folded
+    fileprivate var dateAddedFindings: [(Finding, String)]
+    fileprivate var newAdded: [DateRow]
+    fileprivate var newReleased: [DateRow]
+    fileprivate var dateAddedChanges: [DateAddedChangeRow]
+    fileprivate var linked: [SuccessorRow]
+  }
+
+  /// The first step of `apply`: the music of the snapshot, reduced to valid tracks, which the
+  /// state has to say. The album findings are of the tracks it leaves.
+  package mutating func prepare(_ snapshot: Tag<[Track]>) -> PreparedSnapshot {
     let tag = snapshot.tag
 
     // Only music is archived, as for the flat databases: podcasts, voice memos, videos, books and
@@ -29,13 +57,14 @@ extension ArchiveState {
         ]
       )
     }
+    return PreparedSnapshot(tag: tag, reduction: reduction)
+  }
 
-    var findings = reduction.findings.map { (Finding.catalog($0), tag) }
-    findings += reduction.tracks.albumSplitFindings.map { (.album($0), tag) }
-    findings += reduction.tracks.duplicateTrackNumberFindings.map { (.album($0), tag) }
-    findings += reduction.tracks.compilationFlagFindings.map { (.album($0), tag) }
-    findings += reduction.tracks.discNameFindings.map { (.album($0), tag) }
-    findings += reduction.tracks.albumTitleVariantFindings.map { (.album($0), tag) }
+  /// The second step of `apply`: each valid track, in order, which is the work that changes the
+  /// state. It does not read the album findings.
+  package mutating func fold(_ prepared: PreparedSnapshot) -> FoldedSnapshot {
+    let tag = prepared.tag
+    let reduction = prepared.reduction
 
     // A track that is not valid yet is kept, until it is.
     let invalidIDs = Set(reduction.invalid.map(\.persistentID))
@@ -44,6 +73,7 @@ extension ArchiveState {
     }
 
     var folded = Folded()
+    var dateAddedFindings = [(Finding, String)]()
     var newAdded = [DateRow]()
     var newReleased = [DateRow]()
     var dateAddedChanges = [DateAddedChangeRow]()
@@ -79,7 +109,7 @@ extension ArchiveState {
                 previous: lastDateAddedChange(of: id) ?? first,
                 now: date, dateModified: track.dateModified ?? "", kind: track.kind ?? "",
                 trackType: track.trackType ?? "", adopted: adopt))
-            findings.append(
+            dateAddedFindings.append(
               (
                 .timeline(
                   TimelineFinding(
@@ -121,14 +151,29 @@ extension ArchiveState {
     }
 
     let linked = linkSuccessors(tag: tag, into: &folded)
+    return FoldedSnapshot(
+      folded: folded, dateAddedFindings: dateAddedFindings, newAdded: newAdded,
+      newReleased: newReleased, dateAddedChanges: dateAddedChanges, linked: linked)
+  }
 
-    let records = record(findings + folded.findings, tag: tag)
+  /// The last step of `apply`: the findings, in the order they are written to the archive (the
+  /// catalog's, the album's, the date added's, and then the plays'), and the changes.
+  package mutating func finish(
+    _ prepared: PreparedSnapshot, _ folded: FoldedSnapshot, albumFindings: [AlbumFinding]
+  ) -> SnapshotChanges {
+    let tag = prepared.tag
+    let reduction = prepared.reduction
+    var findings = reduction.findings.map { (Finding.catalog($0), tag) }
+    findings += albumFindings.map { (.album($0), tag) }
+    findings += folded.dateAddedFindings
+
+    let records = record(findings + folded.folded.findings, tag: tag)
     return SnapshotChanges(
-      tag: tag, songs: reduction.tracks, plays: folded.plays, successors: linked,
-      dateAddedChanges: dateAddedChanges,
-      playStates: folded.states,
-      musicCounts: folded.musicCounts,
-      added: newAdded, released: newReleased, findings: records,
+      tag: tag, songs: reduction.tracks, plays: folded.folded.plays, successors: folded.linked,
+      dateAddedChanges: folded.dateAddedChanges,
+      playStates: folded.folded.states,
+      musicCounts: folded.folded.musicCounts,
+      added: folded.newAdded, released: folded.newReleased, findings: records,
       activeOtherFindings: activeOtherFindings.sorted {
         ($0.code, $0.detail) < ($1.code, $1.detail)
       },
@@ -136,7 +181,7 @@ extension ArchiveState {
   }
 
   /// The rows and findings that folding observations gives.
-  private struct Folded {
+  fileprivate struct Folded {
     var plays = [PlayRow]()
     var states = [UInt: PlayState]()
     var musicCounts = [UInt: Int]()
