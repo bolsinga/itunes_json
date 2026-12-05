@@ -43,8 +43,8 @@ package struct ArchiveEngine: Sendable {
   }
 
   /// Applies the snapshots after the newest one the file has, one transaction each, and makes the
-  /// file if it is not there. A run that is cancelled leaves the snapshots before the one it was
-  /// applying.
+  /// file if it is not there. A run that is cancelled leaves the snapshots up to one tag, which is
+  /// the one it was writing when it stopped, since the next one is worked out during the write.
   package func update(
     from source: some ArchiveSnapshotSource,
     progress: @escaping @Sendable (ArchiveProgress) -> Void = { _ in }
