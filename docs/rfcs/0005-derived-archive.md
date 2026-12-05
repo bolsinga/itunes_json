@@ -70,7 +70,7 @@ Because the catalog is set from the newest data and not from a replay, there are
   - **When it is written.** Tracks are grouped by album name and disc number. A group is a split when it would become more than one album row for one of two reasons. Either the tracks have the same owner and differ in track count, disc count or compilation flag, or at least one track has the compilation flag and the tracks differ in owner. Albums with the same name by different artists are not a split, because neither has the compilation flag.
   - **What it holds.** The album name and disc number, the reason, each variant (the owner, track count, disc count and compilation flag) with how many tracks have it, and the persistent IDs of the tracks that are not in the most common variant. These are the tracks to look at in Music, and they show whether taking the most common value would be right.
 - **Only music.** The archive has the tracks that `Track.isMusic` accepts, as the old flat databases did. Podcasts, voice memos, TV shows, videos, books, apps and a track with no artist are left out of the catalog and the timeline, without a finding.
-- **Tracks that are no longer in the library.** Their rows stay, with the attributes of the last snapshot that had them. Their plays are part of the listening history. This is decided. `songs` has a `lastseen` column, the tag of the newest snapshot that has the track, and a `removedsongs` view lists the songs whose `lastseen` is not `archivestate.lasttag`.
+- **Tracks that are no longer in the library.** Their rows stay, with the attributes of the last snapshot that had them. Their plays are part of the listening history. This is decided. `songsgone` has a row for each song that is not in the newest snapshot, with the tag of the newest snapshot that had it (`lastseen`), and the `removedsongs` view lists those songs. The `songlastseen` view gives the tag of the newest snapshot that has each song, for a song that is not gone too.
 - **Invalid tracks.** A track that lacks a required number (RFC 0004, "Missing values") in every snapshot that has it gets a finding (`invalidTrack`, naming what is missing). The track is left out of the catalog and the timeline. This is the 132 tracks with year 0 and the 17 with no track count in the newest snapshot. It is a data problem to fix in Music. This is decided: the track is excluded, not given an unknown value, and when it is fixed its whole history is folded, with no rebuild. See "Invalid tracks" for how.
 
 - **Play before the date added (decided, [#989](https://github.com/bolsinga/itunes_json/issues/989)).** A play that is dated more than a day before the song's date added is a sign that the date added was reset (a file added again, or a bulk import), or that the plays came from another ID of the same track. `playBeforeAdded` is written once for a song, for the first such play, with the play date and the date added. A play that is carried to a successor counts too. The date added stays the first one that was seen, and the `added` table is not changed. The `playsbeforeadded` view lists the songs with the first play, the date added and the days between, so they can be listed without reading the findings. The first full run has 7: 5 White Denim songs from the 2009-02-09 import, Spent "Unwrapped, Ungiven" (carried from the old ID) and Alan Jackson "It's Five O'Clock Somewhere".
@@ -189,6 +189,12 @@ CREATE TABLE IF NOT EXISTS findings (
   code TEXT NOT NULL,
   detail TEXT NOT NULL
 ) STRICT;
+CREATE TABLE IF NOT EXISTS songsgone (
+  itunesid TEXT NOT NULL PRIMARY KEY, -- a song that is not in the newest snapshot
+  lastseen TEXT NOT NULL,            -- the tag of the newest snapshot that had it
+  FOREIGN KEY(itunesid) REFERENCES songs(itunesid),
+  CHECK(length(lastseen) > 0)
+) STRICT, WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS snapshots (
   tag TEXT NOT NULL PRIMARY KEY,     -- every snapshot that was applied, in the same transaction
   date TEXT NOT NULL                 -- the day in its tag, "2025-01-01" for iTunes-V40-2025-01-01.02, '' if the tag has none
@@ -197,10 +203,21 @@ CREATE TABLE IF NOT EXISTS archivestate (
   key TEXT NOT NULL PRIMARY KEY,     -- lasttag, schemaversion, toolversion
   value TEXT NOT NULL
 ) STRICT;
+
+-- songs (RFC 0004) loses its lastseen column and the CHECK(length(lastseen) > 0) that went with it.
+-- Every other column of songs is as it was. songsgone, above, has what lastseen was for.
+
+CREATE VIEW IF NOT EXISTS removedsongs AS
+  SELECT s.*, g.lastseen AS lastseen FROM songs s
+  JOIN songsgone g ON g.itunesid = s.itunesid;
+CREATE VIEW IF NOT EXISTS songlastseen AS
+  SELECT s.itunesid AS itunesid,
+    COALESCE(g.lastseen, (SELECT value FROM archivestate WHERE key = 'lasttag')) AS lastseen
+  FROM songs s LEFT JOIN songsgone g ON g.itunesid = s.itunesid;
 ```
 
 - **`UNIQUE(date)` is gone from `plays`.** `count` is the derived total, which can differ from Music's count where Music reset it. `plays` stores both `delta` and `count`, so queries that read `plays.count` keep working. They are written in the same insert, and a test checks that `count` is the running sum of `delta`. This is decided.
-- **`songs` gets `lastseen TEXT NOT NULL`**, the tag of the newest snapshot that has the track, and a `removedsongs` view.
+- **`songsgone` (version 8)** has a row for each song that is not in the newest snapshot: `itunesid` and `lastseen`, the tag of the newest snapshot that had the song. A song gets a row when a snapshot does not have it and the one before did (with the tag of that snapshot), and loses it when it comes back. `songs` no longer has the `lastseen` column, or the check on it. It was set by every snapshot on every song, so every row was written every time, though nothing about almost all of them had changed, and that was the longest part of building an archive. Now a snapshot writes the rows of the catalog that are new or different (see "Update and rebuild"). The `songlastseen` view is `lastseen` as it was, `COALESCE(songsgone.lastseen, archivestate.lasttag)`, and `removedsongs` has the columns of `songs` and `lastseen`. The table is compared by `archive --verify`.
 - **`albums.artistid` is the album owner**, not the track's artist (see "Catalog rules"). `songs.artistid` stays the track's artist.
 - **`artistids` and `albumids` are removed.**
 - **There are no lax flags.** The rules produce data that satisfies the strict schema, so lax is not needed.
@@ -208,12 +225,14 @@ CREATE TABLE IF NOT EXISTS archivestate (
 - **`snapshots` (version 7)** has a row for each snapshot that was applied, so the number of snapshots of a year is counted from facts and not guessed from other tables. Only a snapshot that changed a play count has a `plays.tag`, and a tag with no changes has no row anywhere else. `date` is the day in the tag's stamp, which is the day the backup was made, so a year of snapshots has no time zone. A tag that is not a structured tag has `''` and is not counted in a year. A stored count for each year was not used, since it is derived from the rows and could disagree with them. The table is `WITHOUT ROWID`, so the text key is the table and there is no second index for it, which measured about 70 KB for 1,600 snapshots against 125 KB with it. The row is written in the transaction of the snapshot, so a refused snapshot has none, and the table is compared by `archive --verify`. An archive of version 6 has no rows for the snapshots it applied, so it has to be built again.
 - **`dateaddedchanges`** has the columns that "Date added and date released" lists. Its rows are compared by `archive --verify`.
 - **`successors`** has `itunesid`, `successor`, `tag` (the snapshot that linked them) and `carried` (the plays added to the successor). Its rows are compared by `archive --verify`. `lastplays` takes the newest date and the highest total of each song, since a carried row can be dated before the successor's own plays.
-- **Schema version.** The archive keeps `schemaversion` (now 7). An archive of another version has other tables, so `prepareArchive` refuses it, and the archive has to be built again with `--clear`.
-- **Views.** `lastplays` and `tracks` keep their meaning, except that `tracks` leaves out a song that has a successor. `removedsongs`, `sharedplaydates`, `playsbeforeadded`, `dateaddedchangebatches` and `finalsuccessors` are new. The SQL is in `ArchiveSchema.swift`, and `Database.prepareArchive()` creates it and turns on foreign keys for the connection.
+- **Schema version.** The archive keeps `schemaversion` (now 8). An archive of another version has other tables, so `prepareArchive` refuses it, and the archive has to be built again with `--clear`.
+- **Views.** `lastplays` and `tracks` keep their meaning, except that `tracks` leaves out a song that has a successor. `removedsongs`, `songlastseen`, `sharedplaydates`, `playsbeforeadded`, `dateaddedchangebatches` and `finalsuccessors` are new. The SQL is in `ArchiveSchema.swift`, and `Database.prepareArchive()` creates it and turns on foreign keys for the connection.
 
 ### Update and rebuild
 
 `archivestate.lasttag` is the newest tag applied. An update applies the newest tag in one transaction that also writes `lasttag`. It refuses a tag that is not newer than `lasttag`. A rebuild starts from an empty database and applies every tag, oldest first, in the same way. The tags are ordered by their date, as `archive` orders them today.
+
+The catalog is written as changes. The `Database` that writes keeps what `artists`, `albums`, `songs` and `songsgone` have in memory (`CatalogMirror`), read from the tables when the first snapshot is written, so an update and a rebuild start from what the database has. A snapshot writes the artists, albums and songs that are new or different, the songs that are not in it but were in the one before (into `songsgone`), and the songs that came back (out of it). New rows are written in the order they always were, so they get the same ids. What a transaction changed in the mirror is applied after it commits, so a snapshot that fails leaves the mirror as it was. An album or an artist can be unused only when a song moved to another one, so only then are the unused ones looked for and removed, and removed from the mirror.
 
 The album findings of a snapshot are functions of its reduced tracks and nothing else, and they are written in a fixed order (the catalog's, then the album split, the duplicate track numbers, the compilation flag, the disc names, the title variants, the date added's and the plays'), since the `findings` table has an autoincrement id that `--verify` compares. Where two album rows differ only in the compilation flag, the one without it is first.
 
@@ -221,7 +240,7 @@ The changes of a snapshot come from the state in memory and do not read the data
 
 Updates come from a separate `archive` run, and `backup` stays as it is. This is decided. A verify mode (`archive --verify`) rebuilds every snapshot up to the archive's `lasttag` into a temporary file and compares every column of every table with the archive, except the tool version, and it lists the rows that only one of them has. Once that is trusted, `backup` can get an option that runs both in one go.
 
-An update reads the state it needs from the database (`Database.loadArchiveState()`). Almost all of it is in the tables: the play state, the derived totals, the first dates, `lastseen`, the owner of each play date, and the last finding of each song and code. Three things are not, and `archivestate` keeps them: the findings that are not about a song that the last snapshot had (`activefindings`), the required numbers of a song that has no row because it never had all of them (`partialattributes`), and what a song that has no row has shown (`pendingtracks`). They are written in the same transaction as the snapshot. A rebuild and an update must give the same database. That gives a check for the period the author wants, when the repository and the database are both updated each day: build the database again from the whole history into a temporary file and compare every table with the updated one. A difference means a bug in the rules or in the step.
+An update reads the state it needs from the database (`Database.loadArchiveState()`). Almost all of it is in the tables: the play state, the derived totals, the first dates, which songs are gone (`songsgone`), the owner of each play date, and the last finding of each song and code. Three things are not, and `archivestate` keeps them: the findings that are not about a song that the last snapshot had (`activefindings`), the required numbers of a song that has no row because it never had all of them (`partialattributes`), and what a song that has no row has shown (`pendingtracks`). They are written in the same transaction as the snapshot. A rebuild and an update must give the same database. That gives a check for the period the author wants, when the repository and the database are both updated each day: build the database again from the whole history into a temporary file and compare every table with the updated one. A difference means a bug in the rules or in the step.
 
 ### Invalid tracks
 

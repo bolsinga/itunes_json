@@ -38,6 +38,7 @@ extension Database {
   /// Turns on foreign keys and creates the tables and views if they are not there. Call it each
   /// time an archive is opened, because the pragma is for one connection.
   package func prepareArchive() throws {
+    catalogMirror = nil
     try execute("PRAGMA foreign_keys = ON")
     try transaction { db in
       // An archive of another schema version has other tables, and `CREATE TABLE IF NOT EXISTS`
@@ -72,18 +73,27 @@ extension Database {
       $0 < $1
     }
   ) throws {
-    try transaction { db in
-      if let last = try db.readArchiveState("lasttag"), !isOrderedBefore(last, changes.tag) {
+    let delta = try transaction { db -> CatalogMirror.CatalogDelta in
+      let last = try db.readArchiveState("lasttag")
+      if let last, !isOrderedBefore(last, changes.tag) {
         throw ArchiveWriteError.notNewer(tag: changes.tag, lastTag: last)
       }
-      try db.writeCatalog(changes)
+      var delta = try db.writeCatalog(changes, previousTag: last)
       try db.writeTimeline(changes)
       try db.writeFindings(changes.findings)
-      try db.removeUnusedRows(tag: changes.tag)
+      // An album or an artist is unused only when a song moved to another one.
+      if delta.movedSong {
+        let removed = try db.removeUnusedRows(tag: changes.tag)
+        delta.removedAlbums = removed.albums
+        delta.removedArtists = removed.artists
+      }
       try db.writeCarryOver(changes)
       try db.writeSnapshot(changes.tag)
       try db.setArchiveState("lasttag", changes.tag)
+      return delta
     }
+    // The transaction is committed, so the mirror is what the tables have.
+    catalogMirror?.apply(delta)
   }
 }
 
@@ -137,9 +147,17 @@ extension Array where Element == String {
 }
 
 extension Database {
-  /// Sets the artists, albums and songs of the snapshot to what it has. A song that is not in the
-  /// snapshot keeps its row.
-  fileprivate func writeCatalog(_ changes: SnapshotChanges) throws {
+  /// Sets the artists, albums and songs of the snapshot to what it has, writing the rows that are
+  /// new or different from what the tables have (`CatalogMirror`). A song that is not in the
+  /// snapshot keeps its row, and is gone (`songsgone`) since the snapshot before.
+  ///
+  /// New rows are written in the order they always were, so they get the same ids.
+  fileprivate func writeCatalog(_ changes: SnapshotChanges, previousTag: String?) throws
+    -> CatalogMirror.CatalogDelta
+  {
+    let mirror = try loadedCatalogMirror()
+    var delta = CatalogMirror.CatalogDelta()
+
     // Artists: the sort name is the one the artist's tracks have. A name that is only the owner of
     // an album takes the sort name of the owner.
     var trackArtistSort = [String: String]()
@@ -171,11 +189,16 @@ extension Database {
       let sortName =
         trackArtistSort[name].flatMap { $0.isEmpty ? nil : $0 } ?? ownerSorts[name]?.mostCommon
         ?? ""
+      if let known = mirror.artists[name], known.sortName == sortName {
+        artistIDs[name] = known.id
+        continue
+      }
       try run(upsertArtist, [.string(name), .string(sortName)])
       guard let id = try run(selectArtist, [.string(name)]).first?.first?.value.integer else {
         throw DatabaseError.cannotStep("no artist \(name)")
       }
       artistIDs[name] = id
+      delta.artists[name] = CatalogMirror.ArtistRow(id: id, sortName: sortName)
     }
 
     // Albums: an album is its identity. The sort name is the one its tracks have.
@@ -209,12 +232,21 @@ extension Database {
         < ($1.owner, $1.name, $1.discNumber, $1.trackCount, $1.discCount, $1.compilation ? 1 : 0)
     }
     for identity in identities {
+      let ownerID = artistIDs[identity.owner] ?? 0
+      let sortName = (albumSorts[identity] ?? []).filter { !$0.isEmpty }.mostCommon
+      let albumKey = CatalogMirror.AlbumKey(
+        artistID: ownerID, name: identity.name, trackCount: identity.trackCount,
+        discCount: identity.discCount, discNumber: identity.discNumber,
+        compilation: identity.compilation)
+      if let known = mirror.albums[albumKey], known.sortName == sortName {
+        albumIDs[identity] = known.id
+        continue
+      }
       let key: [Value] = [
-        .integer(artistIDs[identity.owner] ?? 0), .string(identity.name),
+        .integer(ownerID), .string(identity.name),
         .integer(Int64(identity.trackCount)), .integer(Int64(identity.discCount)),
         .integer(Int64(identity.discNumber)), .integer(identity.compilation ? 1 : 0),
       ]
-      let sortName = (albumSorts[identity] ?? []).filter { !$0.isEmpty }.mostCommon
       try run(
         upsertAlbum,
         [key[0], key[1], .string(sortName), key[2], key[3], key[4], key[5]])
@@ -222,34 +254,71 @@ extension Database {
         throw DatabaseError.cannotStep("no album \(identity.name)")
       }
       albumIDs[identity] = id
+      delta.albums[albumKey] = CatalogMirror.AlbumRow(id: id, sortName: sortName)
     }
 
-    // Songs.
+    // Songs. A song is written when it is new, when something about it is different, and when it
+    // comes back after it was gone.
     let upsertSong = try prepare(
       """
-      INSERT INTO songs (itunesid, name, sortname, artistid, albumid, composer, tracknumber, year, duration, comments, genre, lastseen)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO songs (itunesid, name, sortname, artistid, albumid, composer, tracknumber, year, duration, comments, genre)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(itunesid) DO UPDATE SET name = excluded.name, sortname = excluded.sortname,
         artistid = excluded.artistid, albumid = excluded.albumid, composer = excluded.composer,
         tracknumber = excluded.tracknumber, year = excluded.year, duration = excluded.duration,
-        comments = excluded.comments, genre = excluded.genre, lastseen = excluded.lastseen
+        comments = excluded.comments, genre = excluded.genre
       """)
-    defer { upsertSong.close() }
+    let deleteGone = try prepare("DELETE FROM songsgone WHERE itunesid = ?")
+    let insertGone = try prepare("INSERT INTO songsgone (itunesid, lastseen) VALUES (?, ?)")
+    defer {
+      upsertSong.close()
+      deleteGone.close()
+      insertGone.close()
+    }
+    var seen = Set<UInt>(minimumCapacity: changes.songs.count)
     for track in changes.songs {
       guard let artist = track.artistName else {
         throw ArchiveWriteError.noArtist(persistentID: track.persistentID)
       }
+      let id = track.persistentID
+      seen.insert(id)
       let song = track.songName
+      let row = CatalogMirror.SongRow(
+        name: song.name, sortName: song.sorted, artistID: artistIDs[artist.name] ?? 0,
+        albumID: albumIDs[track.albumIdentity] ?? 0, composer: track.songComposer,
+        trackNumber: track.trackNumber ?? 0, year: track.year ?? 0, duration: track.totalTime ?? 0,
+        comments: track.songComments, genre: track.songGenre)
+      let old = delta.songs[id] ?? mirror.songs[id]
+      let wasGone = mirror.gone.contains(id)
+      if let old, old == row, !wasGone { continue }
+      if let old, old.artistID != row.artistID || old.albumID != row.albumID {
+        delta.movedSong = true
+      }
       try run(
         upsertSong,
         [
-          .string(track.songPersistentID), .string(song.name), .string(song.sorted),
-          .integer(artistIDs[artist.name] ?? 0), .integer(albumIDs[track.albumIdentity] ?? 0),
-          .string(track.songComposer), .integer(Int64(track.trackNumber ?? 0)),
-          .integer(Int64(track.year ?? 0)), .integer(Int64(track.totalTime ?? 0)),
-          .string(track.songComments), .string(track.songGenre), .string(changes.tag),
+          .string(track.songPersistentID), .string(row.name), .string(row.sortName),
+          .integer(row.artistID), .integer(row.albumID), .string(row.composer),
+          .integer(Int64(row.trackNumber)), .integer(Int64(row.year)),
+          .integer(Int64(row.duration)), .string(row.comments), .string(row.genre),
         ])
+      delta.songs[id] = row
+      if wasGone {
+        try run(deleteGone, [.string(track.songPersistentID)])
+        delta.returned.append(id)
+      }
     }
+
+    // A song that was in the snapshot before and is not in this one was last seen then.
+    if let previousTag {
+      let leavers = mirror.songs.keys.filter { !seen.contains($0) && !mirror.gone.contains($0) }
+        .sorted()
+      for id in leavers {
+        try run(insertGone, [.string(String(id)), .string(previousTag)])
+      }
+      delta.left = leavers
+    }
+    return delta
   }
 }
 
@@ -351,7 +420,8 @@ extension Database {
 
   /// Deletes an album that no song refers to, and then an artist that no song or album refers to.
   /// Each is written as a finding with the whole row first.
-  fileprivate func removeUnusedRows(tag: String) throws {
+  @discardableResult
+  fileprivate func removeUnusedRows(tag: String) throws -> (albums: [Int64], artists: [Int64]) {
     let albums = try prepare(
       """
       SELECT al.id, ar.name, al.name, al.sortname, al.trackcount, al.disccount, al.discnumber, al.compilation
@@ -374,6 +444,8 @@ extension Database {
     }
 
     var removals = [FindingRecord]()
+    var removedAlbums = [Int64]()
+    var removedArtists = [Int64]()
     for row in try run(albums, []) {
       let values = row.map(\.value)
       guard let id = values[0].integer else { continue }
@@ -384,6 +456,7 @@ extension Database {
             "owner=\"\(values[1])\" name=\"\(values[2])\" sortname=\"\(values[3])\" trackcount=\(values[4]) disccount=\(values[5]) discnumber=\(values[6]) compilation=\(values[7])"
         ))
       try run(deleteAlbum, [.integer(id)])
+      removedAlbums.append(id)
     }
     for row in try run(artists, []) {
       let values = row.map(\.value)
@@ -393,8 +466,10 @@ extension Database {
           tag: tag, persistentID: nil, code: "artistRemoved",
           detail: "name=\"\(values[1])\" sortname=\"\(values[2])\""))
       try run(deleteArtist, [.integer(id)])
+      removedArtists.append(id)
     }
     try writeFindings(removals)
+    return (removedAlbums, removedArtists)
   }
 }
 
