@@ -20,31 +20,59 @@ extension Database {
   /// has, in one transaction each. The state comes from the archive, so an empty archive is a
   /// rebuild and an archive that has snapshots is an update. A cancelled task stops between two
   /// snapshots, and throws `CancellationError`.
+  ///
+  /// The changes of a snapshot are worked out in the caller's task, which is not the actor, while
+  /// the transaction of the snapshot before it is written. At most one transaction is being
+  /// written, so the transactions are in tag order, and what is in the archive is always the
+  /// snapshots up to one tag. A run that fails or is cancelled has written every snapshot whose
+  /// changes were handed to the actor, which can be the one after the one it stopped at.
+  /// - Parameter beforeWrite: Called with the tag, before its transaction is written. For tests.
+  @concurrent
   package func archiveSnapshots(
     _ snapshots: some AsyncSequence<Tag<[Track]>, any Error> & Sendable,
     total: Int = 0,
     progress: @escaping @Sendable (ArchiveProgress) -> Void = { _ in },
-    isOrderedBefore: @escaping @Sendable (String, String) -> Bool = TagOrder.isOrderedBefore
+    isOrderedBefore: @escaping @Sendable (String, String) -> Bool = TagOrder.isOrderedBefore,
+    beforeWrite: @escaping @Sendable (String) async -> Void = { _ in }
   ) async throws -> ArchiveRunSummary {
-    try prepareArchive()
-    var state = try loadArchiveState()
-    let rebuild = try archiveLastTag() == nil
+    try await prepareArchive()
+    var state = try await loadArchiveState()
+    let rebuild = try await archiveLastTag() == nil
     let lastFindingID =
-      try execute(query: "SELECT COALESCE(MAX(id), 0) FROM findings", arguments: []).first?.first?
-      .first?.value.integer ?? 0
-    var applied = 0
-    for try await snapshot in snapshots {
-      try Task.checkCancellation()
-      Logger.archiveEngine.info("\(snapshot.tag, privacy: .public)")
+      try await execute(query: "SELECT COALESCE(MAX(id), 0) FROM findings", arguments: []).first?
+      .first?.first?.value.integer ?? 0
+    let applied = try await withThrowingTaskGroup(of: Void.self) { group in
+      var submitted = 0
       do {
-        try writeArchive(state.apply(snapshot), isOrderedBefore: isOrderedBefore)
+        for try await snapshot in snapshots {
+          try Task.checkCancellation()
+          Logger.archiveEngine.info("\(snapshot.tag, privacy: .public)")
+          let changes = state.apply(snapshot)
+          // The transaction before this one is finished before the next is started.
+          try await group.next()
+          submitted += 1
+          let number = submitted
+          group.addTask {
+            await beforeWrite(changes.tag)
+            do {
+              try await self.writeArchive(changes, isOrderedBefore: isOrderedBefore)
+            } catch {
+              throw ArchiveRunError.cannotApply(tag: changes.tag, error: error)
+            }
+            progress(ArchiveProgress(applied: number, total: total))
+          }
+        }
       } catch {
-        throw ArchiveRunError.cannotApply(tag: snapshot.tag, error: error)
+        // The transaction that is being written is of an earlier snapshot than the one that
+        // failed, so if it failed too, its error is the first one.
+        try await group.next()
+        throw error
       }
-      applied += 1
-      progress(ArchiveProgress(applied: applied, total: total))
+      try await group.next()
+      return submitted
     }
-    return try archiveSummary(applied: applied, lastFindingID: lastFindingID, rebuild: rebuild)
+    return try await archiveSummary(
+      applied: applied, lastFindingID: lastFindingID, rebuild: rebuild)
   }
 
   /// Throws if SQLite finds the database to be damaged.
