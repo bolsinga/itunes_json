@@ -20,7 +20,7 @@ extension Database {
 }
 
 extension Database {
-  fileprivate func rows(_ sql: String) throws -> [[Value]] {
+  package func rows(_ sql: String) throws -> [[Value]] {
     let statement = try prepare(sql)
     defer { statement.close() }
     return try run(statement, []).map { $0.map(\.value) }
@@ -28,6 +28,7 @@ extension Database {
 
   fileprivate func readState() throws -> ArchiveState {
     var state = ArchiveState()
+    let lastTag = try readArchiveState("lasttag")
 
     for row in try rows("SELECT itunesid, seencount, seendate, musiccount FROM playstate") {
       guard let id = row[0].persistentID, let count = row[1].integer, let date = row[2].string
@@ -51,12 +52,14 @@ extension Database {
     }
     for row in try rows(
       """
-      SELECT s.itunesid, s.lastseen, s.tracknumber, al.trackcount, s.year, s.duration,
+      SELECT s.itunesid, g.lastseen, s.tracknumber, al.trackcount, s.year, s.duration,
         s.name, ar.name, al.name, al.discnumber
       FROM songs s JOIN albums al ON al.id = s.albumid JOIN artists ar ON ar.id = s.artistid
+      LEFT JOIN songsgone g ON g.itunesid = s.itunesid
       """)
     {
-      guard let id = row[0].persistentID, let lastSeen = row[1].string else { continue }
+      // A song that is not gone is in the newest snapshot.
+      guard let id = row[0].persistentID, let lastSeen = row[1].string ?? lastTag else { continue }
       if let name = row[6].string, let artist = row[7].string, let album = row[8].string,
         let discNumber = row[9].integer, let trackNumber = row[2].integer
       {
@@ -138,7 +141,7 @@ extension Database {
 
 extension Database.Value {
   /// The persistent ID in an `itunesid` column.
-  fileprivate var persistentID: UInt? {
+  package var persistentID: UInt? {
     string.flatMap { UInt($0) }
   }
 }

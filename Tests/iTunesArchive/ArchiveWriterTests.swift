@@ -79,7 +79,7 @@ struct ArchiveWriterTests {
   @Test func playsRejectBadRows() async throws {
     let db = try await database()
     try await db.execute(
-      "INSERT INTO artists (name) VALUES ('A'); INSERT INTO albums (artistid, name, trackcount, disccount, discnumber, compilation) VALUES (1, 'B', 1, 1, 1, 0); INSERT INTO songs (itunesid, name, artistid, albumid, tracknumber, year, duration, lastseen) VALUES ('1', 'S', 1, 1, 1, 2000, 10, 't');"
+      "INSERT INTO artists (name) VALUES ('A'); INSERT INTO albums (artistid, name, trackcount, disccount, discnumber, compilation) VALUES (1, 'B', 1, 1, 1, 0); INSERT INTO songs (itunesid, name, artistid, albumid, tracknumber, year, duration) VALUES ('1', 'S', 1, 1, 1, 2000, 10);"
     )
     try await db.execute(
       "INSERT INTO plays (itunesid, date, delta, count, tag) VALUES ('1', 'd', 2, 2, 't')")
@@ -124,8 +124,10 @@ struct ArchiveWriterTests {
       try await query(db, "SELECT name, trackcount, disccount, discnumber, compilation FROM albums")
         == [["Album", "2", "1", "1", "0"]])
     #expect(
-      try await query(db, "SELECT itunesid, name, lastseen FROM songs ORDER BY itunesid")
-        == [["1", "One", "t1"], ["2", "Two", "t1"]])
+      try await query(
+        db,
+        "SELECT s.itunesid, s.name, l.lastseen FROM songs s JOIN songlastseen l ON l.itunesid = s.itunesid ORDER BY s.itunesid"
+      ) == [["1", "One", "t1"], ["2", "Two", "t1"]])
     #expect(
       try await query(db, "SELECT itunesid, date, delta, count, tag FROM plays")
         == [["1", Self.feb3, "12", "12", "t1"]])
@@ -331,9 +333,9 @@ struct ArchiveWriterTests {
       [track(id: 1, playCount: 5, playDate: Self.mar1), track(id: 2, name: "Other")])
     try await write(db, &state, "t2", [track(id: 2, name: "Other")])
     #expect(
-      try await query(db, "SELECT itunesid, lastseen FROM songs ORDER BY itunesid")
+      try await query(db, "SELECT itunesid, lastseen FROM songlastseen ORDER BY itunesid")
         == [["1", "t1"], ["2", "t2"]])
-    #expect(try await query(db, "SELECT itunesid FROM removedsongs") == [["1"]])
+    #expect(try await query(db, "SELECT itunesid, lastseen FROM removedsongs") == [["1", "t1"]])
     #expect(try await query(db, "SELECT count FROM plays") == [["5"]])
   }
 

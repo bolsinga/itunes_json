@@ -365,6 +365,10 @@ package actor Database {
   private let handle: DatabaseHandle
   private let logging: Logging
 
+  /// What the catalog tables have, once the archive has been written to through this connection.
+  /// See `CatalogMirror`.
+  package var catalogMirror: CatalogMirror?
+
   package init(context: Context) throws {
     self.logging = Logging(token: context.loggingToken)
 
@@ -407,6 +411,7 @@ package actor Database {
   }
 
   package func close() {
+    catalogMirror = nil
     let result = sqlite3_close(handle)
     if result != SQLITE_OK {
       logging.close.error("\(result, privacy: .public)")

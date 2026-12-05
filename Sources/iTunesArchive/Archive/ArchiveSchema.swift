@@ -10,14 +10,14 @@ import Foundation
 /// The tables and views of the derived archive. See RFC 0005, "Schema changes".
 package enum ArchiveSchema {
   /// The version written to `archivestate`. Change it when the tables change.
-  package static let version = "7"
+  package static let version = "8"
 
   /// The tables that verifying compares, with the rows of each that are compared. The tool
   /// version is not compared, because it says which build wrote the archive.
   package static let comparedTables: [(table: String, filter: String)] = [
     ("artists", ""), ("albums", ""), ("songs", ""), ("added", ""), ("released", ""),
     ("plays", ""), ("playstate", ""), ("successors", ""), ("dateaddedchanges", ""),
-    ("findings", ""), ("snapshots", ""),
+    ("findings", ""), ("snapshots", ""), ("songsgone", ""),
     ("archivestate", "WHERE key != 'toolversion'"),
   ]
 
@@ -60,7 +60,6 @@ package enum ArchiveSchema {
       duration INTEGER NOT NULL,
       comments TEXT NOT NULL DEFAULT '',
       genre TEXT NOT NULL DEFAULT '',
-      lastseen TEXT NOT NULL,
       UNIQUE(itunesid, name, sortname, artistid, albumid, composer, tracknumber, year, duration, comments),
       FOREIGN KEY(artistid) REFERENCES artists(id),
       FOREIGN KEY(albumid) REFERENCES albums(id),
@@ -68,9 +67,14 @@ package enum ArchiveSchema {
       CHECK(name != sortname),
       CHECK(tracknumber > 0),
       CHECK(year > 0),
-      CHECK(duration > 0),
-      CHECK(length(lastseen) > 0)
+      CHECK(duration > 0)
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS songsgone (
+      itunesid TEXT NOT NULL PRIMARY KEY,
+      lastseen TEXT NOT NULL,
+      FOREIGN KEY(itunesid) REFERENCES songs(itunesid),
+      CHECK(length(lastseen) > 0)
+    ) STRICT, WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS added (
       itunesid TEXT NOT NULL PRIMARY KEY,
       date TEXT NOT NULL
@@ -228,8 +232,13 @@ package enum ArchiveSchema {
       GROUP BY tag, class
     ;
     CREATE VIEW IF NOT EXISTS removedsongs AS
-      SELECT * FROM songs
-      WHERE lastseen != (SELECT value FROM archivestate WHERE key = 'lasttag')
+      SELECT s.*, g.lastseen AS lastseen FROM songs s
+      JOIN songsgone g ON g.itunesid = s.itunesid
+    ;
+    CREATE VIEW IF NOT EXISTS songlastseen AS
+      SELECT s.itunesid AS itunesid,
+        COALESCE(g.lastseen, (SELECT value FROM archivestate WHERE key = 'lasttag')) AS lastseen
+      FROM songs s LEFT JOIN songsgone g ON g.itunesid = s.itunesid
     ;
     CREATE VIEW IF NOT EXISTS sharedplaydates AS
       SELECT date, COUNT(*) AS songs FROM plays GROUP BY date HAVING COUNT(*) > 1
