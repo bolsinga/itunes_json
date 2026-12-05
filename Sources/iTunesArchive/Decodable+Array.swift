@@ -27,3 +27,13 @@ extension Decodable {
     return try array(from: data)
   }
 }
+
+extension Track {
+  /// The tracks of the JSON of a snapshot. They are read by hand when the JSON is the regular one
+  /// that `JSONEncoder` writes, which is much faster, and with `JSONDecoder` when it is not, so
+  /// the tracks and the errors are the ones `JSONDecoder` gives.
+  package static func snapshot(from data: Data) throws -> [Track] {
+    if let tracks = TrackJSONReader.tracks(in: data) { return tracks }
+    return try array(from: data)
+  }
+}

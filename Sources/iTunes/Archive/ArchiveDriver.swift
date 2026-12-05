@@ -87,7 +87,7 @@ extension Repository: ArchiveSnapshotSource {
     let git = self.git
     let filename = backupFile.filename
     return OrderedReads(tags: tags, window: window) { tag in
-      try Track.array(from: try await git.show(commit: tag, path: filename))
+      try Track.snapshot(from: try await git.show(commit: tag, path: filename))
     }
   }
 
