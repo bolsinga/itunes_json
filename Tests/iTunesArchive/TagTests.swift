@@ -181,4 +181,56 @@ struct TagTests {
       StructuredTag(root: "R", version: 100, stamp: "2025-01-20").next
         == StructuredTag(root: "R", version: 101, stamp: "2025-01-20"))
   }
+
+  // The tags that are only ASCII are read by hand, and the others by the regular expressions.
+  // They have to say the same thing about every string.
+  @Test func readingByHandSaysWhatTheRegularExpressionsSay() {
+    let parser = TagParser()
+    let pieces = [
+      "a", "Z", "_", "0", "7", "V", "12", "-", ".", "--", "..", "iTunes", "-V", ".V",
+      "2024-10-25", "-2024-10-25", "-2024-10-25.", "-2024-10-25.1", "-2024-10-25.01",
+      "-2024-10-251", "-2024-10-2501", "-2024-10-25-empty", " ", "é", "٣", "-٢٠٢٤-١٠-٢٥",
+    ]
+    var state: UInt64 = 0x9E37_79B9_7F4A_7C15
+    func next(_ bound: Int) -> Int {
+      state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+      return Int(state >> 33) % bound
+    }
+    var tagsSeen = 0
+    for _ in 0..<20_000 {
+      let tag = (0..<(1 + next(7))).map { _ in pieces[next(pieces.count)] }.joined()
+      // The regular expression takes a time that doubles with each more word character.
+      guard tag.count <= 20 else { continue }
+      let byRegex = parser.tagPrefixAndStampByRegex(tag)
+      let byHand = parser.tagPrefixAndStamp(tag)
+      #expect(byHand?.0 == byRegex?.0 && byHand?.1 == byRegex?.1, "\(tag)")
+      if byRegex?.0 != nil { tagsSeen += 1 }
+      for prefix in [tag, byRegex?.0].compactMap({ $0 }) {
+        let versionByRegex = parser.tagVersionByRegex(prefix)
+        let version = parser.tagVersion(prefix)
+        #expect(
+          version?.0 == versionByRegex?.0 && version?.1 == versionByRegex?.1, "\(prefix)")
+      }
+    }
+    // Most of the strings are not tags, so that the strings that are are not the whole test.
+    #expect(tagsSeen > 200)
+  }
+
+  @Test func aVersionTooBigForAnIntIsLeftToTheRegularExpression() {
+    let parser = TagParser()
+    for tag in ["R-V123456789012345678", "R-V1234567890123456789", "R-V99999999999999999999999"] {
+      let byRegex = parser.tagVersionByRegex(tag)
+      #expect(parser.tagVersion(tag)?.1 == byRegex?.1, "\(tag)")
+    }
+  }
+
+  @Test func theVersionIsTheDigitsAtTheEndWithAtLeastOneCharacterBeforeThem() {
+    #expect("iTunes-V12".tagVersion! == ("iTunes", 12))
+    #expect("iTunes.V12".tagVersion! == ("iTunes", 12))
+    #expect("iTunes-12".tagVersion! == ("iTunes", 2))
+    #expect("iTunes-1".tagVersion == nil)
+    #expect("iTunes-V".tagVersion == nil)
+    #expect("iTunes".tagVersion == nil)
+    #expect("iTunes-V1-2".tagVersion == nil)
+  }
 }
