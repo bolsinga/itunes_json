@@ -203,10 +203,21 @@ CREATE TABLE IF NOT EXISTS archivestate (
   key TEXT NOT NULL PRIMARY KEY,     -- lasttag, schemaversion, toolversion
   value TEXT NOT NULL
 ) STRICT;
+
+-- songs (RFC 0004) loses its lastseen column and the CHECK(length(lastseen) > 0) that went with it.
+-- Every other column of songs is as it was. songsgone, above, has what lastseen was for.
+
+CREATE VIEW IF NOT EXISTS removedsongs AS
+  SELECT s.*, g.lastseen AS lastseen FROM songs s
+  JOIN songsgone g ON g.itunesid = s.itunesid;
+CREATE VIEW IF NOT EXISTS songlastseen AS
+  SELECT s.itunesid AS itunesid,
+    COALESCE(g.lastseen, (SELECT value FROM archivestate WHERE key = 'lasttag')) AS lastseen
+  FROM songs s LEFT JOIN songsgone g ON g.itunesid = s.itunesid;
 ```
 
 - **`UNIQUE(date)` is gone from `plays`.** `count` is the derived total, which can differ from Music's count where Music reset it. `plays` stores both `delta` and `count`, so queries that read `plays.count` keep working. They are written in the same insert, and a test checks that `count` is the running sum of `delta`. This is decided.
-- **`songsgone` (version 8)** has a row for each song that is not in the newest snapshot: `itunesid` and `lastseen`, the tag of the newest snapshot that had the song. A song gets a row when a snapshot does not have it and the one before did (with the tag of that snapshot), and loses it when it comes back. `songs` used to have a `lastseen` column that every snapshot set on every song, so every row was written every time, though nothing about almost all of them had changed, and that was the longest part of building an archive. Now a snapshot writes the rows of the catalog that are new or different (see "Update and rebuild"). The `songlastseen` view is `lastseen` as it was, `COALESCE(songsgone.lastseen, archivestate.lasttag)`, and `removedsongs` has the columns of `songs` and `lastseen`. The table is compared by `archive --verify`.
+- **`songsgone` (version 8)** has a row for each song that is not in the newest snapshot: `itunesid` and `lastseen`, the tag of the newest snapshot that had the song. A song gets a row when a snapshot does not have it and the one before did (with the tag of that snapshot), and loses it when it comes back. `songs` no longer has the `lastseen` column, or the check on it. It was set by every snapshot on every song, so every row was written every time, though nothing about almost all of them had changed, and that was the longest part of building an archive. Now a snapshot writes the rows of the catalog that are new or different (see "Update and rebuild"). The `songlastseen` view is `lastseen` as it was, `COALESCE(songsgone.lastseen, archivestate.lasttag)`, and `removedsongs` has the columns of `songs` and `lastseen`. The table is compared by `archive --verify`.
 - **`albums.artistid` is the album owner**, not the track's artist (see "Catalog rules"). `songs.artistid` stays the track's artist.
 - **`artistids` and `albumids` are removed.**
 - **There are no lax flags.** The rules produce data that satisfies the strict schema, so lax is not needed.
