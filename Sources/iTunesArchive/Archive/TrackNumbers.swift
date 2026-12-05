@@ -24,11 +24,11 @@ extension Array where Element == Track {
     return groups.keys.sorted {
       (
         $0.album.owner, $0.album.name, $0.album.discNumber, $0.album.trackCount,
-        $0.album.discCount, $0.trackNumber
+        $0.album.discCount * 2 + ($0.album.compilation ? 1 : 0), $0.trackNumber
       )
         < (
           $1.album.owner, $1.album.name, $1.album.discNumber, $1.album.trackCount,
-          $1.album.discCount, $1.trackNumber
+          $1.album.discCount * 2 + ($1.album.compilation ? 1 : 0), $1.trackNumber
         )
     }
     .compactMap { key in

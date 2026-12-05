@@ -47,7 +47,7 @@ The README's Future goal: back up into a single existing database instead of man
 - `Database` is an `actor` (`Database.swift`). It wraps SQLite3. All calls to it are `await`ed except where noted.
 - `Repository` is a plain struct. The `git` property is `any Git` from `GitLibrary`.
 - Streams are produced with `AsyncThrowingStream.makeStream()` and filled by `Task.detached`. Generic callbacks are `@escaping @Sendable`.
-- `archive` reads a few snapshots ahead, works out the changes of one snapshot at a time, and writes one transaction at a time, so memory does not grow with the length of the history. The changes of the next snapshot are worked out while the transaction of the one before is written, outside the `Database` actor, so two threads are busy. At most one transaction is in flight, so the transactions are in tag order. What it holds across snapshots is the state of the fold (`ArchiveState`).
+- `archive` reads a few snapshots ahead, works out the changes of one snapshot at a time, and writes one transaction at a time, so memory does not grow with the length of the history. The changes of the next snapshot are worked out while the transaction of the one before is written, outside the `Database` actor, so two threads are busy. At most one transaction is in flight, so the transactions are in tag order. The music filter works out the part of `isMusic` that depends on the kind of file once for each kind, since a library has a few kinds and many tracks. What it holds across snapshots is the state of the fold (`ArchiveState`).
 - Commands conform to `AsyncParsableCommand`. `run()` is `async throws`.
 
 ### Logging
