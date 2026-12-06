@@ -22,14 +22,17 @@ public struct ListeningHistory: Sendable, Equatable {
     public var name: String
     /// The milliseconds of the song, as the archive keeps one duration for a song.
     public var duration: Int
-    /// Indices into `artists` and `albums`.
+    /// The index into `ListeningHistory.artists` of the artist of the song. It is not an id of the
+    /// archive's tables.
     public var artist: Int
+    /// The index into `ListeningHistory.albums` of the album of the song.
     public var album: Int
   }
 
   public struct Album: Sendable, Hashable {
     public var name: String
-    /// The index in `artists` of the owner of the album (RFC 0005, "Album owner").
+    /// The index into `ListeningHistory.artists` of the owner of the album (RFC 0005, "Album
+    /// owner").
     public var owner: Int
     public var compilation: Bool
   }
@@ -38,11 +41,11 @@ public struct ListeningHistory: Sendable, Equatable {
 
   /// The time of the dated play of each row.
   public private(set) var dates: [Date] = []
-  /// The index in `songs` of the song of each row.
+  /// The index into `ListeningHistory.songs` of the song of each row.
   public private(set) var songIndices: [Int32] = []
   /// How many plays each row has, the dated one and the others.
   public private(set) var plays: [UInt16] = []
-  /// The index in `snapshotDates` of the snapshot that found each row.
+  /// The index into `ListeningHistory.snapshotDates` of the snapshot that found each row.
   public private(set) var snapshotIndices: [UInt16] = []
   /// The day of each row in the time zone of the policy, as the number of days since 1970-01-01 of
   /// that zone.
