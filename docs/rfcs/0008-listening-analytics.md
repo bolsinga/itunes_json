@@ -100,7 +100,7 @@ All of it is in `iTunesArchive`, and has no SQLite, Charts or SwiftUI in its typ
 
 ## Statistics
 
-No statistics package is used. There is none in Swift that is kept up and works on Linux, and every dependency in this package is pinned. The methods that are needed are small, and each is named under the step that needs it below. Each is written in Swift in the pull request of that step, with a comment that says what it is for in plain words, and is tested against values worked out by another program. Apple's Accelerate could make some of them faster on Apple platforms later.
+No statistics package is used. I do not know of one in Swift that is kept up and builds on Linux, and the methods that are needed are small, and each is named under the step that needs it below. Each is written in Swift in the pull request of that step, with a comment that says what it is for in plain words, and is tested against values worked out by another program. Apple's Accelerate could make some of them faster on Apple platforms later.
 
 ## The analyses
 
