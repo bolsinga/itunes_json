@@ -124,6 +124,9 @@ public protocol ArchiveReading: Sendable {
   /// The plays, play time and snapshots of each year from the first play or snapshot to the last,
   /// oldest first. A year with none is 0.
   func playsPerYear() async throws -> [YearPlays]
+  /// The plays that the policy gives, as the columns that the analyses of RFC 0008 read. They are
+  /// read in one transaction, so they are one state of the archive.
+  func listeningHistory(policy: ListeningPolicy) async throws -> ListeningHistory
   /// Lets go of the file, which a caller does before the file is replaced. A question after this
   /// opens it again.
   func close() async
@@ -131,6 +134,11 @@ public protocol ArchiveReading: Sendable {
 
 extension ArchiveReading {
   public func close() async {}
+
+  /// No plays, for a reader that has none.
+  public func listeningHistory(policy: ListeningPolicy) async throws -> ListeningHistory {
+    ListeningHistory(policy: policy)
+  }
 
   /// The most played, by the number of plays.
   public func top(_ subject: RankingSubject, in period: PlayPeriod, limit: Int) async throws

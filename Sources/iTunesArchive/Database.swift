@@ -465,6 +465,24 @@ package actor Database {
     }
   }
 
+  /// Runs single statements, one after the other, in one transaction, so that what they read is
+  /// one state of the archive even if it is updated meanwhile. Each result is its statement's rows.
+  package func queries(_ statements: [(sql: String, arguments: [String: Value])]) throws
+    -> [[Row]]
+  {
+    try transaction { db in
+      try statements.map { statement in
+        let prepared = try PreparedStatement(string: statement.sql, db: db)
+        defer { prepared.close() }
+        guard !prepared.hasRemainder else {
+          throw DatabaseError.cannotPrepare("More than one statement")
+        }
+        try prepared.bind(named: statement.arguments) { db.errorString }
+        return try prepared.execute { db.errorString }
+      }
+    }
+  }
+
   @discardableResult
   package func transaction<R>(_ action: @Sendable (isolated Database) throws -> R) throws -> R {
     try execute("BEGIN DEFERRED TRANSACTION")
