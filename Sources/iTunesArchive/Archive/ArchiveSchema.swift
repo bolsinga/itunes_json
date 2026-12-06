@@ -9,8 +9,8 @@ import Foundation
 
 /// The tables and views of the derived archive. See RFC 0005, "Schema changes".
 package enum ArchiveSchema {
-  /// The version written to `archivestate`. Change it when the tables change.
-  package static let version = "8"
+  /// The version written to `archivestate`. Change it when the tables change, or what their rows mean.
+  package static let version = "9"
 
   /// The tables that verifying compares, with the rows of each that are compared. The tool
   /// version is not compared, because it says which build wrote the archive.

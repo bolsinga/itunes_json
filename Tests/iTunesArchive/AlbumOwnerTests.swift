@@ -11,6 +11,8 @@ import Testing
 @testable import iTunesArchive
 
 struct AlbumOwnerTests {
+  private let none = SoleArtistCompilations()
+
   private func track(
     id: UInt, album: String = "Album", artist: String? = "Artist", albumArtist: String? = nil,
     sortAlbumArtist: String? = nil, compilation: Bool? = nil, trackCount: Int = 2,
@@ -25,30 +27,30 @@ struct AlbumOwnerTests {
   @Test func albumArtistOwns() {
     let owner = track(
       id: 1, albumArtist: "Band", sortAlbumArtist: "Band, The", compilation: true
-    ).albumOwner
+    ).albumOwner(none)
     #expect(owner.name == SortableName(name: "Band", sorted: "Band, The"))
   }
 
   @Test func emptyAlbumArtistIsIgnored() {
-    let owner = track(id: 1, albumArtist: "").albumOwner
+    let owner = track(id: 1, albumArtist: "").albumOwner(none)
     #expect(owner.name.name == "Artist")
   }
 
   @Test func compilationFallback() {
-    let owner = track(id: 1, compilation: true).albumOwner
+    let owner = track(id: 1, compilation: true).albumOwner(none)
     #expect(owner.name.name == "Various Artists")
   }
 
   @Test func trackArtistOwns() {
-    let owner = track(id: 1, artist: nil, albumArtist: nil).albumOwner
+    let owner = track(id: 1, artist: nil, albumArtist: nil).albumOwner(none)
     #expect(owner.name == SortableName())
-    #expect(track(id: 2).albumOwner.name.name == "Artist")
+    #expect(track(id: 2).albumOwner(none).name.name == "Artist")
   }
 
   @Test func variousArtistsAlbumArtistMatchesFallback() {
     let explicit = track(id: 1, albumArtist: "Various Artists", compilation: true)
     let fallback = track(id: 2, compilation: true)
-    #expect(explicit.albumIdentity == fallback.albumIdentity)
+    #expect(explicit.albumIdentity(none) == fallback.albumIdentity(none))
     #expect([explicit, fallback].albumSplitFindings.isEmpty)
   }
 
@@ -97,14 +99,14 @@ struct AlbumOwnerTests {
   @Test func sameNameDifferentArtistsIsNotSplit() {
     let tracks = [track(id: 1, artist: "A"), track(id: 2, artist: "B")]
     #expect(tracks.albumSplitFindings.isEmpty)
-    #expect(Set(tracks.map(\.albumIdentity)).count == 2)
+    #expect(Set(tracks.map { $0.albumIdentity(none) }).count == 2)
   }
 
   @Test func discsAreSeparateAlbumsWithoutSplit() {
     let tracks = [
       track(id: 1, discCount: 2, discNumber: 1), track(id: 2, discCount: 2, discNumber: 2),
     ]
-    #expect(Set(tracks.map(\.albumIdentity)).count == 2)
+    #expect(Set(tracks.map { $0.albumIdentity(none) }).count == 2)
     #expect(tracks.albumSplitFindings.isEmpty)
   }
 
@@ -159,15 +161,74 @@ struct AlbumOwnerTests {
     #expect(findings[0].detail.hasSuffix("songArtists=2 tracks=2"))
   }
 
-  @Test func flagWithOneArtistIsLoggedForEachDisc() {
+  @Test func flagWithOneArtistIsNotLogged() {
     let tracks = [
       track(id: 1, artist: "Band", compilation: true, discNumber: 1),
-      track(id: 2, artist: "Band", compilation: true, discNumber: 2),
+      track(id: 2, artist: "Band", compilation: true, discNumber: 1),
     ]
-    let details = tracks.compilationFlagFindings.map(\.detail)
-    #expect(details.count == 2)
-    #expect(details.allSatisfy { $0.contains("reason=compilationWithOneArtist") })
-    #expect(details[0].contains("discNumber=1") && details[1].contains("discNumber=2"))
+    #expect(tracks.compilationFlagFindings.isEmpty)
+  }
+
+  /// Two tracks and a track count of two: the album is all there.
+  private func flagged(
+    _ artists: [String], album: String = "Hits", trackCount: Int? = nil, discNumber: Int = 1,
+    albumArtist: String? = nil, firstID: UInt = 1
+  ) -> [Track] {
+    artists.enumerated().map { index, artist in
+      track(
+        id: firstID + UInt(index), album: album, artist: artist, albumArtist: albumArtist,
+        compilation: true, trackCount: trackCount ?? artists.count, discNumber: discNumber)
+    }
+  }
+
+  private func owners(_ tracks: [Track]) -> Set<String> {
+    let sole = SoleArtistCompilations(tracks)
+    return Set(tracks.map { $0.albumIdentity(sole).owner })
+  }
+
+  @Test func compilationOfOneArtistIsTheArtistsAlbum() {
+    let tracks = flagged(["Band", "Band"])
+    #expect(owners(tracks) == ["Band"])
+    #expect(Set(AlbumIndex(tracks).albums.map(\.identity.owner)) == ["Band"])
+    #expect(tracks.albumSplitFindings.isEmpty)
+  }
+
+  @Test func compilationOfSeveralArtistsIsVariousArtists() {
+    #expect(owners(flagged(["A", "B"])) == [variousArtistsName])
+  }
+
+  @Test func compilationThatHasOnlySomeOfItsSongsStaysVariousArtists() {
+    // One song of an album of ten: the artists of the other nine are not known.
+    #expect(owners(flagged(["A"], trackCount: 10)) == [variousArtistsName])
+    #expect(owners(flagged(["A", "A"], trackCount: 3)) == [variousArtistsName])
+    #expect(owners(flagged(["A", "A", "A"], trackCount: 3)) == ["A"])
+  }
+
+  @Test func eachDiscOfACompilationIsDecidedOnItsOwn() {
+    let tracks =
+      flagged(["A", "A"], discNumber: 1) + flagged(["A", "B"], discNumber: 2, firstID: 10)
+    let sole = SoleArtistCompilations(tracks)
+    #expect(
+      tracks.map { $0.albumIdentity(sole).owner } == [
+        "A", "A", "Various Artists", "Various Artists",
+      ])
+  }
+
+  @Test func theAlbumArtistAndTheFlagLessAlbumAreNotChanged() {
+    #expect(owners(flagged(["A", "A"], albumArtist: "Group")) == ["Group"])
+    let plain = [track(id: 1, artist: "A"), track(id: 2, artist: "A")]
+    #expect(owners(plain) == ["A"])
+  }
+
+  @Test func soleArtistOwnerKeepsTheSortName() {
+    let tracks = [
+      Track(
+        album: "Hits", artist: "Band", compilation: true, name: "One", persistentID: 1,
+        sortArtist: "Band, The", trackCount: 1)
+    ]
+    #expect(
+      tracks[0].albumOwner(SoleArtistCompilations(tracks)).name
+        == SortableName(name: "Band", sorted: "Band, The"))
   }
 
   @Test func compilationOfSeveralArtistsAndPlainAlbumAreNotLogged() {

@@ -22,17 +22,16 @@ struct FindingOrderTests {
       name: name, persistentID: id, trackCount: 2, trackNumber: trackNumber)
   }
 
-  @Test func theCompilationFlagFindingsAreInTheOrderOfTheFlag() {
-    // No flag with Various Artists, and a flag with one artist.
+  @Test func onlyTheAlbumWithNoFlagIsAFlagFinding() {
+    // No flag with Various Artists is found, and a flag with one artist is not.
     let tracks = [
       track(id: 1, compilation: false), track(id: 2, compilation: false, artist: "Other"),
       track(id: 3, compilation: true), track(id: 4, compilation: true),
     ]
     for ordered in [tracks, tracks.reversed(), [tracks[2], tracks[0], tracks[3], tracks[1]]] {
       let details = ordered.compilationFlagFindings.map(\.detail)
-      #expect(details.count == 2)
+      #expect(details.count == 1)
       #expect(details.first?.contains("compilation=false") == true)
-      #expect(details.last?.contains("compilation=true") == true)
     }
   }
 

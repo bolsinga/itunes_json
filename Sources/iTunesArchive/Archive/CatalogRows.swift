@@ -62,6 +62,7 @@ package struct CatalogRows: Sendable, Equatable {
   package init(tracks: [Track]) {
     // Artists: the sort name is the one the artist's tracks have. A name that is only the owner of
     // an album takes the sort name of the owner.
+    let soleArtists = SoleArtistCompilations(tracks)
     var trackArtistSort = [String: String]()
     var ownerSorts = [String: [String]]()
     var ownerNames = Set<String>()
@@ -77,7 +78,7 @@ package struct CatalogRows: Sendable, Equatable {
       trackArtistSort[artist.name] =
         trackArtistSort[artist.name].flatMap { $0.isEmpty ? nil : $0 }
         ?? artist.sorted
-      let owner = track.albumOwner.name
+      let owner = track.albumOwner(soleArtists).name
       ownerNames.insert(owner.name)
       if !owner.sorted.isEmpty { ownerSorts[owner.name, default: []].append(owner.sorted) }
     }
@@ -107,7 +108,7 @@ package struct CatalogRows: Sendable, Equatable {
         return
       }
       let sorted = SortableName(name: album, sorted: track.sortAlbum ?? "").sorted
-      let identity = track.albumIdentity
+      let identity = track.albumIdentity(soleArtists)
       identities.append(identity)
       albumSorts[identity, default: []].append(sorted)
     }

@@ -33,10 +33,11 @@ package struct AlbumIndex: Sendable {
   /// - Parameter names: Where the names of the albums of the snapshots before are kept. A caller
   ///   that has many snapshots gives the same one to each.
   package init(_ tracks: [Track], names: AlbumNameCache = AlbumNameCache()) {
+    let soleArtists = SoleArtistCompilations(tracks)
     var found = [AlbumIdentity: Int]()
     var albums = [Album]()
     for (trackIndex, track) in tracks.enumerated() {
-      let identity = track.albumIdentity
+      let identity = track.albumIdentity(soleArtists)
       if let index = found[identity] {
         albums[index].trackIndices.append(trackIndex)
       } else {
