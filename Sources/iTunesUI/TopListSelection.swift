@@ -48,6 +48,14 @@ public struct TopListSelection: Hashable, Sendable {
     return result
   }
 
+  /// The years the period picker offers, newest first. A stored year stays in them until the years
+  /// are read, or when it has no plays, so that the picker always has a tag for its selection.
+  public static func yearOptions(_ years: [Int], including year: Int) -> [Int] {
+    var options = years
+    if year != 0 && !years.contains(year) { options.append(year) }
+    return options.sorted(by: >)
+  }
+
   /// For example "Top 25 artists of 2024", "Top 10 songs of all time", or "Top 10 songs by play time
   /// of 2024".
   public var title: String {

@@ -60,6 +60,15 @@ struct TopListSelectionTests {
     #expect(selection.valid(in: [2023, 2024]).year == 0)
     #expect(selection.valid(in: [1999, 2024]).year == 1999)
   }
+
+  @Test func theYearPickerAlwaysHasATagForItsSelection() {
+    // Before the years are read, a stored year is the only one there is.
+    #expect(TopListSelection.yearOptions([], including: 2024) == [2024])
+    #expect(TopListSelection.yearOptions([], including: 0).isEmpty)
+    #expect(TopListSelection.yearOptions([2023, 2024], including: 2024) == [2024, 2023])
+    #expect(TopListSelection.yearOptions([2022, 2024], including: 2023) == [2024, 2023, 2022])
+    #expect(TopListSelection.yearOptions([2023], including: 0) == [2023])
+  }
 }
 
 @MainActor
