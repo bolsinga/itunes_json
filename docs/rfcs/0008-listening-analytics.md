@@ -24,7 +24,7 @@ Everything comes from the tables RFC 0005 writes: `plays` (`itunesid`, `date`, `
 
 `plays.date` is the `playDateUTC` of the song in a snapshot, a time to the second (`2025-06-10T01:09:08Z`). A row with `delta = 1` is one play at that time. Sorted by time, the rows are the order in which songs were played, and the gap between two plays is about the length of the song before it, with a longer gap between sessions. Almost every row in the recent years has `delta = 1` (97% since 2022).
 
-A row with `delta > 1` is plays that happened between two snapshots, and only the last of them has a date. The archive dates all of them at that last play (RFC 0005). That is exact for one play. For the others it piles the plays up at the end of the gap, and with a 4 year gap between snapshots the plays put in the wrong year are about three quarters of all of them (the tables below). This is why 2005 and 2011 look twice as busy as the years around them.
+A row with `delta > 1` is plays that happened between two snapshots, and only the last of them has a date. The archive dates all of them at that last play (RFC 0005). That is exact for one play. For the others it piles the plays up at the end of the gap, and with a 4 year gap between snapshots the plays put in the wrong year are about three quarters of all of them (the table in Step 2). This is why 2005 and 2011 look twice as busy as the years around them.
 
 ### Resolution
 
@@ -36,40 +36,9 @@ A row with `delta > 1` is plays that happened between two snapshots, and only th
 | 2015–2020 | monthly | the last play of each song each month |
 | 2021 on | daily or near it | the time, for nearly every play |
 
-So a day-level or session question has an answer only from 2021, a month-level one from 2015 (and for 2006–2007), and a year-level one from the start, once the plays are spread (below).
+So a day-level or session question has an answer only from 2021, a month-level one from 2015 (and for 2006–2007), and a year-level one from the start, once the plays that are not dated are estimated (Step 2).
 
-### Estimating the plays that are not dated
-
-A row with `delta = d` for a song with the previous snapshot at `A`, the song added at `added`, and the last play at `L` has one play at `L` and `d − 1` plays at times that are not known, in `(max(A, added), L]`. If `L` is not after `max(A, added)`, which can happen when Music resets or edits a count or syncs one late, nothing is spread and all of the row is at `L`. The estimate is to spread the `d − 1` evenly over the days of the interval. A play then has a `weight`, which is 1 for a play that is dated and a fraction of a play for each day of an interval that a play was spread over. The weights of a row add up to `d`.
-
-This is the right answer if the plays of a song were spread evenly over the interval: the last of `d` such plays is at `L`, and the others are then spread evenly before it. Listening is not even, so the estimate has a bias, and it was chosen and measured by a test. The plays since 2022, which are nearly all dated, were made coarse again, with the snapshots 30 days to 4 years apart (five different end dates for each), and each method was scored against what the plays were. The score is the sum of the distances from the true plays, as a part of all the plays.
-
-For the plays of the whole library, per year:
-
-| Gap between snapshots | Dated at the last play (now) | Spread evenly over the gap | Spread over `(max(A, added), L]` |
-|---|---|---|---|
-| 30 days | 0.1% | 0.7% | 0.1% |
-| 1 year | 9.9% | 8.9% | 1.8% |
-| 2 years | 39.5% | 20.0% | 6.8% |
-| 4 years | 75.1% | 22.9% | 15.7% |
-
-For the plays of one artist (the top 50 artists), per year, and in brackets per month:
-
-| Gap between snapshots | Dated at the last play (now) | Spread evenly over the gap | Spread over `(max(A, added), L]` |
-|---|---|---|---|
-| 90 days | 1.5% (27%) | 6.0% (91%) | 0.7% (17%) |
-| 1 year | 19.9% (67%) | 23.7% (116%) | 8.3% (44%) |
-| 2 years | 54.0% (94%) | 39.8% (123%) | 19.3% (66%) |
-| 4 years | 98.8% (125%) | 47.5% (127%) | 33.3% (89%) |
-
-- **The error is about twice as large for one artist** as for the library, because a library's errors cancel and an artist's do not. Every use for one artist, album or song is as uncertain as the second table says, and is shown with that error. An analysis of the whole library can use the first.
-- **The date added matters.** Without it the 2 year error is 11.9%, and not 6.8%.
-- **The spread is smooth, so it cannot say how sure it is.** To get a range, the unknown times can be drawn at random many times and the result given as the middle and the band of the draws (multiple imputation).
-- **A rate fitted by EM was worse**, and worse with each iteration, so it is not used. The reason is that it is fitted to the wrong likelihood. The last play `L` is the largest of `d` times and so is later than a typical one, and the fit counted it as if it were one of the times, so it moved the plays later and later. It also had a free rate for each month, and iterating that reaches spikes. A fit that is right would treat each row as censored (the other `d − 1` are before `L`) and keep the rate smooth, and it is not needed unless the spread is not enough.
-- **A weight that falls with the time since the add**, with a half-life of two years, lowers the 4 year error for the library to about 10%, and for one artist only from 33% to 31%. It was chosen on the plays it was scored on, so it is an option, and it would be kept only if it wins on years that it was not fitted on.
-- **The test is not the history it will be used on.** Since 2022 most of the plays are of songs that have been in the library for years, and in 2004 to 2014 most were of new songs, which are played in bursts. The plays per row in 2005 and 2011 are far higher than in 2022 (5 to 7 against 1.1). The real error there is probably higher than the tables, and it is said so wherever the estimate is shown.
-
-For the years of the history that have no snapshots, the spread gives a smooth curve (about 13k plays a year in 2004, 18k in 2005 and 16k in 2006, about 8k to 15k from 2007 to 2011, and about 5k to 6k from 2012 to 2014) where the dated plays gave 2005 and 2011 twice as busy as the years around them.
+Plays that are not dated are estimated, and Step 2 says how and how well that works.
 
 ### The resolution policy
 
@@ -122,7 +91,25 @@ Each is a step with its own pull request, or more than one. A step gives a funct
 
 **Goal.** Make the years before the monthly snapshots usable, so that 2005 and 2011 are not twice as busy as the years around them.
 
-**How.** `ListeningHistory` gets the estimated plays, the policy that chooses them, and the setting in the window. It has the backtest of the tables above as a test with a seeded synthetic history, and a script that is run by hand on a real archive. It is also used by the plays per year of RFC 0007, with the dated plays shown beside the estimate. The estimate is given with the error of the second table, and an analysis that fits counts uses draws of it and not the weights (it guesses the unknown times at random, many times over, and fits each guess, which also gives a range), since a count model needs whole plays, and a play that is 0.03 of a play on each of 700 days makes every one of those days look like a listen.
+**How.** A row with `delta = d` has one play at its date `L`, and `d − 1` plays at times that are not known, after the previous snapshot or the date the song was added, whichever is later. The `d − 1` are spread evenly over those days, as fractions of a play (weights that add up to `d`). If `L` is not after that start, which happens when Music resets a count or syncs one late, the whole row stays at `L`.
+
+Listening is not even, so this is not exact, and it was measured. The plays since 2022, which are nearly all dated, were made coarse again with the snapshots 30 days to 4 years apart, and each method was compared with the true plays. The numbers are the distance from the true plays as a share of all the plays, per year, for the whole library and for one artist (the top 50):
+
+| Gap between snapshots | Dated at the last play (now) | Spread evenly over the gap | Spread as above |
+|---|---|---|---|
+| 1 year | 9.9% / 19.9% | 8.9% / 23.7% | 1.8% / 8.3% |
+| 2 years | 39.5% / 54.0% | 20.0% / 39.8% | 6.8% / 19.3% |
+| 4 years | 75.1% / 98.8% | 22.9% / 47.5% | 15.7% / 33.3% |
+
+Each cell is the whole library, then one artist. For gaps of up to three months, the date of the last play is already within 2% (0.7% for the library and 1.5% for one artist at three months).
+
+- **One artist, album or song is about twice as uncertain** as the library, so its error is shown with it.
+- **The date added matters.** Without it the 2 year error for the library is 11.9%, not 6.8%.
+- **Tried and not used:** a rate fitted by EM was worse with each iteration, since it treats the last play, which is a late one, as a typical one. Weighting the plays toward the date added (a half-life of two years) helps a little. It was tuned on the same plays it was scored on, so it is an option and not the default.
+- **The test years are not the early years.** Since 2022 most plays are of songs that have been in the library for years. In 2004 to 2014 most were of new songs, which are played in bursts, so the real error there is probably higher. It is said so wherever the estimate is shown.
+- **On the real history** the estimate gives a smooth curve, about 13k plays in 2004, 18k in 2005, 16k in 2006, 8k to 15k from 2007 to 2011, and 5k to 6k from 2012 to 2014.
+
+`ListeningHistory` gets the estimated plays, the policy that chooses them, and the setting in the window. The plays per year of RFC 0007 can use them, with the dated plays shown beside. A fit of counts uses random draws of the unknown times (it guesses them many times over and fits each guess, which also gives a range) and not the weights, since a play that is 0.03 of a play on each of 700 days would make every one of those days look like a listen. The backtest is a test with a seeded synthetic history, and a script run by hand on a real archive.
 
 ### Step 3: rising and falling
 
@@ -181,7 +168,7 @@ These stay in the document until an earlier step has shown that the data support
 - **Values from elsewhere.** Each function of the statistics has tests against values worked out by another program (Python with numpy, or by hand for the small ones), kept as constants with a comment of how they were found. That is also the way a mistake in a continued fraction or a quantile is found. The tolerances are named, and the tests run on Linux as well.
 - **Known answers.** A generator makes a listening history from a known model (a decay with a given half-life, an artist with a given chance per day, a given trend) with a seeded generator, and the test checks that the fit gives the number back, within the error it should have, and that it says "not known" when the history is too short.
 - **Properties.** The weights of a row add up to its `delta`, a spread play is inside its interval, the dated plays are not moved, the order of the plays does not change a ranking, and a result does not change when the history is given in another order.
-- **Backtests.** The estimate and each forecast are scored by taking the dated plays away, as in the tables above, with a seed and a synthetic history in the test target, since the real history is not in the repository. A test compares the score with the plain guess, so a change that loses to it fails. The scores for one artist, album or song are kept as well as those of the whole library.
+- **Backtests.** The estimate and each forecast are scored by taking the dated plays away, as in the table of Step 2, with a seed and a synthetic history in the test target, since the real history is not in the repository. A test compares the score with the plain guess, so a change that loses to it fails. The scores for one artist, album or song are kept as well as those of the whole library.
 - **No sleeping.** Tests of cancellation and progress wait on a gate (`ArchiveEngineTestSupport.swift`), not on `Task.sleep`.
 - **Empty states.** An archive with no dated plays, an album with too few plays, and a policy that leaves nothing each have a view and a test.
 - **Views.** A `#Preview` for each chart with a fixture, as in RFC 0007. A color is never the only difference (dated or estimated).
