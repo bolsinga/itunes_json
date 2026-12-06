@@ -76,6 +76,13 @@ package struct ArchiveReport: Sendable {
         title: "Albums whose compilation flag and owner disagree",
         lines: reduction.tracks.compilationFlagFindings.map(\.detail)))
 
+    // An album artist that is not the artist of the songs of its album: the album is owned by
+    // someone, and the songs are by someone else, or by more than one.
+    sections.append(
+      Section(
+        title: "Albums whose album artist is not the artist of their songs",
+        lines: reduction.tracks.albumArtistDifferences.map(\.detail)))
+
     // Discs of one album that have a disc number in their name.
     sections.append(
       Section(
