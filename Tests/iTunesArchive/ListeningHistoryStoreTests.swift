@@ -101,7 +101,7 @@ struct ListeningHistoryStoreTests {
       policy: ListeningPolicy(timeZone: .gmt, sinceYear: 2015))
     // Only the songs that have a play since the start.
     #expect(history.songs.map(\.name) == ["One", "Two"])
-    let first = history.songs[Int(history.songIndices[0])]
+    let first = history.songs[history.songIndices[0]]
     #expect(first.duration == 2000)
     #expect(history.artists[first.artist] == "A")
     #expect(history.albums[first.album].name == "Album")
@@ -166,7 +166,7 @@ struct ListeningHistoryStoreTests {
     let history = try await store.listeningHistory(policy: .all(timeZone: .gmt))
     #expect(history.songs.map(\.id) == ["21"])
     // The counts of the archive have every play once.
-    #expect(history.plays.reduce(0) { $0 + Int($1) } == (try await store.counts()).plays)
+    #expect(history.plays.reduce(0, +) == (try await store.counts()).plays)
     await store.close()
   }
 

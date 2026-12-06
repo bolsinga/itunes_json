@@ -42,14 +42,14 @@ public struct ListeningHistory: Sendable, Equatable {
   /// The time of the dated play of each row.
   public private(set) var dates: [Date] = []
   /// The index into `ListeningHistory.songs` of the song of each row.
-  public private(set) var songIndices: [Int32] = []
+  public private(set) var songIndices: [Int] = []
   /// How many plays each row has, the dated one and the others.
-  public private(set) var plays: [UInt16] = []
+  public private(set) var plays: [Int] = []
   /// The index into `ListeningHistory.snapshotDates` of the snapshot that found each row.
-  public private(set) var snapshotIndices: [UInt16] = []
+  public private(set) var snapshotIndices: [Int] = []
   /// The day of each row in the time zone of the policy, as the number of days since 1970-01-01 of
   /// that zone.
-  public private(set) var days: [Int32] = []
+  public private(set) var days: [Int] = []
 
   public let songs: [Song]
   public let albums: [Album]
@@ -68,7 +68,7 @@ public struct ListeningHistory: Sendable, Equatable {
 
   /// The plays that do not have a time, which are not in any day or month of an analysis of the
   /// dated plays.
-  public var undatedPlays: Int { plays.reduce(0) { $0 + Int($1) - 1 } }
+  public var undatedPlays: Int { plays.reduce(0) { $0 + $1 - 1 } }
 
   public init(policy: ListeningPolicy) {
     self.init(
@@ -91,7 +91,7 @@ public struct ListeningHistory: Sendable, Equatable {
   /// that its undated plays were played in. nil for the first snapshot, and for a snapshot that
   /// has no date or follows one that has none.
   public func gapDays(at row: Int) -> Int? {
-    let index = Int(snapshotIndices[row])
+    let index = snapshotIndices[row]
     guard index > 0, let end = snapshotDates[index], let start = snapshotDates[index - 1] else {
       return nil
     }
@@ -106,7 +106,7 @@ public struct ListeningHistory: Sendable, Equatable {
     // in order of time, which is what makes that work, and a row outside the day is still right.
     private var dayStart = Date.distantFuture
     private var dayEnd = Date.distantPast
-    private var day: Int32 = 0
+    private var day = 0
 
     package init(
       policy: ListeningPolicy, songs: [Song], albums: [Album], artists: [String],
@@ -122,9 +122,9 @@ public struct ListeningHistory: Sendable, Equatable {
 
     package mutating func append(date: Date, song: Int, plays: Int, snapshot: Int) {
       history.dates.append(date)
-      history.songIndices.append(Int32(song))
-      history.plays.append(UInt16(clamping: max(plays, 1)))
-      history.snapshotIndices.append(UInt16(clamping: snapshot))
+      history.songIndices.append(song)
+      history.plays.append(max(plays, 1))
+      history.snapshotIndices.append(snapshot)
       history.days.append(dayNumber(of: date))
     }
 
@@ -133,7 +133,7 @@ public struct ListeningHistory: Sendable, Equatable {
 
     package func finish() -> ListeningHistory { history }
 
-    private mutating func dayNumber(of date: Date) -> Int32 {
+    private mutating func dayNumber(of date: Date) -> Int {
       if date < dayStart || date >= dayEnd {
         let start = calendar.startOfDay(for: date)
         dayStart = start
@@ -142,7 +142,7 @@ public struct ListeningHistory: Sendable, Equatable {
           calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86400)
         let local =
           start.timeIntervalSince1970 + Double(history.policy.timeZone.secondsFromGMT(for: start))
-        day = Int32(clamping: Int((local / 86400).rounded(.down)))
+        day = Int((local / 86400).rounded(.down))
       }
       return day
     }
