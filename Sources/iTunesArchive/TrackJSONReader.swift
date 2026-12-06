@@ -28,83 +28,8 @@ struct TrackJSONReader {
     }
   }
 
-  /// The names of the fields, in the order of the `switch` of `readField`.
-  private static let names: [String] = [
-    "album",
-    "albumArtist",
-    "albumRating",
-    "albumRatingComputed",
-    "artist",
-    "bitRate",
-    "bPM",
-    "comments",
-    "compilation",
-    "composer",
-    "contentRating",
-    "dateAdded",
-    "dateModified",
-    "disabled",
-    "discCount",
-    "discNumber",
-    "episode",
-    "episodeOrder",
-    "explicit",
-    "genre",
-    "grouping",
-    "hasVideo",
-    "hD",
-    "kind",
-    "location",
-    "movie",
-    "musicVideo",
-    "name",
-    "partOfGaplessAlbum",
-    "persistentID",
-    "playCount",
-    "playDateUTC",
-    "podcast",
-    "protected",
-    "purchased",
-    "rating",
-    "ratingComputed",
-    "releaseDate",
-    "sampleRate",
-    "season",
-    "series",
-    "size",
-    "skipCount",
-    "skipDate",
-    "sortAlbum",
-    "sortAlbumArtist",
-    "sortArtist",
-    "sortComposer",
-    "sortName",
-    "sortSeries",
-    "totalTime",
-    "trackCount",
-    "trackNumber",
-    "trackType",
-    "tVShow",
-    "unplayed",
-    "videoHeight",
-    "videoWidth",
-    "year",
-    "isrc",
-  ]
-
-  /// The fields that start with each byte, with the bytes of their names.
-  private static let fieldsByFirstByte: [[(name: [UInt8], field: Int)]] = {
-    var table = [[(name: [UInt8], field: Int)]](repeating: [], count: 256)
-    for (field, name) in names.enumerated() {
-      let bytes = Array(name.utf8)
-      table[Int(bytes[0])].append((bytes, field))
-    }
-    return table
-  }()
-
   private let bytes: UnsafeBufferPointer<UInt8>
   private var index = 0
-  private let fieldsByFirstByte = TrackJSONReader.fieldsByFirstByte
 
   private init(bytes: UnsafeBufferPointer<UInt8>) {
     self.bytes = bytes
@@ -166,18 +91,246 @@ struct TrackJSONReader {
     return track
   }
 
+  /// The field with the name in `key`, matched without anything that is counted or shared, so
+  /// that the tracks can be read on many threads at once.
   private func field(named key: Range<Int>) -> Int? {
-    guard !key.isEmpty else { return nil }
-    for candidate in fieldsByFirstByte[Int(bytes[key.lowerBound])]
-    where candidate.name.count == key.count {
-      var same = true
-      for offset in 1..<key.count where bytes[key.lowerBound + offset] != candidate.name[offset] {
-        same = false
-        break
+    let first = key.isEmpty ? 0 : bytes[key.lowerBound]
+    switch key.count {
+    case 2:
+      switch first {
+      case UInt8(ascii: "h"):
+        if matches(key, "hD") { return 22 }
+        return nil
+      default: return nil
       }
-      if same { return candidate.field }
+    case 3:
+      switch first {
+      case UInt8(ascii: "b"):
+        if matches(key, "bPM") { return 6 }
+        return nil
+      default: return nil
+      }
+    case 4:
+      switch first {
+      case UInt8(ascii: "i"):
+        if matches(key, "isrc") { return 59 }
+        return nil
+      case UInt8(ascii: "k"):
+        if matches(key, "kind") { return 23 }
+        return nil
+      case UInt8(ascii: "n"):
+        if matches(key, "name") { return 27 }
+        return nil
+      case UInt8(ascii: "s"):
+        if matches(key, "size") { return 41 }
+        return nil
+      case UInt8(ascii: "y"):
+        if matches(key, "year") { return 58 }
+        return nil
+      default: return nil
+      }
+    case 5:
+      switch first {
+      case UInt8(ascii: "a"):
+        if matches(key, "album") { return 0 }
+        return nil
+      case UInt8(ascii: "g"):
+        if matches(key, "genre") { return 19 }
+        return nil
+      case UInt8(ascii: "m"):
+        if matches(key, "movie") { return 25 }
+        return nil
+      default: return nil
+      }
+    case 6:
+      switch first {
+      case UInt8(ascii: "a"):
+        if matches(key, "artist") { return 4 }
+        return nil
+      case UInt8(ascii: "r"):
+        if matches(key, "rating") { return 35 }
+        return nil
+      case UInt8(ascii: "s"):
+        if matches(key, "season") { return 39 }
+        if matches(key, "series") { return 40 }
+        return nil
+      case UInt8(ascii: "t"):
+        if matches(key, "tVShow") { return 54 }
+        return nil
+      default: return nil
+      }
+    case 7:
+      switch first {
+      case UInt8(ascii: "b"):
+        if matches(key, "bitRate") { return 5 }
+        return nil
+      case UInt8(ascii: "e"):
+        if matches(key, "episode") { return 16 }
+        return nil
+      case UInt8(ascii: "p"):
+        if matches(key, "podcast") { return 32 }
+        return nil
+      default: return nil
+      }
+    case 8:
+      switch first {
+      case UInt8(ascii: "c"):
+        if matches(key, "comments") { return 7 }
+        if matches(key, "composer") { return 9 }
+        return nil
+      case UInt8(ascii: "d"):
+        if matches(key, "disabled") { return 13 }
+        return nil
+      case UInt8(ascii: "e"):
+        if matches(key, "explicit") { return 18 }
+        return nil
+      case UInt8(ascii: "g"):
+        if matches(key, "grouping") { return 20 }
+        return nil
+      case UInt8(ascii: "h"):
+        if matches(key, "hasVideo") { return 21 }
+        return nil
+      case UInt8(ascii: "l"):
+        if matches(key, "location") { return 24 }
+        return nil
+      case UInt8(ascii: "s"):
+        if matches(key, "skipDate") { return 43 }
+        if matches(key, "sortName") { return 48 }
+        return nil
+      case UInt8(ascii: "u"):
+        if matches(key, "unplayed") { return 55 }
+        return nil
+      default: return nil
+      }
+    case 9:
+      switch first {
+      case UInt8(ascii: "d"):
+        if matches(key, "dateAdded") { return 11 }
+        if matches(key, "discCount") { return 14 }
+        return nil
+      case UInt8(ascii: "p"):
+        if matches(key, "playCount") { return 30 }
+        if matches(key, "protected") { return 33 }
+        if matches(key, "purchased") { return 34 }
+        return nil
+      case UInt8(ascii: "s"):
+        if matches(key, "skipCount") { return 42 }
+        if matches(key, "sortAlbum") { return 44 }
+        return nil
+      case UInt8(ascii: "t"):
+        if matches(key, "totalTime") { return 50 }
+        if matches(key, "trackType") { return 53 }
+        return nil
+      default: return nil
+      }
+    case 10:
+      switch first {
+      case UInt8(ascii: "d"):
+        if matches(key, "discNumber") { return 15 }
+        return nil
+      case UInt8(ascii: "m"):
+        if matches(key, "musicVideo") { return 26 }
+        return nil
+      case UInt8(ascii: "s"):
+        if matches(key, "sampleRate") { return 38 }
+        if matches(key, "sortArtist") { return 46 }
+        if matches(key, "sortSeries") { return 49 }
+        return nil
+      case UInt8(ascii: "t"):
+        if matches(key, "trackCount") { return 51 }
+        return nil
+      case UInt8(ascii: "v"):
+        if matches(key, "videoWidth") { return 57 }
+        return nil
+      default: return nil
+      }
+    case 11:
+      switch first {
+      case UInt8(ascii: "a"):
+        if matches(key, "albumArtist") { return 1 }
+        if matches(key, "albumRating") { return 2 }
+        return nil
+      case UInt8(ascii: "c"):
+        if matches(key, "compilation") { return 8 }
+        return nil
+      case UInt8(ascii: "p"):
+        if matches(key, "playDateUTC") { return 31 }
+        return nil
+      case UInt8(ascii: "r"):
+        if matches(key, "releaseDate") { return 37 }
+        return nil
+      case UInt8(ascii: "t"):
+        if matches(key, "trackNumber") { return 52 }
+        return nil
+      case UInt8(ascii: "v"):
+        if matches(key, "videoHeight") { return 56 }
+        return nil
+      default: return nil
+      }
+    case 12:
+      switch first {
+      case UInt8(ascii: "d"):
+        if matches(key, "dateModified") { return 12 }
+        return nil
+      case UInt8(ascii: "e"):
+        if matches(key, "episodeOrder") { return 17 }
+        return nil
+      case UInt8(ascii: "p"):
+        if matches(key, "persistentID") { return 29 }
+        return nil
+      case UInt8(ascii: "s"):
+        if matches(key, "sortComposer") { return 47 }
+        return nil
+      default: return nil
+      }
+    case 13:
+      switch first {
+      case UInt8(ascii: "c"):
+        if matches(key, "contentRating") { return 10 }
+        return nil
+      default: return nil
+      }
+    case 14:
+      switch first {
+      case UInt8(ascii: "r"):
+        if matches(key, "ratingComputed") { return 36 }
+        return nil
+      default: return nil
+      }
+    case 15:
+      switch first {
+      case UInt8(ascii: "s"):
+        if matches(key, "sortAlbumArtist") { return 45 }
+        return nil
+      default: return nil
+      }
+    case 18:
+      switch first {
+      case UInt8(ascii: "p"):
+        if matches(key, "partOfGaplessAlbum") { return 28 }
+        return nil
+      default: return nil
+      }
+    case 19:
+      switch first {
+      case UInt8(ascii: "a"):
+        if matches(key, "albumRatingComputed") { return 3 }
+        return nil
+      default: return nil
+      }
+    default: return nil
     }
-    return nil
+  }
+
+  /// Whether the bytes of `key` are `name`, whose first byte is known to be the same.
+  private func matches(_ key: Range<Int>, _ name: StaticString) -> Bool {
+    let name = name.utf8Start
+    var offset = 1
+    while offset < key.count {
+      if bytes[key.lowerBound + offset] != name[offset] { return false }
+      offset += 1
+    }
+    return true
   }
 
   private mutating func readField(
