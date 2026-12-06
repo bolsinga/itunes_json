@@ -28,16 +28,18 @@ struct ListeningHistoryTests {
 
   // MARK: The policy
 
-  @Test func theDefaultStartIsTheStartOfTheYearInTheZone() throws {
-    let policy = ListeningPolicy(timeZone: Self.pacific)
+  @Test func aYearStartsAtMidnightInTheZone() throws {
+    let policy = ListeningPolicy(timeZone: Self.pacific, sinceYear: 2015)
     #expect(policy.since == (try date("2015-01-01T08:00:00Z")))
-    #expect(ListeningPolicy(timeZone: .gmt).since == (try date("2015-01-01T00:00:00Z")))
+    #expect(
+      ListeningPolicy(timeZone: .gmt, sinceYear: 2015).since == (try date("2015-01-01T00:00:00Z")))
     #expect(ListeningPolicy.all().since == .distantPast)
   }
 
   @Test func aZoneIsTheSamePolicyHoweverItWasAsked() {
     #expect(
-      ListeningPolicy(timeZone: .autoupdatingCurrent) == ListeningPolicy(timeZone: .current))
+      ListeningPolicy(timeZone: .autoupdatingCurrent, sinceYear: 2000)
+        == ListeningPolicy(timeZone: .current, sinceYear: 2000))
   }
 
   // MARK: The days

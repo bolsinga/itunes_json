@@ -73,7 +73,8 @@ struct ListeningHistoryStoreTests {
     defer { try? FileManager.default.removeItem(at: directory) }
     let store = try ArchiveStore(file: try await makeArchive(snapshots, in: directory))
 
-    let history = try await store.listeningHistory(policy: ListeningPolicy(timeZone: .gmt))
+    let history = try await store.listeningHistory(
+      policy: ListeningPolicy(timeZone: .gmt, sinceYear: 2015))
     #expect(history.count == 3)
     #expect(
       history.dates.map { $0.formatted(.iso8601) } == [
@@ -96,7 +97,8 @@ struct ListeningHistoryStoreTests {
     defer { try? FileManager.default.removeItem(at: directory) }
     let store = try ArchiveStore(file: try await makeArchive(snapshots, in: directory))
 
-    let history = try await store.listeningHistory(policy: ListeningPolicy(timeZone: .gmt))
+    let history = try await store.listeningHistory(
+      policy: ListeningPolicy(timeZone: .gmt, sinceYear: 2015))
     // Only the songs that have a play since the start.
     #expect(history.songs.map(\.name) == ["One", "Two"])
     let first = history.songs[Int(history.songIndices[0])]
@@ -115,8 +117,9 @@ struct ListeningHistoryStoreTests {
     let all = try await store.listeningHistory(policy: .all(timeZone: .gmt))
     #expect(all.count == 4)
     #expect(all.dates[0].formatted(.iso8601) == "2014-05-05T05:05:05Z")
+    let since = try #require("2026-01-02T00:00:00Z".iso8601Date)
     let late = try await store.listeningHistory(
-      policy: ListeningPolicy(timeZone: .gmt, since: "2026-01-02T00:00:00Z".iso8601Date))
+      policy: ListeningPolicy(timeZone: .gmt, since: since))
     #expect(late.count == 2)
     await store.close()
   }
@@ -172,7 +175,8 @@ struct ListeningHistoryStoreTests {
     defer { try? FileManager.default.removeItem(at: directory) }
     let store = try ArchiveStore(file: try await makeArchive([], in: directory))
 
-    let history = try await store.listeningHistory(policy: ListeningPolicy(timeZone: .gmt))
+    let history = try await store.listeningHistory(
+      policy: ListeningPolicy(timeZone: .gmt, sinceYear: 2015))
     #expect(history.count == 0 && history.songs.isEmpty && history.snapshotDates.isEmpty)
     await store.close()
   }
@@ -188,7 +192,7 @@ struct ListeningHistoryStoreTests {
       func playYears() async throws -> [Int] { [] }
       func playsPerYear() async throws -> [YearPlays] { [] }
     }
-    let policy = ListeningPolicy(timeZone: .gmt)
+    let policy = ListeningPolicy(timeZone: .gmt, sinceYear: 2015)
     #expect(try await Bare().listeningHistory(policy: policy) == ListeningHistory(policy: policy))
   }
 
@@ -196,7 +200,7 @@ struct ListeningHistoryStoreTests {
     let directory = try makeDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
     let url = try await makeArchive(snapshots, in: directory)
-    let query = ListeningHistoryQuery(policy: ListeningPolicy(timeZone: .gmt))
+    let query = ListeningHistoryQuery(policy: ListeningPolicy(timeZone: .gmt, sinceYear: 2015))
     let database = try Database(
       context: Database.Context(storage: .file(url), loggingToken: nil, readOnly: true))
     let results = try await database.queries(query.statements)
