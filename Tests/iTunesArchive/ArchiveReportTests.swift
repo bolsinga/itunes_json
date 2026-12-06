@@ -132,6 +132,19 @@ struct ArchiveReportTests {
     #expect(lines[0].hasPrefix("album=Box discNumber=1 owner=Various Artists compilation=true"))
   }
 
+  @Test func anAlbumArtistThatIsNotTheArtistOfTheSongsIsListed() {
+    let report = ArchiveReport(
+      tag: "t",
+      tracks: [
+        track(id: 1, album: "Single", albumArtist: "Wilco", artist: "Wilco w/ Fleet Foxes"),
+        track(id: 2, name: "Fine", album: "Fine", albumArtist: "Same", artist: "Same"),
+      ])
+    let lines = section(report, "Albums whose album artist")
+    #expect(lines.count == 1)
+    #expect(lines[0].hasPrefix("album=Single discNumber=1 albumArtist=Wilco"))
+    #expect(lines[0].contains("reason=songsHaveAnotherArtist"))
+  }
+
   @Test func sortNamesThatAreOnSomeTracksAreListedIncludingInvalidTracks() {
     let report = ArchiveReport(
       tag: "t",
