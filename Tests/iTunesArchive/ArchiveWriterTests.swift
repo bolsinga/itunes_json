@@ -575,7 +575,7 @@ struct ArchiveWriterTests {
 extension SnapshotChanges {
   fileprivate func with(tag: String) -> SnapshotChanges {
     SnapshotChanges(
-      tag: tag, songs: songs, plays: plays, successors: successors,
+      tag: tag, catalog: catalog, plays: plays, successors: successors,
       dateAddedChanges: dateAddedChanges, playStates: playStates,
       musicCounts: musicCounts, added: added,
       released: released, findings: findings, activeOtherFindings: activeOtherFindings,

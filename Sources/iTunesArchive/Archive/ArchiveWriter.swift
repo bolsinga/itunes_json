@@ -138,14 +138,6 @@ extension Database {
 
 // MARK: - Catalog
 
-extension Array where Element == String {
-  fileprivate var mostCommon: String {
-    // Most common first, then alphabetical.
-    Dictionary(grouping: self, by: { $0 }).map { ($0.key, $0.value.count) }
-      .sorted { ($1.1, $0.0) < ($0.1, $1.0) }.first?.0 ?? ""
-  }
-}
-
 extension Database {
   /// Sets the artists, albums and songs of the snapshot to what it has, writing the rows that are
   /// new or different from what the tables have (`CatalogMirror`). A song that is not in the
@@ -157,25 +149,10 @@ extension Database {
   {
     let mirror = try loadedCatalogMirror()
     var delta = CatalogMirror.CatalogDelta()
+    let catalog = changes.catalog
+    if let id = catalog.firstWithoutArtist { throw ArchiveWriteError.noArtist(persistentID: id) }
 
-    // Artists: the sort name is the one the artist's tracks have. A name that is only the owner of
-    // an album takes the sort name of the owner.
-    var trackArtistSort = [String: String]()
-    var ownerSorts = [String: [String]]()
-    for track in changes.songs {
-      guard let artist = track.artistName else {
-        throw ArchiveWriteError.noArtist(persistentID: track.persistentID)
-      }
-      trackArtistSort[artist.name] =
-        trackArtistSort[artist.name].flatMap { $0.isEmpty ? nil : $0 }
-        ?? artist.sorted
-      let owner = track.albumOwner.name
-      if !owner.sorted.isEmpty { ownerSorts[owner.name, default: []].append(owner.sorted) }
-    }
-    let names = Set(trackArtistSort.keys).union(
-      changes.songs.map { $0.albumOwner.name.name }
-    ).sorted()
-
+    // Artists.
     let upsertArtist = try prepare(
       "INSERT INTO artists (name, sortname) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET sortname = excluded.sortname"
     )
@@ -184,31 +161,25 @@ extension Database {
       upsertArtist.close()
       selectArtist.close()
     }
-    var artistIDs = [String: Int64]()
-    for name in names {
-      let sortName =
-        trackArtistSort[name].flatMap { $0.isEmpty ? nil : $0 } ?? ownerSorts[name]?.mostCommon
-        ?? ""
-      if let known = mirror.artists[name], known.sortName == sortName {
-        artistIDs[name] = known.id
+    var artistIDs = [Int64]()
+    artistIDs.reserveCapacity(catalog.artists.count)
+    for artist in catalog.artists {
+      if let known = mirror.artists[artist.name], known.sortName == artist.sortName {
+        artistIDs.append(known.id)
         continue
       }
-      try run(upsertArtist, [.string(name), .string(sortName)])
-      guard let id = try run(selectArtist, [.string(name)]).first?.first?.value.integer else {
-        throw DatabaseError.cannotStep("no artist \(name)")
+      try run(upsertArtist, [.string(artist.name), .string(artist.sortName)])
+      guard let id = try run(selectArtist, [.string(artist.name)]).first?.first?.value.integer
+      else {
+        throw DatabaseError.cannotStep("no artist \(artist.name)")
       }
-      artistIDs[name] = id
-      delta.artists[name] = CatalogMirror.ArtistRow(id: id, sortName: sortName)
+      artistIDs.append(id)
+      delta.artists[artist.name] = CatalogMirror.ArtistRow(id: id, sortName: artist.sortName)
     }
 
-    // Albums: an album is its identity. The sort name is the one its tracks have.
-    var albumSorts = [AlbumIdentity: [String]]()
-    for track in changes.songs {
-      guard let album = track.album, !album.isEmpty else {
-        throw ArchiveWriteError.noAlbumName(persistentID: track.persistentID)
-      }
-      let sorted = SortableName(name: album, sorted: track.sortAlbum ?? "").sorted
-      albumSorts[track.albumIdentity, default: []].append(sorted)
+    // Albums.
+    if let id = catalog.firstWithoutAlbumName {
+      throw ArchiveWriteError.noAlbumName(persistentID: id)
     }
     let upsertAlbum = try prepare(
       """
@@ -226,20 +197,17 @@ extension Database {
       upsertAlbum.close()
       selectAlbum.close()
     }
-    var albumIDs = [AlbumIdentity: Int64]()
-    let identities = albumSorts.keys.sorted {
-      ($0.owner, $0.name, $0.discNumber, $0.trackCount, $0.discCount, $0.compilation ? 1 : 0)
-        < ($1.owner, $1.name, $1.discNumber, $1.trackCount, $1.discCount, $1.compilation ? 1 : 0)
-    }
-    for identity in identities {
-      let ownerID = artistIDs[identity.owner] ?? 0
-      let sortName = (albumSorts[identity] ?? []).filter { !$0.isEmpty }.mostCommon
+    var albumIDs = [Int64]()
+    albumIDs.reserveCapacity(catalog.albums.count)
+    for album in catalog.albums {
+      let identity = album.identity
+      let ownerID = artistIDs[album.ownerIndex]
       let albumKey = CatalogMirror.AlbumKey(
         artistID: ownerID, name: identity.name, trackCount: identity.trackCount,
         discCount: identity.discCount, discNumber: identity.discNumber,
         compilation: identity.compilation)
-      if let known = mirror.albums[albumKey], known.sortName == sortName {
-        albumIDs[identity] = known.id
+      if let known = mirror.albums[albumKey], known.sortName == album.sortName {
+        albumIDs.append(known.id)
         continue
       }
       let key: [Value] = [
@@ -249,12 +217,12 @@ extension Database {
       ]
       try run(
         upsertAlbum,
-        [key[0], key[1], .string(sortName), key[2], key[3], key[4], key[5]])
+        [key[0], key[1], .string(album.sortName), key[2], key[3], key[4], key[5]])
       guard let id = try run(selectAlbum, key).first?.first?.value.integer else {
         throw DatabaseError.cannotStep("no album \(identity.name)")
       }
-      albumIDs[identity] = id
-      delta.albums[albumKey] = CatalogMirror.AlbumRow(id: id, sortName: sortName)
+      albumIDs.append(id)
+      delta.albums[albumKey] = CatalogMirror.AlbumRow(id: id, sortName: album.sortName)
     }
 
     // Songs. A song is written when it is new, when something about it is different, and when it
@@ -275,36 +243,33 @@ extension Database {
       deleteGone.close()
       insertGone.close()
     }
-    var seen = Set<UInt>(minimumCapacity: changes.songs.count)
-    for track in changes.songs {
-      guard let artist = track.artistName else {
-        throw ArchiveWriteError.noArtist(persistentID: track.persistentID)
-      }
-      let id = track.persistentID
+    var seen = Set<UInt>(minimumCapacity: catalog.songs.count)
+    for song in catalog.songs {
+      let id = song.persistentID
       seen.insert(id)
-      let song = track.songName
       let row = CatalogMirror.SongRow(
-        name: song.name, sortName: song.sorted, artistID: artistIDs[artist.name] ?? 0,
-        albumID: albumIDs[track.albumIdentity] ?? 0, composer: track.songComposer,
-        trackNumber: track.trackNumber ?? 0, year: track.year ?? 0, duration: track.totalTime ?? 0,
-        comments: track.songComments, genre: track.songGenre)
+        name: song.name, sortName: song.sortName, artistID: artistIDs[song.artistIndex],
+        albumID: albumIDs[song.albumIndex], composer: song.composer,
+        trackNumber: song.trackNumber, year: song.year, duration: song.duration,
+        comments: song.comments, genre: song.genre)
       let old = delta.songs[id] ?? mirror.songs[id]
       let wasGone = mirror.gone.contains(id)
       if let old, old == row, !wasGone { continue }
       if let old, old.artistID != row.artistID || old.albumID != row.albumID {
         delta.movedSong = true
       }
+      let itunesID = String(id)
       try run(
         upsertSong,
         [
-          .string(track.songPersistentID), .string(row.name), .string(row.sortName),
+          .string(itunesID), .string(row.name), .string(row.sortName),
           .integer(row.artistID), .integer(row.albumID), .string(row.composer),
           .integer(Int64(row.trackNumber)), .integer(Int64(row.year)),
           .integer(Int64(row.duration)), .string(row.comments), .string(row.genre),
         ])
       delta.songs[id] = row
       if wasGone {
-        try run(deleteGone, [.string(track.songPersistentID)])
+        try run(deleteGone, [.string(itunesID)])
         delta.returned.append(id)
       }
     }

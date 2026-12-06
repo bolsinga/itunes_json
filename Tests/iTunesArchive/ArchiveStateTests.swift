@@ -47,7 +47,7 @@ struct ArchiveStateTests {
           track(id: 1),
         ]))
     #expect(changes.tag == "t1")
-    #expect(changes.songs.map(\.persistentID) == [1, 2])
+    #expect(changes.catalog.songs.map(\.persistentID) == [1, 2])
     #expect(
       changes.plays == [PlayRow(persistentID: 2, date: Self.feb3, delta: 12, count: 12, tag: "t1")])
     #expect(changes.playStates == [2: PlayState(seenCount: 12, seenDate: Self.feb3)])
@@ -278,7 +278,7 @@ struct ArchiveStateTests {
     var state = ArchiveState()
     _ = state.apply(snapshot("t1", [track(id: 1, playCount: 5, playDate: Self.mar1)]))
     let changes = state.apply(snapshot("t2", [track(id: 2)]))
-    #expect(changes.songs.map(\.persistentID) == [2])
+    #expect(changes.catalog.songs.map(\.persistentID) == [2])
     #expect(state.lastSeen[1] == "t1")
     #expect(state.playStates[1] == PlayState(seenCount: 5, seenDate: Self.mar1))
     let back = state.apply(snapshot("t3", [track(id: 1, playCount: 6, playDate: Self.mar9)]))
@@ -293,7 +293,7 @@ struct ArchiveStateTests {
     var noArtist = track(id: 3, artist: nil)
     noArtist.albumArtist = nil
     let changes = state.apply(snapshot("t1", [track(id: 1), podcast, noArtist]))
-    #expect(changes.songs.map(\.persistentID) == [1])
+    #expect(changes.catalog.songs.map(\.persistentID) == [1])
     #expect(changes.plays.isEmpty)
     #expect(changes.findings.isEmpty)
     #expect(state.lastSeen == [1: "t1"])
@@ -305,7 +305,7 @@ struct ArchiveStateTests {
     var state = ArchiveState()
     let first = state.apply(
       snapshot("t1", [track(id: 1, playCount: 3, playDate: Self.mar1, year: 0)]))
-    #expect(first.songs.isEmpty)
+    #expect(first.catalog.songs.isEmpty)
     #expect(first.plays.isEmpty)
     #expect(first.added.isEmpty)
     #expect(first.findings.map(\.code) == ["invalidTrack"])
@@ -319,17 +319,17 @@ struct ArchiveStateTests {
     var state = ArchiveState()
     _ = state.apply(snapshot("t1", [track(id: 1, year: 1999)]))
     let changes = state.apply(snapshot("t2", [track(id: 1, year: 0)]))
-    #expect(changes.songs.first?.year == 1999)
+    #expect(changes.catalog.songs.first?.year == 1999)
     #expect(changes.findings.isEmpty)
   }
 
   @Test func numbersThatWereValidInDifferentSnapshotsAreCombined() {
     var state = ArchiveState()
     let first = state.apply(snapshot("t1", [track(id: 1, trackCount: nil, year: 1999)]))
-    #expect(first.songs.isEmpty)
+    #expect(first.catalog.songs.isEmpty)
     let second = state.apply(snapshot("t2", [track(id: 1, trackCount: 9, year: 0)]))
-    #expect(second.songs.first?.year == 1999)
-    #expect(second.songs.first?.trackCount == 9)
+    #expect(second.catalog.songs.first?.year == 1999)
+    #expect(second.catalog.albums.first?.identity.trackCount == 9)
   }
 
   @Test func invalidTrackThatIsFixedGetsItsHistoryFolded() {
