@@ -36,6 +36,7 @@ Read the RFC for the area first. Each lists what the code does, its known proble
 - **The archive ([RFC 0005](docs/rfcs/0005-derived-archive.md)).** `archive` folds the history into a database with its own schema (`Sources/iTunesArchive/Archive/`). Read the RFC before changing its rules, and change the RFC when you change them.
 - **The `iTunesArchive` target ([RFC 0006](docs/rfcs/0006-itunes-archive-target.md)).** Implemented. It moved the archive database code out of `iTunes` into a cross-platform target with one API (`ArchiveStore`, `ArchiveMaintaining`), which the commands and the UI use. Read it before changing how the archive is read or written.
 - **The `iTunesUI` target and the window ([RFC 0007](docs/rfcs/0007-itunes-ui-and-window.md)).** A draft. The SwiftUI target and the macOS app window that creates and shows the archive. Read it before changing the app.
+- **Listening analytics ([RFC 0008](docs/rfcs/0008-listening-analytics.md)).** A draft. Time series and statistics on the plays: trends, the life of an album, sessions and forecasts, with the estimate of plays that snapshots did not date. Read it before changing how plays are counted over time.
 
 ## RFCs
 
@@ -48,5 +49,6 @@ Read the RFC for the area first. Each lists what the code does, its known proble
 | [0005](docs/rfcs/0005-derived-archive.md) | Archive: derive the archive database from the history, without repair (implemented) |
 | [0006](docs/rfcs/0006-itunes-archive-target.md) | The `iTunesArchive` target and its API (implemented) |
 | [0007](docs/rfcs/0007-itunes-ui-and-window.md) | The `iTunesUI` target and the iTunesJson window (draft) |
+| [0008](docs/rfcs/0008-listening-analytics.md) | Listening analytics: time series, statistics and charts of the plays (draft) |
 
 RFCs 0001 and 0003 describe existing behavior (as of 2026-11-25), except `archive`, which RFC 0005 describes. `patch`, `repair`, `batch`, `query` and the database outputs of `backup` are removed, and RFCs 0002 and 0004 are kept for the record. Keep the RFCs in sync when changing the area they cover.
