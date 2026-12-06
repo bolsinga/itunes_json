@@ -276,7 +276,7 @@ struct ArchivePipelineTests {
         prepared, folded, albumFindings: prepared.reduction.tracks.albumFindings)
       let byApply = whole.apply(snapshot)
       #expect(byStep.findings == byApply.findings)
-      #expect(byStep.songs == byApply.songs)
+      #expect(byStep.catalog == byApply.catalog)
       #expect(byStep.dateAddedChanges == byApply.dateAddedChanges)
     }
     #expect(steps == whole)
@@ -290,6 +290,7 @@ struct ArchivePipelineTests {
       #expect(atOnce.reduction.tracks == oneByOne.reduction.tracks)
       #expect(atOnce.reduction.findings == oneByOne.reduction.findings)
       #expect(atOnce.albumFindings == oneByOne.albumFindings)
+      #expect(atOnce.catalog == oneByOne.catalog)
       #expect(atOnce.incomplete == oneByOne.incomplete)
     }
     #expect(!(await StagedSnapshot.stage(everyFindingSnapshots[1])).albumFindings.isEmpty)
@@ -297,6 +298,20 @@ struct ArchivePipelineTests {
 
   private func numbered(_ count: Int) -> [Snapshot] {
     (1...count).map { Snapshot(tag: "iTunes-V1-2020-01-\(String(format: "%02d", $0))", item: []) }
+  }
+
+  @Test func theLeftoversOfMoreSnapshotsThanTheLimitAreAllFreed() async {
+    var state = ArchiveState()
+    var releaser = SnapshotReleaser(limit: 2)
+    for snapshot in everyFindingSnapshots + everyFindingSnapshots {
+      let staged = await StagedSnapshot.stage(snapshot)
+      let prepared = state.prepare(staged)
+      await releaser.release(
+        SnapshotReleaser.Leftovers(staged: consume staged, prepared: consume prepared))
+    }
+    await releaser.finish()
+    // Another call has nothing left to wait for.
+    await releaser.finish()
   }
 
   @Test func theSnapshotsAreStagedInTheOrderTheyAreGiven() async throws {

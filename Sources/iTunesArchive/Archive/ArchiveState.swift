@@ -84,8 +84,9 @@ package struct DateAddedChangeRow: Hashable, Sendable {
 /// What applying one snapshot changes. A later step writes it in one transaction.
 package struct SnapshotChanges: Sendable {
   package let tag: String
-  /// Every valid track in the snapshot, to set in the catalog, ordered by persistent ID.
-  package let songs: [Track]
+  /// The artists, albums and songs of every valid track in the snapshot, to set in the catalog. The
+  /// songs are ordered by persistent ID.
+  package let catalog: CatalogRows
   package let plays: [PlayRow]
   package let successors: [SuccessorRow]
   package let dateAddedChanges: [DateAddedChangeRow]

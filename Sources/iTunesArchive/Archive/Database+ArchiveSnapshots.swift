@@ -47,8 +47,9 @@ extension Database {
     let applied = try await withThrowingTaskGroup(of: Void.self) { group in
       var submitted = 0
       // What of the next snapshots does not read the state is done while this one is applied.
-      var feed = StagedSnapshots(snapshots, ahead: 2, names: AlbumNameCache())
+      var feed = StagedSnapshots(snapshots, ahead: 4, names: AlbumNameCache())
       defer { feed.cancel() }
+      var releaser = SnapshotReleaser(limit: 4)
       do {
         while let staged = try await feed.next() {
           try Task.checkCancellation()
@@ -56,6 +57,9 @@ extension Database {
           let prepared = state.prepare(staged)
           let folded = state.fold(prepared)
           let changes = state.finish(prepared, folded, albumFindings: prepared.albumFindings)
+          // This thread gives up what is left of the snapshot, which is freed on another one.
+          await releaser.release(
+            SnapshotReleaser.Leftovers(staged: consume staged, prepared: consume prepared))
           // The transaction before this one is finished before the next is started.
           try await group.next()
           submitted += 1
@@ -73,9 +77,11 @@ extension Database {
       } catch {
         // The transaction that is being written is of an earlier snapshot than the one that
         // failed, so if it failed too, its error is the first one.
+        await releaser.finish()
         try await group.next()
         throw error
       }
+      await releaser.finish()
       try await group.next()
       return submitted
     }

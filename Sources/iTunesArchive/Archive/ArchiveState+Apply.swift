@@ -23,11 +23,13 @@ extension ArchiveState {
   }
 
   /// What `prepare` leaves for `fold` and `finish`.
-  package struct PreparedSnapshot {
+  package struct PreparedSnapshot: Sendable {
     fileprivate let tag: String
     package let reduction: CatalogReduction
     /// Of the tracks of `reduction`.
     package let albumFindings: [AlbumFinding]
+    /// Of the tracks of `reduction`.
+    package let catalog: CatalogRows
   }
 
   /// What `fold` leaves for `finish`.
@@ -50,6 +52,7 @@ extension ArchiveState {
   package mutating func prepare(_ staged: StagedSnapshot) -> PreparedSnapshot {
     var reduction = staged.reduction
     var albumFindings = staged.albumFindings
+    var catalog = staged.catalog
 
     // A number that is invalid here but was valid before keeps its newest valid value. Most
     // snapshots have nothing to fill in, and then the reduction is the one that was staged.
@@ -59,6 +62,7 @@ extension ArchiveState {
       let patched = snapshot.item.music.map { $0.filledFromValid(attributes[$0.persistentID]) }
       reduction = CatalogReduction(Tag(tag: staged.tag, item: patched))
       albumFindings = reduction.tracks.albumFindings
+      catalog = CatalogRows(tracks: reduction.tracks)
     }
     for track in reduction.entries {
       attributes[track.persistentID] = CatalogAttributes.newestValid(
@@ -67,7 +71,8 @@ extension ArchiveState {
         ]
       )
     }
-    return PreparedSnapshot(tag: staged.tag, reduction: reduction, albumFindings: albumFindings)
+    return PreparedSnapshot(
+      tag: staged.tag, reduction: reduction, albumFindings: albumFindings, catalog: catalog)
   }
 
   /// The second step of `apply`: each valid track, in order, which is the work that changes the
@@ -179,7 +184,7 @@ extension ArchiveState {
 
     let records = record(findings + folded.folded.findings, tag: tag)
     return SnapshotChanges(
-      tag: tag, songs: reduction.tracks, plays: folded.folded.plays, successors: folded.linked,
+      tag: tag, catalog: prepared.catalog, plays: folded.folded.plays, successors: folded.linked,
       dateAddedChanges: folded.dateAddedChanges,
       playStates: folded.folded.states,
       musicCounts: folded.folded.musicCounts,

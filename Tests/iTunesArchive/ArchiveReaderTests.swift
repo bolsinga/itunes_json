@@ -200,7 +200,7 @@ struct ArchiveReaderTests {
     #expect(loaded.lastSeen[1] == nil)
     let changes = loaded.apply(
       iTunesArchive.Tag(tag: "t2", item: [track(id: 1, trackCount: 9, year: 0)]))
-    #expect(changes.songs.first?.year == 1999)
-    #expect(changes.songs.first?.trackCount == 9)
+    #expect(changes.catalog.songs.first?.year == 1999)
+    #expect(changes.catalog.albums.first?.identity.trackCount == 9)
   }
 }
