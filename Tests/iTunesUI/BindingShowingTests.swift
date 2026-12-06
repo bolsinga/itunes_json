@@ -11,6 +11,7 @@ import iTunesArchive
 
 @testable import iTunesUI
 
+@MainActor
 struct BindingShowingTests {
   @Test func aStoredValueThatDoesNotFitIsShownAsTheFallbackAndIsNotChanged() {
     var stored = "gone"

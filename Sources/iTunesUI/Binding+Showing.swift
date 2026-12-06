@@ -11,7 +11,11 @@ extension Binding {
   /// The same binding, reading a value that does not fit as `valid` says. A `Picker` logs when its
   /// selection has no tag, and a value that `@SceneStorage` kept from another version or archive
   /// may not have one. What is stored is not changed until something is selected.
-  func showing(_ valid: @escaping (Value) -> Value) -> Binding<Value> {
+  ///
+  /// A binding is read and written on the main actor, and is not `Sendable`, so this is on it, and
+  /// the closures of the new binding are as well.
+  @MainActor
+  func showing(_ valid: @escaping @MainActor (Value) -> Value) -> Binding<Value> {
     Binding(get: { valid(wrappedValue) }, set: { wrappedValue = $0 })
   }
 }
