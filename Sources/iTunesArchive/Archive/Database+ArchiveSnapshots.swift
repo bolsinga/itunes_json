@@ -47,7 +47,7 @@ extension Database {
     let applied = try await withThrowingTaskGroup(of: Void.self) { group in
       var submitted = 0
       // What of the next snapshots does not read the state is done while this one is applied.
-      var feed = StagedSnapshots(snapshots, ahead: 2)
+      var feed = StagedSnapshots(snapshots, ahead: 2, names: AlbumNameCache())
       defer { feed.cancel() }
       do {
         while let staged = try await feed.next() {

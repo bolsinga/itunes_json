@@ -13,15 +13,26 @@ extension AlbumIndex {
   /// track under more than one persistent ID, which is not this problem (see RFC 0005, "A track
   /// that is more than one song").
   package var duplicateTrackNumberFindings: [AlbumFinding] {
-    // The tracks of each album that have a number that another track of the album has.
+    // The tracks of each album that have a number that another track of the album has. Most
+    // albums have none, so the numbers are sorted in a buffer that is used again, and a group is
+    // only made for a number that is there twice.
     var found = [(album: Int, trackNumber: Int, trackIndices: [Int])]()
+    var numbered = [(number: Int, trackIndex: Int)]()
     for (index, album) in albums.enumerated() where album.trackIndices.count > 1 {
-      var byNumber = [Int: [Int]]()
+      numbered.removeAll(keepingCapacity: true)
       for trackIndex in album.trackIndices {
-        byNumber[tracks[trackIndex].trackNumber ?? 0, default: []].append(trackIndex)
+        numbered.append((tracks[trackIndex].trackNumber ?? 0, trackIndex))
       }
-      for (number, trackIndices) in byNumber where trackIndices.count > 1 {
-        found.append((index, number, trackIndices))
+      // A track index is in the album once, so this is the order of `trackIndices` for a number.
+      numbered.sort { ($0.number, $0.trackIndex) < ($1.number, $1.trackIndex) }
+      var start = 0
+      while start < numbered.count {
+        var end = start + 1
+        while end < numbered.count && numbered[end].number == numbered[start].number { end += 1 }
+        if end - start > 1 {
+          found.append((index, numbered[start].number, numbered[start..<end].map(\.trackIndex)))
+        }
+        start = end
       }
     }
     return found.sorted {

@@ -27,7 +27,12 @@ package struct AlbumIndex: Sendable {
   /// The albums, in the order their first track is in `tracks`.
   package let albums: [Album]
 
-  package init(_ tracks: [Track]) {
+  /// What was worked out of the names of albums, which is the same for any snapshot.
+  package let names: AlbumNameCache
+
+  /// - Parameter names: Where the names of the albums of the snapshots before are kept. A caller
+  ///   that has many snapshots gives the same one to each.
+  package init(_ tracks: [Track], names: AlbumNameCache = AlbumNameCache()) {
     var found = [AlbumIdentity: Int]()
     var albums = [Album]()
     for (trackIndex, track) in tracks.enumerated() {
@@ -41,6 +46,7 @@ package struct AlbumIndex: Sendable {
     }
     self.tracks = tracks
     self.albums = albums
+    self.names = names
   }
 
   /// Every album finding, in the order they are written: the album split, the duplicate track
@@ -53,8 +59,10 @@ package struct AlbumIndex: Sendable {
   /// The same findings in the same order, with the two that read the name of every album (the
   /// disc names and the title variants, which are the longest) worked out at the same time as
   /// each other and as the other three.
-  package static func albumFindings(of tracks: [Track]) async -> [AlbumFinding] {
-    let index = AlbumIndex(tracks)
+  package static func albumFindings(of tracks: [Track], names: AlbumNameCache = AlbumNameCache())
+    async -> [AlbumFinding]
+  {
+    let index = AlbumIndex(tracks, names: names)
     async let discs = index.discNameFindings
     async let variants = index.albumTitleVariantFindings
     let others =
