@@ -27,9 +27,16 @@ extension Track {
     return AlbumOwner(name: artistName ?? SortableName())
   }
 
+  /// The name of `albumOwner`, without making the `SortableName` that has it.
+  fileprivate var albumOwnerName: String {
+    if let albumArtist, !albumArtist.isEmpty { return albumArtist }
+    if albumIsCompilation == 1 { return variousArtistsName }
+    return (artist ?? albumArtist ?? nil) ?? ""
+  }
+
   package var albumIdentity: AlbumIdentity {
     AlbumIdentity(
-      owner: albumOwner.name.name, name: album ?? "", trackCount: trackCount.positive ?? 0,
+      owner: albumOwnerName, name: album ?? "", trackCount: trackCount.positive ?? 0,
       discCount: albumDiscCount, discNumber: albumDiscNumber, compilation: albumIsCompilation == 1)
   }
 }

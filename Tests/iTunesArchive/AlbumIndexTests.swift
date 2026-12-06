@@ -119,6 +119,77 @@ struct AlbumIndexTests {
     }
   }
 
+  // The names of the albums that a snapshot worked out are kept for the next one, so what is kept
+  // must not change a finding, whichever snapshot worked a name out first.
+  @Test func namesThatAreKeptDoNotChangeTheFindings() async {
+    let libraries = (1...12).map { library(seed: UInt64($0) * 77, albums: 25 + $0 * 3) }
+    let alone = libraries.map { $0.albumFindings }
+
+    let kept = AlbumNameCache()
+    for (library, expected) in zip(libraries, alone) {
+      #expect(await AlbumIndex.albumFindings(of: library, names: kept) == expected)
+    }
+
+    // Worked out at the same time, in the other order, with the names already kept by the others.
+    let shared = AlbumNameCache()
+    let atOnce = await withTaskGroup(of: (Int, [AlbumFinding]).self) { group in
+      for (number, library) in libraries.enumerated().reversed() {
+        group.addTask { (number, await AlbumIndex.albumFindings(of: library, names: shared)) }
+      }
+      var results = [Int: [AlbumFinding]]()
+      for await (number, findings) in group { results[number] = findings }
+      return results
+    }
+    for (number, expected) in alone.enumerated() { #expect(atOnce[number] == expected) }
+  }
+
+  // "Café" can be written with one character for the "é" or with an "e" and an accent. They are
+  // equal as strings, and a finding writes the name as it is, so a name that was kept from the
+  // other way of writing it must not be used.
+  @Test func namesThatAreEqualButWrittenInOtherBytesAreKeptApart() async {
+    func tracks(_ album: String) -> [Track] {
+      [
+        Track(album: album, artist: "A", name: "One", persistentID: 1, trackCount: 2),
+        Track(album: album, artist: "A", name: "Two", persistentID: 2, trackCount: 2),
+        Track(album: "Café [Disc 2]", artist: "A", name: "Three", persistentID: 3, trackCount: 2),
+      ]
+    }
+    let composed = tracks("Caf\u{E9} [Disc 1]")
+    let decomposed = tracks("Cafe\u{301} [Disc 1]")
+    #expect(composed[0].album != nil && composed[0].album == decomposed[0].album)
+    #expect(Array(composed[0].album!.utf8) != Array(decomposed[0].album!.utf8))
+
+    // What is written is the bytes, and `==` of strings is not.
+    func bytes(_ findings: [AlbumFinding]) -> [[UInt8]] { findings.map { Array($0.detail.utf8) } }
+    let composedAlone = bytes(composed.albumFindings)
+    let decomposedAlone = bytes(decomposed.albumFindings)
+    for order in [[composed, decomposed], [decomposed, composed]] {
+      let kept = AlbumNameCache()
+      var found = [[[UInt8]]]()
+      for library in order {
+        found.append(bytes(await AlbumIndex.albumFindings(of: library, names: kept)))
+      }
+      #expect(found == order.map { bytes($0.albumFindings) })
+    }
+    // So that the two are not the same for having nothing in them.
+    #expect(!composedAlone.isEmpty)
+    #expect(composedAlone != decomposedAlone)
+  }
+
+  @Test func theOwnerOfAnAlbumIsTheNameOfTheOwnerOfTheTrack() {
+    let names: [String?] = [nil, "", "A", "Ünï"]
+    for albumArtist in names {
+      for artist in names {
+        for compilation in [nil, false, true] {
+          let track = Track(
+            album: "X", albumArtist: albumArtist, artist: artist, compilation: compilation,
+            name: "N", persistentID: 1, sortAlbumArtist: "sort", sortArtist: "sorted")
+          #expect(track.albumIdentity.owner == track.albumOwner.name.name)
+        }
+      }
+    }
+  }
+
   @Test func noTracksAndOneTrackHaveNoFindings() {
     #expect([Track]().albumFindings.isEmpty)
     #expect([Track(album: "A", artist: "B", name: "C", persistentID: 1)].albumFindings.isEmpty)

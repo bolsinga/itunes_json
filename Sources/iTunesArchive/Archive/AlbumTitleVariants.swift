@@ -24,7 +24,7 @@ extension AlbumIndex {
   /// An album that `discNameFindings` already has, because only the disc markers differ, is not
   /// found again. Like `albumSplit`, it only logs: the names are for Music to fix.
   package var albumTitleVariantFindings: [AlbumFinding] {
-    var suffixes = AlbumNameSuffixes()
+    var suffixes = AlbumNameSuffixes(cache: names)
     var groups = [TitleKey: [Int]]()
     for (index, album) in albums.enumerated() {
       let key = TitleKey(

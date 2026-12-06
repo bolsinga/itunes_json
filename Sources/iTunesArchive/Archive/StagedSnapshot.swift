@@ -30,11 +30,13 @@ package struct StagedSnapshot: Sendable {
   }
 
   /// The findings are worked out at the same time as one another.
-  package static func stage(_ snapshot: Tag<[Track]>) async -> StagedSnapshot {
+  package static func stage(_ snapshot: Tag<[Track]>, names: AlbumNameCache = AlbumNameCache())
+    async -> StagedSnapshot
+  {
     let (reduction, incomplete) = reduce(snapshot)
     return StagedSnapshot(
       snapshot, reduction: reduction, incomplete: incomplete,
-      albumFindings: await AlbumIndex.albumFindings(of: reduction.tracks))
+      albumFindings: await AlbumIndex.albumFindings(of: reduction.tracks, names: names))
   }
 
   private init(
@@ -61,14 +63,17 @@ package struct StagedSnapshot: Sendable {
 
 /// The snapshots of a sequence, staged a few ahead of the one that is being applied, and in the
 /// same order. At most `ahead` are staged or waiting beyond the one the caller has, so the memory
-/// does not grow with the number of snapshots. A failure ends the sequence after the snapshots
+/// does not grow with the number of snapshots. They share `names`. A failure ends the sequence after the snapshots
 /// before it.
 struct StagedSnapshots {
   private var staged: AsyncThrowingStream<Task<StagedSnapshot, Never>, any Error>.Iterator
   private let room: AsyncStream<Void>.Continuation
   private let pump: Task<Void, Never>
 
-  init(_ snapshots: some AsyncSequence<Tag<[Track]>, any Error> & Sendable, ahead: Int) {
+  init(
+    _ snapshots: some AsyncSequence<Tag<[Track]>, any Error> & Sendable, ahead: Int,
+    names: AlbumNameCache = AlbumNameCache()
+  ) {
     let (staged, stagedContinuation) = AsyncThrowingStream.makeStream(
       of: Task<StagedSnapshot, Never>.self, throwing: (any Error).self)
     let (roomStream, room) = AsyncStream.makeStream(of: Void.self)
@@ -81,7 +86,8 @@ struct StagedSnapshots {
         var iterator = snapshots.makeAsyncIterator()
         for await _ in roomStream {
           guard let snapshot = try await iterator.next() else { break }
-          stagedContinuation.yield(Task.detached { await StagedSnapshot.stage(snapshot) })
+          stagedContinuation.yield(
+            Task.detached { await StagedSnapshot.stage(snapshot, names: names) })
         }
         stagedContinuation.finish()
       } catch {
