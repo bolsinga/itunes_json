@@ -98,20 +98,9 @@ All of it is in `iTunesArchive`, and has no SQLite, Charts or SwiftUI in its typ
 - **The model.** An `@Observable @MainActor` model, like `TopListModel`, owns the policy and the results. A change of the policy cancels the load that is running, a fit that takes long runs off the main actor and checks for cancellation, and one that has steps reports its progress as `ArchiveProgress` does. A result is kept for the identity of the archive file and the policy, and is dropped when the archive is made again.
 - **SQL.** The plays are read once and everything is added up in Swift, since the day has a time zone, and a history of 200,000 plays is read in a fraction of a second. A grouped query is used only if a measurement shows a need, and then for dated plays. A view that is added is made by `prepareArchive` and needs no change of the schema version (RFC 0005), but one that is changed has to get a new name, since `CREATE VIEW IF NOT EXISTS` leaves the old one, and a test checks the SQL of every query against the real schema. Window functions need SQLite 3.25, which the `CSQLite` target and the Linux package have to be checked for. The weights of the estimate are not stored in the archive, since a column of them is a change of the schema.
 
-## Statistics that are needed, and written here
+## Statistics
 
-There is no package in the Swift ecosystem for this that is kept up, tested and works on Linux, and every dependency in this package is pinned. What is needed is small. Apple's Accelerate has linear algebra and sums, but it does not exist on Linux, so it can only be a later speed-up under `#if canImport(Accelerate)`. swift-numerics has the special functions but not the incomplete ones, regression or fitting. Each function is written in the pull request of the step that needs it, and not before, with a doc comment that says what it is for in plain words and a test against a value worked out by another program.
-
-- **Summaries.** Mean, variance, median, quantile, median absolute deviation, a moving average, an exponentially weighted average.
-- **Counts.** The Poisson and negative binomial distributions, and the Gamma and Beta distributions with the regularized incomplete gamma and beta functions and their inverses, for credible intervals. `lgamma` is not thread-safe on Glibc, so `lgamma_r` or a function of our own is used, and it is tested on Linux. The incomplete functions use a series or a continued fraction depending on the argument (Lentz's method with a floor and a limit on the steps), work in logarithms for large counts, and the inverses use Halley's method with bisection as a fallback.
-- **Shrinkage.** A negative binomial (Gamma–Poisson) prior fitted by marginal likelihood, one for each kind of thing (artist, album, song), that pulls the rate of something with a few plays toward the rate of its kind.
-- **Trend.** The Theil–Sen slope and the Mann–Kendall test with the correction for ties, in its seasonal form, with a block bootstrap for the autocorrelation, and a correction for the number of things tested (Benjamini–Hochberg).
-- **Regression.** Logistic and Poisson or negative binomial regression by iteratively reweighted least squares, with a ridge term (a day that is never listened to on a weekday would otherwise give an infinite coefficient) and a small Cholesky solver. They have a handful of columns, so no linear algebra package is needed.
-- **Curve fitting.** The decay (below) has a rate that is linear in two of its three numbers, so it is fitted with a grid on the third (`log τ`) and a non-negative fit of the other two for each point of the grid (variable projection). That is steadier on a short history than Levenberg–Marquardt, and says when the likelihood is flat in `τ`.
-- **Survival.** The Kaplan–Meier estimate, and later a Cox model by Newton's method on the partial likelihood.
-- **Forecasts.** A seasonal naive forecast, Holt–Winters smoothing, and a rolling-origin backtest with the usual scores (absolute error, Brier score, log loss, a skill score against the baseline, calibration).
-- **Factoring.** Non-negative matrix factorization by multiplicative updates, and pointwise mutual information.
-- **Random numbers.** A seeded generator (SplitMix64) for the bootstrap, the draws of the estimate, simulation and repeatable tests.
+No statistics package is used. There is none in Swift that is kept up and works on Linux, and every dependency in this package is pinned. The methods that are needed are small, and each is named under the step that needs it below. Each is written in Swift in the pull request of that step, with a comment that says what it is for in plain words, and is tested against values worked out by another program. Apple's Accelerate could make some of them faster on Apple platforms later.
 
 ## The analyses
 
@@ -119,7 +108,9 @@ Each is a step with its own pull request, or more than one. A step gives a funct
 
 ### Step 1: looking, with the dated plays
 
-The first charts need no estimate and no statistics, so they come first, for the plays since the default date (2015), with the history read once as above.
+**Goal.** See what was listened to over time, by year and month, and on a date, with no estimate and no statistics, so these come first. They use the plays since the default date (2015), with the history read once as above.
+
+**How.** Charts of totals that are added up from the plays:
 
 - **The most listened to over time.** A bump chart of the rank of the top artists or albums by year or month (a `LineMark` and a `PointMark` with the axis turned over), a stacked area of the top N, and a ranking for a range that can be moved. The series are limited to the top N and a year at a time, so that a chart has some thousands of marks at most.
 - **A year and the year to date, by month.** A grid of months by artist or album (`RectMark`), for a year, and for the days of the year so far against the same days of other years.
@@ -129,36 +120,60 @@ The first charts need no estimate and no statistics, so they come first, for the
 
 ### Step 2: the estimate
 
-`ListeningHistory` gets the estimated plays, the policy that chooses them, and the setting in the window. It has the backtest of the tables above as a test with a seeded synthetic history, and a script that is run by hand on a real archive. It is also used by the plays per year of RFC 0007, with the dated plays shown beside the estimate. The estimate is given with the error of the second table, and an analysis that fits counts uses draws of it (multiple imputation) and not the weights, since a count model needs whole plays, and a play that is 0.03 of a play on each of 700 days makes every one of those days look like a listen.
+**Goal.** Make the years before the monthly snapshots usable, so that 2005 and 2011 are not twice as busy as the years around them.
+
+**How.** `ListeningHistory` gets the estimated plays, the policy that chooses them, and the setting in the window. It has the backtest of the tables above as a test with a seeded synthetic history, and a script that is run by hand on a real archive. It is also used by the plays per year of RFC 0007, with the dated plays shown beside the estimate. The estimate is given with the error of the second table, and an analysis that fits counts uses draws of it and not the weights (it guesses the unknown times at random, many times over, and fits each guess, which also gives a range), since a count model needs whole plays, and a play that is 0.03 of a play on each of 700 days makes every one of those days look like a listen.
 
 ### Step 3: rising and falling
 
-A count that goes up from 2 to 4 is not news, and one that goes from 200 to 400 is. And a rise is nothing if the library is being played more. So the rate of an artist or album is its share of the plays of the library, in the last window against the window before, with the same number of days in both (days that were observed, since a day without a snapshot is not a day without a play). A thing with few plays is pulled toward the share of its kind by the negative binomial prior, and is ranked by the lower end of the range of its change and not by the middle, so that "rising" means that it is clearly rising. For a steady direction over a long time there is the Theil–Sen slope with the seasonal Mann–Kendall test, with the tie correction and the block bootstrap, and the correction for the number of things tested. A decomposition of the total into a trend, a season and what is left (a classical one first, and STL if that is not enough) shows the months of the year that are busy.
+**Goal.** Show what is being listened to more and less than before, without being fooled by small numbers: a song that goes from 2 plays to 4 is not news, and one that goes from 200 to 400 is. A rise also means nothing if the whole library is being played more, so a thing's rate is its share of all the plays.
+
+**How.**
+- **Shrinkage.** Start from the guess that an artist or an album plays like a typical one, and let the plays move the estimate away from that. One with 3 plays stays near typical, and one with 300 moves a lot. (A negative binomial, or Gamma–Poisson, prior, fitted from all the artists or all the albums.)
+- **Safe end of the range.** Each change comes with a range of what it could be. "Rising" is ranked by the lowest value in the range, so a thing is only called rising when it clearly is.
+- **Same number of days.** The last window and the one before have the same number of days that were observed, since a day without a snapshot is not a day without plays.
+- **A long steady change.** The Theil–Sen slope is the middle of the slopes between every pair of months, so one odd month does not move it. The Mann–Kendall test asks whether the ups beat the downs by more than chance. Its seasonal form compares a month with the same month of other years, since listening has a yearly pattern.
+- **The busy months.** A decomposition splits the total into a trend, a yearly pattern and what is left.
+- **Many things at once.** With hundreds of artists some look like they are rising by luck. The Benjamini–Hochberg correction keeps the list honest.
 
 ### Step 4: how likely a day is
 
-The chance that a day has a listen to an artist or an album is the days that did, over the days that were observed and could have, with a Beta prior so that 1 day in 3 is not a third. The days of one listener are not alike (a weekday, a season, runs of days), so the range is made with an overdispersed (beta-binomial) model or a bootstrap of whole weeks, and is wider than a plain binomial one. With a logistic regression on the day of the week, the month, and the plays of the last weeks (taking care that a backtest does not use a week it is predicting), how much more likely than usual. A grid of the chance by month and weekday for an artist. Only days from the years where plays are dated to the second are used.
+**Goal.** For an artist or an album, how likely it is that any given day has a listen, and by how much that depends on the weekday, the month and what was listened to lately.
+
+**How.**
+- **The plain chance** is the days with a listen over the days that were observed. A Beta prior (a little built-in doubt) keeps 1 day in 3 from being read as exactly a third, and gives a range, such as "about 5% to 12%".
+- **Days are not independent.** Listening comes in runs and has a weekday and season pattern, so the range is made wider than the plain one, by a beta-binomial model or by resampling whole weeks.
+- **How much more likely than usual.** A logistic regression, which is a formula that turns the weekday, the month and the plays of the last weeks into a probability. It has a small penalty so that a weekday that was never listened to does not give an impossible answer.
+- **A grid** of the chance by month and weekday for an artist.
+- Only the years where plays are dated to the second are used.
 
 ### Step 5: the life of an album
 
-- **Decay.** The monthly plays of an album are modeled as a negative binomial with a mean of the library's plays that month times `b + a·exp(−t/τ)`, where `t` is the time since it was added. The library's plays are the exposure, so that an album does not seem to fade because the library was played less. `b` is the floor it settles at, and the half-life is `τ·ln 2`. It is fitted for each album with enough plays by the grid on `log τ` above, with priors on `log τ` and `log b` that are the ones of all the albums (a hierarchical fit by shrinkage). With a short history `τ` and `b` are not identified (an album that has not settled has no floor), and then the answer is "not known" with the range of the profile, and not a number. A power law `b + a·(1 + t/c)^(−p)` is fitted too, and the one that predicts the held-back months better is shown, since listening often fades slower than an exponential.
-- **Falling and not coming back.** The event is "no plays for N months", and the curves are shown for several N, since one N is a choice. The clock is the time since the last play, and an album can have the event again (gap times). An album that was added before the first snapshot is left-truncated: it enters at the first snapshot, not at zero. The Kaplan–Meier curve shows how long albums last. A Cox model, later, says what goes with it (the plays in the first months, the year it was added, with covariates that change with time and errors grouped by artist).
-- **Going back.** A listening episode is a run of months where the rate of an album is well above its usual one, which is the median of the months that are not in an episode (so that an episode does not raise its own bar), by a number of absolute deviations. The episodes of an album and the gaps between them make three kinds: those that peak and do not come back, those that stay, and those that come back again and again (more than a number of episodes after a long gap). A list for each kind, and the time to come back.
+**Goals.** How fast an album fades after it is added. Which albums fall and do not come back, which persist, and which are gone back to again and again.
+
+**How.**
+- **Fading.** The plays of an album each month are modeled as a floor it settles at plus a part that fades away: `b + a·exp(−t/τ)`, where `t` is the time since it was added. The half-life is `τ·ln 2`. The fit tries a range of half-lives and solves for the other two numbers at each, and the albums are fitted together so that one with few plays borrows from the others. When an album has too little history, the answer is "not known" with its range, and not a number. A slower power-law fade is fitted too, and the one that predicts the months that were held back better is shown.
+- **Falling and not coming back.** An album counts as quiet after N months with no plays, and the curves are shown for several N, since one N is a choice. The Kaplan–Meier curve is the standard way to draw "how long until" when some albums are still being played and have not finished. An album added before the first snapshot starts at that snapshot and not at zero. A model of what goes with falling off (the first months' plays, the year it was added) is for later.
+- **Going back.** An episode is a run of months where an album is played far above its own usual amount, which is its median over the months that are not in an episode. The episodes of an album and the gaps between them sort albums into those that peak and do not return, those that stay, and those that return again and again. A list for each kind, and the time to come back.
 
 ### Step 6: sessions
 
-The order of plays gives sessions, from the years where plays are dated one by one. A gap is the time from the end of a song (its start plus its duration) to the start of the next, and the gaps are a mixture of short ones inside a session and long ones between them. A mixture of two components on the logarithm of the gap gives the limit and says how much the two overlap, instead of a limit that is guessed.
+**Goal.** What is played one song after another: the sessions of a day and their length, which albums are played through in order and which are shuffled, what tends to come after what, and the first and last album of a day.
 
-Out of that: the sessions of a day and their length, which albums are played through in order and which are played shuffled, what comes after what (a chain of artists, with the chance that an artist is followed by another), and the first and last album of the day.
+**How.**
+- **The gap** is the time from the end of a song (its start plus its duration) to the start of the next.
+- **Where a session ends.** The gaps are a mixture of short ones inside a session and long ones between them. A two-group mixture on the logarithm of the gap finds the typical short gap and the typical long one and where they cross, and says how much the two overlap, so the limit is not a guess.
+- **What follows what** is a count of how often an artist is followed by each other artist.
+- Only the years where plays are dated one by one are used.
 
 ### Not planned yet
 
 These stay in the document until an earlier step has shown that the data supports them.
 
-- **A forecast** of the plays of the library and of the top artists and albums for the next month, and a chance for "will I play this album next month". It is tested by taking the data to a month, forecasting the next, and moving the month forward (a rolling origin), with a skill score against the same month last year and against last month's rate, and a table of calibration. It is shown only for a forecast that wins, and its bands come from the errors of the backtest.
-- **Eras of taste.** A matrix of artists by months, factored into a few parts that are each a group of artists and when it was heard. The number of parts is chosen by how well the months that were left out are rebuilt, and by whether the parts are the same for other starts.
+- **A forecast** of the plays of the library, of the top artists and albums for next month, and the chance of "will I play this album next month". It is tested by pretending to be at an earlier month, forecasting the next, and repeating that month after month, and it is scored against simple guesses (the same month last year, last month's rate). It is shown only if it wins. A seasonal smoothing method (Holt–Winters) and the Brier score of a chance are the tools.
+- **Eras of taste.** A matrix of artists by months, split into a few groups of artists that rise and fall together (non-negative matrix factorization). The number of groups is chosen by how well months that were left out are rebuilt.
 - **Discovery and comfort.** The part of the plays of a month that are of albums added in the last year, and the part that are older.
-- **Artists that go together.** Pointwise mutual information of artists in the same month, or the same session.
+- **Artists that go together.** Artists that are heard in the same month or session more often than chance would give (pointwise mutual information).
 - **Change points.** Months where the total listening changes level.
 
 ## Testing
