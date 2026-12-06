@@ -223,6 +223,36 @@ struct TrackJSONReaderTests {
         == [Track(name: "A", persistentID: 1)])
   }
 
+  // The bytes between the escapes are copied as runs, so every place an escape can be is tried:
+  // at the start, at the end, twice in a row, between two runs, with and without bytes that are
+  // not ASCII before and after.
+  @Test func stringsWithEscapesAreReadAsTheDecoderReadsThem() throws {
+    let pieces = [
+      "", "a", "plain run", "é", "日本語", "😀", "\\/", "\\\\", "\\\"", "\\n", "\\u00e9",
+      "\\ud83d\\ude00",
+    ]
+    var random = Random(state: 7)
+    var strings = 0
+    for _ in 0..<3_000 {
+      let body = (0..<(1 + random.next(6))).map { _ in pieces[random.next(pieces.count)] }.joined()
+      let json = "[{\"name\":\"\(body)\",\"persistentID\":1,\"location\":\"\(body)\"}]"
+      let byDecoder = try JSONDecoder().decode([Track].self, from: Data(json.utf8))
+      #expect(read(json) == byDecoder, "\(json)")
+      if body.contains("\\") { strings += 1 }
+    }
+    #expect(strings > 2_000)
+  }
+
+  @Test func anEscapedStringThatIsNotUTF8IsLeftToTheDecoder() {
+    for bytes: [UInt8] in [
+      [0x5C, 0x2F, 0xFF], [0xFF, 0x5C, 0x2F], [0x5C, 0x2F, 0xC0, 0x80, 0x5C, 0x6E],
+    ] {
+      let json =
+        Array(#"[{"name":"A"#.utf8) + bytes + Array(#"","persistentID":1}]"#.utf8)
+      #expect(TrackJSONReader.tracks(in: Data(json)) == nil)
+    }
+  }
+
   @Test func aStringThatIsNotUTF8IsLeftToTheDecoder() {
     var bytes = Array(#"[{"name":"A"#.utf8)
     bytes.append(0xFF)

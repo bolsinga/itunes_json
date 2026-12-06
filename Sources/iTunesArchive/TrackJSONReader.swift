@@ -30,6 +30,8 @@ struct TrackJSONReader {
 
   private let bytes: UnsafeBufferPointer<UInt8>
   private var index = 0
+  /// The bytes of the string with escapes that is being read, kept to be used again.
+  private var scratch = [UInt8]()
 
   private init(bytes: UnsafeBufferPointer<UInt8>) {
     self.bytes = bytes
@@ -464,65 +466,89 @@ struct TrackJSONReader {
     try expect(UInt8(ascii: "\""))
     let start = index
     // Most strings have no escape, and are the bytes between the quotes.
+    var high: UInt8 = 0
     while true {
       let byte = try take()
       if byte == UInt8(ascii: "\"") {
-        return try string(of: start..<(index - 1))
+        return try string(
+          of: UnsafeBufferPointer(rebasing: bytes[start..<(index - 1)]), isASCII: high < 0x80)
       }
       guard byte >= 0x20 else { throw Irregular() }
       if byte == UInt8(ascii: "\\") {
         index = start
         return try readEscapedString()
       }
+      high |= byte
     }
   }
 
-  private func string(of range: Range<Int>) throws -> String {
-    guard
-      let string = String(
-        validating: UnsafeBufferPointer(rebasing: bytes[range]), as: UTF8.self)
-    else { throw Irregular() }
+  /// The string of bytes that are UTF-8. Bytes that are all ASCII are, which is nearly always, and
+  /// are copied. `String(validating:as:)` does the same for any other, and looks up generic
+  /// metadata on every call.
+  private func string(of bytes: UnsafeBufferPointer<UInt8>, isASCII: Bool) throws -> String {
+    if isASCII {
+      guard let base = bytes.baseAddress else { return "" }
+      return String(unsafeUninitializedCapacity: bytes.count) { buffer in
+        memcpy(buffer.baseAddress!, base, bytes.count)
+        return bytes.count
+      }
+    }
+    guard let string = String(validating: bytes, as: UTF8.self) else { throw Irregular() }
     return string
   }
 
-  /// A string with escapes, from just after its opening quote.
+  /// A string with escapes, from just after its opening quote. The bytes between the escapes are
+  /// copied as they are, and a string is nearly all of them.
   private mutating func readEscapedString() throws -> String {
-    var decoded = [UInt8]()
+    scratch.removeAll(keepingCapacity: true)
+    var run = index
     while true {
-      let byte = try take()
-      switch byte {
-      case UInt8(ascii: "\""):
-        guard let string = String(validating: decoded, as: UTF8.self) else { throw Irregular() }
-        return string
-      case UInt8(ascii: "\\"):
-        switch try take() {
-        case UInt8(ascii: "\""): decoded.append(0x22)
-        case UInt8(ascii: "\\"): decoded.append(0x5C)
-        case UInt8(ascii: "/"): decoded.append(0x2F)
-        case UInt8(ascii: "b"): decoded.append(0x08)
-        case UInt8(ascii: "f"): decoded.append(0x0C)
-        case UInt8(ascii: "n"): decoded.append(0x0A)
-        case UInt8(ascii: "r"): decoded.append(0x0D)
-        case UInt8(ascii: "t"): decoded.append(0x09)
-        case UInt8(ascii: "u"):
-          var scalar = try hexQuad()
-          if (0xD800...0xDBFF).contains(scalar) {
-            // A high surrogate has to be followed by a low one.
-            try expect(UInt8(ascii: "\\"))
-            try expect(UInt8(ascii: "u"))
-            let low = try hexQuad()
-            guard (0xDC00...0xDFFF).contains(low) else { throw Irregular() }
-            scalar = 0x10000 + ((scalar - 0xD800) << 10) + (low - 0xDC00)
-          }
-          guard let unicode = Unicode.Scalar(scalar) else { throw Irregular() }
-          decoded.append(contentsOf: Array(String(Character(unicode)).utf8))
-        default: throw Irregular()
+      guard index < bytes.count else { throw Irregular() }
+      let byte = bytes[index]
+      if byte == UInt8(ascii: "\"") {
+        appendRun(from: run)
+        index += 1
+        return try scratch.withUnsafeBufferPointer { decoded in
+          try string(of: decoded, isASCII: !decoded.contains { $0 >= 0x80 })
         }
-      default:
-        guard byte >= 0x20 else { throw Irregular() }
-        decoded.append(byte)
       }
+      guard byte >= 0x20 else { throw Irregular() }
+      guard byte == UInt8(ascii: "\\") else {
+        index += 1
+        continue
+      }
+      appendRun(from: run)
+      index += 1
+      switch try take() {
+      case UInt8(ascii: "\""): scratch.append(0x22)
+      case UInt8(ascii: "\\"): scratch.append(0x5C)
+      case UInt8(ascii: "/"): scratch.append(0x2F)
+      case UInt8(ascii: "b"): scratch.append(0x08)
+      case UInt8(ascii: "f"): scratch.append(0x0C)
+      case UInt8(ascii: "n"): scratch.append(0x0A)
+      case UInt8(ascii: "r"): scratch.append(0x0D)
+      case UInt8(ascii: "t"): scratch.append(0x09)
+      case UInt8(ascii: "u"):
+        var scalar = try hexQuad()
+        if (0xD800...0xDBFF).contains(scalar) {
+          // A high surrogate has to be followed by a low one.
+          try expect(UInt8(ascii: "\\"))
+          try expect(UInt8(ascii: "u"))
+          let low = try hexQuad()
+          guard (0xDC00...0xDFFF).contains(low) else { throw Irregular() }
+          scalar = 0x10000 + ((scalar - 0xD800) << 10) + (low - 0xDC00)
+        }
+        guard let unicode = Unicode.Scalar(scalar) else { throw Irregular() }
+        scratch.append(contentsOf: String(Character(unicode)).utf8)
+      default: throw Irregular()
+      }
+      run = index
     }
+  }
+
+  /// Copies the bytes from `start` to the current one into the string that is being read.
+  private mutating func appendRun(from start: Int) {
+    scratch.append(contentsOf: UnsafeBufferPointer(rebasing: bytes[start..<index]))
   }
 
   private mutating func hexQuad() throws -> UInt32 {
