@@ -85,8 +85,7 @@ An analysis that counts days (Step 4) or sessions (Step 6) can only be given pla
 
 - **Song.** A persistent ID (`songs`).
 - **Artist.** A song always has an artist, and a play is of the artist of its song.
-- **The artist of an album** comes from its songs: if they all have the same artist, that is the artist of the album, and if they do not, the album is a compilation and is encoded as one (the reserved artist of RFC 0005, "Various Artists"). This is a rule of the analysis and is not the owner rule of RFC 0005, which starts from the Album Artist field and the compilation flag.
-- **Album.** All the discs of an edition are one album, and each edition is another. The key is the artist of the album (above) and the title without a disc marker (`AlbumNameSuffixes.withoutDiscMarker`, the same rule as the disc name finding in RFC 0005), and not the disc number, the disc count or the track count, which are in the rows of `albums`. "The White Album [Disc 1]" and "[Disc 2]" are one album. "The White Album" and "The White Album (Deluxe)" are two. The album of a song is worked out in Swift once and kept as a column of the history, since the rule is not in SQL.
+- **Album.** As RFC 0005 defines it ("Album identity", in "Catalog rules").
 
 ## The API
 
@@ -97,7 +96,7 @@ All of it is in `iTunesArchive`, and has no SQLite, Charts or SwiftUI in its typ
 - **The policy** is a `Sendable` struct that is passed to the call, so the store does not have to know a time zone that is not its own.
 - **Analyses** are functions of a `ListeningHistory` that give `Sendable` values: a series of `(date, value)`, a ranking, a table of albums with their fitted numbers, a forecast with its bands. They are tested without a database and build on Linux, and the views draw them and write Markdown from them, as RFC 0007 does.
 - **The model.** An `@Observable @MainActor` model, like `TopListModel`, owns the policy and the results. A change of the policy cancels the load that is running, a fit that takes long runs off the main actor and checks for cancellation, and one that has steps reports its progress as `ArchiveProgress` does. A result is kept for the identity of the archive file and the policy, and is dropped when the archive is made again.
-- **SQL.** The plays are read once and everything is added up in Swift, since the day has a time zone and the album has a rule that SQL does not have, and a history of 200,000 plays is read in a fraction of a second. A grouped query is used only if a measurement shows a need, and then for dated plays. A view that is added is made by `prepareArchive` and needs no change of the schema version (RFC 0005), but one that is changed has to get a new name, since `CREATE VIEW IF NOT EXISTS` leaves the old one, and a test checks the SQL of every query against the real schema. Window functions need SQLite 3.25, which the `CSQLite` target and the Linux package have to be checked for. The weights of the estimate are not stored in the archive, since a column of them is a change of the schema.
+- **SQL.** The plays are read once and everything is added up in Swift, since the day has a time zone, and a history of 200,000 plays is read in a fraction of a second. A grouped query is used only if a measurement shows a need, and then for dated plays. A view that is added is made by `prepareArchive` and needs no change of the schema version (RFC 0005), but one that is changed has to get a new name, since `CREATE VIEW IF NOT EXISTS` leaves the old one, and a test checks the SQL of every query against the real schema. Window functions need SQLite 3.25, which the `CSQLite` target and the Linux package have to be checked for. The weights of the estimate are not stored in the archive, since a column of them is a change of the schema.
 
 ## Statistics that are needed, and written here
 
@@ -188,10 +187,7 @@ RFCs 0006 and 0007 are changed when the reader gets its method and the window it
 ## Decided
 
 - **The day** is midnight to midnight to start with. A day that follows the listening is a later refinement (above).
-- **The artist of an album** is the artist of its songs, and an album that has more than one is a compilation (above).
-- **Editions** are different albums: "Deluxe" and "Remastered" are not joined with the album they are of.
 
 ## Open questions
 
-- **Guest artists.** An album by one artist can have a song with a guest in its artist ("A feat. B"), and by the rule above it would be called a compilation. Whether the Album Artist field, when it is set, should win, or the guests should be taken off the artist first. Not urgent: the first thing to do is to look in the data for how many albums have this, and if it is hardly noticeable it stays as it is.
 - **The decay of the estimate.** Whether the estimate for the years without snapshots should use the half-life option by default, once it wins on years it was not fitted on.
