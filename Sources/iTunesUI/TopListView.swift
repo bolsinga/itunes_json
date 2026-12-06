@@ -41,7 +41,11 @@ public struct TopListView: View {
   public var body: some View {
     TopListContent(
       selection: selection, years: model.years, items: model.items, failure: model.failure,
-      subject: $subject, measure: $measure, year: $year, limit: $limit,
+      subject: $subject.showing { RankingSubject.validRaw($0, fallback: .artist) },
+      measure: $measure.showing { RankingMeasure.validRaw($0, fallback: .plays) }, year: $year,
+      limit: $limit.showing {
+        TopListSelection.limits.contains($0) ? $0 : TopListSelection.defaultLimit
+      },
       copy: copyMarkdown.map { action in { action.perform(markdown) } },
       export: exportMarkdown.map { action in { action.perform(markdown) } }
     )
@@ -84,7 +88,9 @@ struct TopListContent: View {
         }
         Picker("Period", selection: $year) {
           Text("All Time").tag(0)
-          ForEach(years.reversed(), id: \.self) { Text(String($0)).tag($0) }
+          ForEach(TopListSelection.yearOptions(years, including: year), id: \.self) {
+            Text(String($0)).tag($0)
+          }
         }
         Picker("Top", selection: $limit) {
           ForEach(TopListSelection.limits, id: \.self) { Text($0.formatted()).tag($0) }

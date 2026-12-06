@@ -29,7 +29,7 @@ public struct ReportsView: View {
 
   public var body: some View {
     VStack(spacing: 8) {
-      Picker("Report", selection: $selected) {
+      Picker("Report", selection: $selected.showing { Report.validRaw($0, fallback: .top) }) {
         Text("Top").tag(Report.top.rawValue)
         Text("By Year").tag(Report.years.rawValue)
       }

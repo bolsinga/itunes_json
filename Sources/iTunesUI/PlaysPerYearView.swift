@@ -32,7 +32,8 @@ public struct PlaysPerYearView: View {
 
   public var body: some View {
     PlaysPerYearContent(
-      years: model.years, failure: model.failure, measure: $measure,
+      years: model.years, failure: model.failure,
+      measure: $measure.showing { RankingMeasure.validRaw($0, fallback: .plays) },
       copy: copyMarkdown.map { action in { action.perform(markdown) } },
       export: exportMarkdown.map { action in { action.perform(markdown) } }
     )
