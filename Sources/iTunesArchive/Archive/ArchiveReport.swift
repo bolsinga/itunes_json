@@ -70,7 +70,7 @@ package struct ArchiveReport: Sendable {
       Section(
         title: "Songs of one album that have the same track number",
         lines: reduction.tracks.duplicateTrackNumberFindings.map(\.detail)))
-    // A compilation that is not flagged, or a flag on an album that has one artist.
+    // An album that `Various Artists` owns and that is not flagged.
     sections.append(
       Section(
         title: "Albums whose compilation flag and owner disagree",

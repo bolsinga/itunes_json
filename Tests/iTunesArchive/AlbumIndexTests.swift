@@ -177,6 +177,7 @@ struct AlbumIndexTests {
   }
 
   @Test func theOwnerOfAnAlbumIsTheNameOfTheOwnerOfTheTrack() {
+    let none = SoleArtistCompilations()
     let names: [String?] = [nil, "", "A", "Ünï"]
     for albumArtist in names {
       for artist in names {
@@ -184,7 +185,7 @@ struct AlbumIndexTests {
           let track = Track(
             album: "X", albumArtist: albumArtist, artist: artist, compilation: compilation,
             name: "N", persistentID: 1, sortAlbumArtist: "sort", sortArtist: "sorted")
-          #expect(track.albumIdentity.owner == track.albumOwner.name.name)
+          #expect(track.albumIdentity(none).owner == track.albumOwner(none).name.name)
         }
       }
     }

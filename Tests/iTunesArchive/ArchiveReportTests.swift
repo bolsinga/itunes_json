@@ -126,10 +126,15 @@ struct ArchiveReportTests {
 
   @Test func albumWhoseFlagAndOwnerDisagreeIsListed() {
     let report = ArchiveReport(
-      tag: "t", tracks: [track(id: 1, album: "Box", artist: "Band", compilation: true)])
+      tag: "t",
+      tracks: [
+        track(id: 1, album: "Box", albumArtist: "Various Artists", artist: "Band"),
+        // A flag on the album of one artist is not listed.
+        track(id: 2, album: "Hits", artist: "Band", compilation: true),
+      ])
     let lines = section(report, "Albums whose compilation flag")
     #expect(lines.count == 1)
-    #expect(lines[0].hasPrefix("album=Box discNumber=1 owner=Various Artists compilation=true"))
+    #expect(lines[0].hasPrefix("album=Box discNumber=1 owner=Various Artists compilation=false"))
   }
 
   @Test func anAlbumArtistThatIsNotTheArtistOfTheSongsIsListed() {

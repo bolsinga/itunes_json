@@ -15,28 +15,82 @@ package struct AlbumOwner: Hashable, Sendable {
   package let name: SortableName
 }
 
+/// The flagged albums that have no Album Artist, and that one artist has all of. Whether such an
+/// album is a compilation of several artists or the collected songs of one is a fact about the
+/// album and not about a track, so the tracks of the snapshot are looked at together. It is
+/// worked out once for a snapshot.
+package struct SoleArtistCompilations: Sendable {
+  fileprivate struct Group: Hashable {
+    let name: String
+    let discNumber: Int
+    let discCount: Int
+    let trackCount: Int
+  }
+
+  private struct Found {
+    var artist: String
+    var tracks = 0
+    var several = false
+  }
+
+  private let sole: Set<Group>
+
+  package init() { sole = [] }
+
+  package init(_ tracks: [Track]) {
+    var found = [Group: Found]()
+    for track in tracks where track.isFlaggedWithoutAlbumArtist {
+      let artist = track.artistName?.name ?? ""
+      var entry = found[track.group, default: Found(artist: artist)]
+      entry.tracks += 1
+      if entry.artist != artist { entry.several = true }
+      found[track.group] = entry
+    }
+    // An album that has fewer songs than its track count is a part of it, and the artists of the
+    // rest are not known.
+    sole = Set(found.filter { !$0.value.several && $0.value.tracks >= $0.key.trackCount }.keys)
+  }
+
+  fileprivate func contains(_ track: Track) -> Bool {
+    !sole.isEmpty && track.isFlaggedWithoutAlbumArtist && sole.contains(track.group)
+  }
+}
+
+extension Track {
+  fileprivate var isFlaggedWithoutAlbumArtist: Bool {
+    albumIsCompilation == 1 && (albumArtist ?? "").isEmpty
+  }
+
+  fileprivate var group: SoleArtistCompilations.Group {
+    SoleArtistCompilations.Group(
+      name: album ?? "", discNumber: albumDiscNumber, discCount: albumDiscCount,
+      trackCount: trackCount.positive ?? 0)
+  }
+}
+
 extension Track {
   /// In order: the non-empty Album Artist, `Various Artists` for a compilation, the track's artist.
-  package var albumOwner: AlbumOwner {
+  /// A compilation that has one artist, for all of its songs, is not owned by `Various Artists`.
+  package func albumOwner(_ soleArtists: SoleArtistCompilations) -> AlbumOwner {
     if let albumArtist, !albumArtist.isEmpty {
       return AlbumOwner(name: SortableName(name: albumArtist, sorted: sortAlbumArtist ?? ""))
     }
-    if albumIsCompilation == 1 {
+    if albumIsCompilation == 1 && !soleArtists.contains(self) {
       return AlbumOwner(name: SortableName(name: variousArtistsName))
     }
     return AlbumOwner(name: artistName ?? SortableName())
   }
 
   /// The name of `albumOwner`, without making the `SortableName` that has it.
-  fileprivate var albumOwnerName: String {
+  fileprivate func albumOwnerName(_ soleArtists: SoleArtistCompilations) -> String {
     if let albumArtist, !albumArtist.isEmpty { return albumArtist }
-    if albumIsCompilation == 1 { return variousArtistsName }
+    if albumIsCompilation == 1 && !soleArtists.contains(self) { return variousArtistsName }
     return (artist ?? albumArtist ?? nil) ?? ""
   }
 
-  package var albumIdentity: AlbumIdentity {
+  package func albumIdentity(_ soleArtists: SoleArtistCompilations) -> AlbumIdentity {
     AlbumIdentity(
-      owner: albumOwnerName, name: album ?? "", trackCount: trackCount.positive ?? 0,
+      owner: albumOwnerName(soleArtists), name: album ?? "", trackCount: trackCount.positive ?? 0,
       discCount: albumDiscCount, discNumber: albumDiscNumber, compilation: albumIsCompilation == 1)
   }
 }

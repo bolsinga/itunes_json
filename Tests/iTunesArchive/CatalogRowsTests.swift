@@ -113,6 +113,7 @@ struct CatalogRowsTests {
           trackCount: random.next(3) + 1, discNumber: random.next(3))
       }
       let rows = CatalogRows(tracks: tracks)
+      let sole = SoleArtistCompilations(tracks)
       #expect(rows.songs.count == tracks.count)
       #expect(rows.artists.map(\.name) == rows.artists.map(\.name).sorted())
       #expect(Set(rows.artists.map(\.name)).count == rows.artists.count)
@@ -120,9 +121,10 @@ struct CatalogRowsTests {
       for (song, track) in zip(rows.songs, tracks) {
         #expect(song.persistentID == track.persistentID)
         #expect(rows.artists[song.artistIndex].name == track.artistName?.name)
-        #expect(rows.albums[song.albumIndex].identity == track.albumIdentity)
+        #expect(rows.albums[song.albumIndex].identity == track.albumIdentity(sole))
         #expect(
-          rows.artists[rows.albums[song.albumIndex].ownerIndex].name == track.albumIdentity.owner)
+          rows.artists[rows.albums[song.albumIndex].ownerIndex].name
+            == track.albumIdentity(sole).owner)
         #expect(song.name == track.songName.name && song.sortName == track.songName.sorted)
       }
       let order = rows.albums.map(\.identity)
