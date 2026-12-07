@@ -183,10 +183,11 @@ struct RankingMarkdownTests {
     let lines = RankingMarkdown(title: "Most played").format(ranking)
       .split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
     #expect(lines[0] == "# Most played")
-    #expect(lines[2] == "| Name | 2020 | 2021 | Plays |")
-    #expect(lines[3] == "|---|---:|---:|---:|")
-    #expect(lines[4] == "| Band | 1 (9) | – | 12 |")
-    #expect(lines[5] == "| Album (Band) | 4 (1) | 2 (2) | 3 |")
+    #expect(lines[2].hasPrefix("Each year shows the place among all of the year"))
+    #expect(lines[4] == "| Name | 2020 | 2021 | Total plays |")
+    #expect(lines[5] == "|---|---:|---:|---:|")
+    #expect(lines[6] == "| Band | #1 (9) | – | 12 |")
+    #expect(lines[7] == "| Album (Band) | #4 (1) | #2 (2) | 3 |")
   }
 
   @Test func noItemsIsOnlyTheHeading() {

@@ -138,6 +138,19 @@ struct OverTimeContent: View {
     return notes
   }
 
+  /// A shape for each item, which with its color tells the lines apart. The same shapes are in the
+  /// legend under the chart, so a line is found by its color and its shape.
+  private static var symbols: [(shape: BasicChartSymbolShape, image: String)] {
+    [
+      (.circle, "circle.fill"), (.square, "square.fill"), (.triangle, "triangle.fill"),
+      (.diamond, "diamond.fill"), (.pentagon, "pentagon.fill"), (.plus, "plus"),
+      (.cross, "xmark"), (.asterisk, "asterisk"),
+    ]
+  }
+
+  /// What tells the lines apart in the chart. Two albums can have one name, so it is not the name.
+  private static func key(of item: RankedOverTime) -> String { String(item.id) }
+
   /// A color for each item that does not change with the limit: the first of the most played is
   /// always the same.
   private func color(at index: Int) -> Color {
@@ -164,6 +177,7 @@ struct OverTimeContent: View {
       }
       if let ranking, !ranking.items.isEmpty {
         chart(of: ranking)
+        legend(of: ranking)
         VStack(alignment: .leading, spacing: 2) {
           Text(Self.title(of: ranking, limit: limit)).font(.caption.bold())
           ForEach(Self.notes(of: ranking), id: \.self) { Text($0) }
@@ -179,31 +193,47 @@ struct OverTimeContent: View {
     }
   }
 
+  /// The names of the lines, with the color and the shape of each, in the order of their plays.
+  private func legend(of ranking: RankingOverTime) -> some View {
+    LazyVGrid(
+      columns: [GridItem(.adaptive(minimum: 200), alignment: .leading)], alignment: .leading
+    ) {
+      ForEach(Array(ranking.items.enumerated()), id: \.element.id) { index, item in
+        HStack(spacing: 4) {
+          Image(systemName: Self.symbols[index % Self.symbols.count].image)
+            .foregroundStyle(color(at: index))
+            .accessibilityHidden(true)
+          Text(item.title).lineLimit(1)
+          Text("\(item.totalPlays.formatted())").foregroundStyle(.secondary)
+        }
+        .font(.caption)
+        .accessibilityElement(children: .combine)
+      }
+    }
+  }
+
   private func chart(of ranking: RankingOverTime) -> some View {
     let lowest = Self.lowestPlace(for: limit)
-    let names = ranking.items.map(\.title)
+    let keys = ranking.items.map { Self.key(of: $0) }
     let colors = ranking.items.indices.map { color(at: $0) }
+    let shapes = ranking.items.indices.map { Self.symbols[$0 % Self.symbols.count].shape }
     let first = Double(ranking.years.first?.year ?? 0)
     let last = Double(ranking.years.last?.year ?? 0)
     return Chart {
       ForEach(ranking.items) { item in
-        let lastYear = item.ranks.last { $0.rank != nil }?.year
         ForEach(item.ranks) { place in
           if let rank = place.rank {
             // Rank 1 is at the top, so the places are plotted as negative numbers.
             let height = -Double(min(rank, lowest))
             LineMark(
               x: .value("Year", Double(place.year)), y: .value("Place", height),
-              series: .value("Name", item.title)
+              series: .value("Name", Self.key(of: item))
             )
-            .foregroundStyle(by: .value("Name", item.title))
+            .foregroundStyle(by: .value("Name", Self.key(of: item)))
             PointMark(x: .value("Year", Double(place.year)), y: .value("Place", height))
-              .foregroundStyle(by: .value("Name", item.title))
-              .symbol(by: .value("Name", item.title))
-              // The name is at the end of the line, and a place below the chart says where it is.
-              .annotation(position: .trailing) {
-                if place.year == lastYear { Text(item.title).font(.caption2) }
-              }
+              .foregroundStyle(by: .value("Name", Self.key(of: item)))
+              .symbol(by: .value("Name", Self.key(of: item)))
+              // A place below the chart says where it is.
               .annotation(position: .bottom) {
                 if rank > lowest { Text("↓ \(rank)").font(.caption2) }
               }
@@ -214,9 +244,10 @@ struct OverTimeContent: View {
         }
       }
     }
-    .chartForegroundStyleScale(domain: names, range: colors)
+    .chartForegroundStyleScale(domain: keys, range: colors)
+    .chartSymbolScale(domain: keys, range: shapes)
     .chartLegend(.hidden)
-    .chartXScale(domain: (first - 0.5)...(last + 0.5), range: .plotDimension(endPadding: 120))
+    .chartXScale(domain: (first - 0.5)...(last + 0.5))
     .chartYScale(domain: -(Double(lowest) + 0.5)...(-0.5))
     .chartXAxis {
       AxisMarks(values: ranking.years.map { Double($0.year) }) { value in

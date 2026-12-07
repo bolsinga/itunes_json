@@ -23,19 +23,21 @@ public struct RankingMarkdown: FormatStyle, Sendable {
     var lines = ["# \(title)"]
     guard !ranking.items.isEmpty else { return lines[0] }
     lines.append("")
+    lines.append(
+      "Each year shows the place among all of the year, then in brackets the plays that have a time. A dash is a year with none."
+    )
+    lines.append("")
     let years = ranking.years.map { String($0.year) }
-    lines.append("| Name | " + years.joined(separator: " | ") + " | Plays |")
+    lines.append("| Name | " + years.joined(separator: " | ") + " | Total plays |")
     lines.append("|---|" + String(repeating: "---:|", count: years.count + 1))
     for item in ranking.items {
       let name = item.artist.map { "\(item.title) (\($0))" } ?? item.title
       let cells = item.ranks.map { place in
-        place.rank.map { "\($0) (\(place.plays))" } ?? "–"
+        place.rank.map { "#\($0) (\(place.plays.formatted()))" } ?? "–"
       }
-      lines.append("| \(name) | " + cells.joined(separator: " | ") + " | \(item.totalPlays) |")
+      lines.append(
+        "| \(name) | " + cells.joined(separator: " | ") + " | \(item.totalPlays.formatted()) |")
     }
-    lines.append("")
-    lines.append(
-      "Each cell is the place among all of the year, and its plays that have a time in brackets.")
     return lines.joined(separator: "\n")
   }
 }
