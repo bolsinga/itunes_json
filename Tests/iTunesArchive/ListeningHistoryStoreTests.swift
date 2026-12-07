@@ -20,13 +20,14 @@ struct ListeningHistoryStoreTests {
 
   private func track(
     id: UInt, name: String = "Song", album: String = "Album", artist: String = "Artist",
-    compilation: Bool? = nil, trackNumber: Int? = nil, playCount: Int? = nil,
-    playDate: String? = nil
+    compilation: Bool? = nil, trackNumber: Int? = nil, trackCount: Int = 3, discCount: Int? = nil,
+    discNumber: Int? = nil, playCount: Int? = nil, playDate: String? = nil
   ) -> Track {
     Track(
       album: album, artist: artist, compilation: compilation, dateAdded: "2013-01-01T00:00:00Z",
-      name: name, persistentID: id, playCount: playCount, playDateUTC: playDate, totalTime: 2000,
-      trackCount: 3, trackNumber: trackNumber ?? Int(id), year: 2000)
+      discCount: discCount, discNumber: discNumber, name: name, persistentID: id,
+      playCount: playCount, playDateUTC: playDate, totalTime: 2000, trackCount: trackCount,
+      trackNumber: trackNumber ?? Int(id), year: 2000)
   }
 
   private func makeArchive(_ snapshots: [(String, [Track])], in directory: URL) async throws
@@ -230,7 +231,7 @@ struct ListeningHistoryStoreTests {
       [
         columns([
           "id": .integer(1), "name": .string("A"), "artistid": .integer(1),
-          "compilation": .integer(0),
+          "compilation": .integer(0), "disccount": .integer(1), "trackcount": .integer(3),
         ])
       ],
       [columns(["id": .integer(1), "name": .string("Artist")])],
@@ -257,5 +258,77 @@ struct ListeningHistoryStoreTests {
         try await query.history(from: results(play: bad))
       }
     }
+  }
+
+  // MARK: Albums of more than one disc
+
+  private func albumsOfPlayed(_ tracks: [Track]) async throws -> (ListeningHistory, [String: Int]) {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = try await makeArchive(
+      [("iTunes-V40-2026-01-01", tracks)], in: directory)
+    let store = try ArchiveStore(file: url)
+    let history = try await store.listeningHistory(policy: .all(timeZone: .gmt))
+    await store.close()
+    let byName = Dictionary(
+      uniqueKeysWithValues: history.songs.map { ($0.name, $0.album) })
+    return (history, byName)
+  }
+
+  @Test func theDiscsOfAnAlbumAreOneAlbumEvenWhenTheirTrackCountsDiffer() async throws {
+    let play = "2026-01-01T10:00:00Z"
+    let (history, album) = try await albumsOfPlayed([
+      track(
+        id: 1, name: "One", album: "Double", trackNumber: 1, trackCount: 6, discCount: 2,
+        discNumber: 1, playCount: 1, playDate: play),
+      track(
+        id: 2, name: "Two", album: "Double", trackNumber: 1, trackCount: 9, discCount: 2,
+        discNumber: 2, playCount: 1, playDate: play),
+    ])
+    #expect(album["One"] == album["Two"])
+    #expect(history.albums.filter { $0.name == "Double" }.count == 1)
+  }
+
+  @Test func theTrackCountOfEveryDiscBeingTheTotalIsTheSameAlbum() async throws {
+    let play = "2026-01-01T10:00:00Z"
+    let (_, album) = try await albumsOfPlayed([
+      track(
+        id: 1, name: "One", album: "Double", trackNumber: 1, trackCount: 47, discCount: 2,
+        discNumber: 1, playCount: 1, playDate: play),
+      track(
+        id: 2, name: "Two", album: "Double", trackNumber: 23, trackCount: 47, discCount: 2,
+        discNumber: 2, playCount: 1, playDate: play),
+    ])
+    #expect(album["One"] == album["Two"])
+  }
+
+  @Test func albumsOfOneDiscWithAnotherTrackCountOrAnotherDiscCountAreOtherAlbums() async throws {
+    let play = "2026-01-01T10:00:00Z"
+    let (history, album) = try await albumsOfPlayed([
+      track(
+        id: 1, name: "Original", album: "Same", trackNumber: 1, trackCount: 10, discCount: 1,
+        discNumber: 1, playCount: 1, playDate: play),
+      track(
+        id: 2, name: "Reissue", album: "Same", trackNumber: 1, trackCount: 12, discCount: 1,
+        discNumber: 1, playCount: 1, playDate: play),
+      track(
+        id: 3, name: "Double", album: "Same", trackNumber: 1, trackCount: 6, discCount: 2,
+        discNumber: 1, playCount: 1, playDate: play),
+    ])
+    #expect(Set(album.values).count == 3)
+    #expect(history.albums.filter { $0.name == "Same" }.count == 3)
+  }
+
+  @Test func albumsOfOneNameByAnotherOwnerAreOtherAlbums() async throws {
+    let play = "2026-01-01T10:00:00Z"
+    let (_, album) = try await albumsOfPlayed([
+      track(
+        id: 1, name: "A", album: "Hits", artist: "Band", trackNumber: 1, discCount: 2,
+        discNumber: 1, playCount: 1, playDate: play),
+      track(
+        id: 2, name: "B", album: "Hits", artist: "Other", trackNumber: 1, discCount: 2,
+        discNumber: 2, playCount: 1, playDate: play),
+    ])
+    #expect(album["A"] != album["B"])
   }
 }
