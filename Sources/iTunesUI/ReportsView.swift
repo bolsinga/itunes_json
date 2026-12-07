@@ -15,6 +15,7 @@ public struct ReportsView: View {
     case top
     case years
     case months
+    case onThisDate
   }
 
   /// This is per window, so it is `@SceneStorage`, and it is stored as its raw value.
@@ -34,6 +35,7 @@ public struct ReportsView: View {
         Text("Top").tag(Report.top.rawValue)
         Text("By Year").tag(Report.years.rawValue)
         Text("By Month").tag(Report.months.rawValue)
+        Text("On This Date").tag(Report.onThisDate.rawValue)
       }
       .pickerStyle(.segmented)
       .labelsHidden()
@@ -41,6 +43,7 @@ public struct ReportsView: View {
       case .top: TopListView(reader: reader, counts: counts)
       case .years: PlaysPerYearView(reader: reader, counts: counts)
       case .months: PlaysByMonthView(reader: reader, counts: counts)
+      case .onThisDate: OnThisDateView(reader: reader, counts: counts)
       }
     }
   }
