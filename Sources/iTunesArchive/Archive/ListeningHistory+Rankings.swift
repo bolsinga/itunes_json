@@ -7,25 +7,55 @@
 
 import Foundation
 
-/// How an item ranked in one year.
-public struct YearRank: Sendable, Hashable, Identifiable {
+/// What a ranking is over: the years of the whole range, or the months of one year.
+public enum RankingScope: Sendable, Hashable {
+  case years
+  case months(year: Int)
+}
+
+/// A year of the range, or a month of a year, which is a period of a ranking.
+public struct RankingPeriod: Sendable, Hashable, Identifiable {
   public var year: Int
-  /// The place among all the items of the year, 1 for the most played, or nil when the item has no
-  /// dated play that year.
+  /// 1 for January to 12 for December, or nil for a whole year.
+  public var month: Int?
+  /// 0 to 1. The plays that have no time are in no rank, so a period with a large share can rank
+  /// differently with all its plays.
+  public var undatedShare: Double
+
+  public var id: Int { year * 100 + (month ?? 0) }
+  /// Where the period is on the axis of its chart: the month of a month, the year of a year.
+  public var position: Int { month ?? year }
+
+  public init(year: Int, month: Int? = nil, undatedShare: Double) {
+    self.year = year
+    self.month = month
+    self.undatedShare = undatedShare
+  }
+}
+
+/// How an item ranked in one period.
+public struct PeriodRank: Sendable, Hashable, Identifiable {
+  public var year: Int
+  /// 1 for January to 12 for December, or nil for a whole year.
+  public var month: Int?
+  /// The place among all the items of the period, 1 for the most played, or nil when the item has
+  /// no dated play in it.
   public var rank: Int?
-  /// The dated plays of the item that year.
+  /// The dated plays of the item in the period.
   public var plays: Int
 
-  public var id: Int { year }
+  public var id: Int { year * 100 + (month ?? 0) }
+  public var position: Int { month ?? year }
 
-  public init(year: Int, rank: Int?, plays: Int) {
+  public init(year: Int, month: Int? = nil, rank: Int?, plays: Int) {
     self.year = year
+    self.month = month
     self.rank = rank
     self.plays = plays
   }
 }
 
-/// An artist or album of the most played of the whole range, and where it ranked in each year.
+/// An artist or album of the most played of the range, and where it ranked in each period.
 public struct RankedOverTime: Sendable, Hashable, Identifiable {
   /// The index of the artist or album in its table of the history.
   public var id: Int
@@ -34,10 +64,10 @@ public struct RankedOverTime: Sendable, Hashable, Identifiable {
   public var artist: String?
   /// The dated plays over the whole range.
   public var totalPlays: Int
-  /// One for each year of `RankingOverTime.years`, oldest first.
-  public var ranks: [YearRank]
+  /// One for each of `RankingOverTime.periods`, oldest first.
+  public var ranks: [PeriodRank]
 
-  public init(id: Int, title: String, artist: String?, totalPlays: Int, ranks: [YearRank]) {
+  public init(id: Int, title: String, artist: String?, totalPlays: Int, ranks: [PeriodRank]) {
     self.id = id
     self.title = title
     self.artist = artist
@@ -46,86 +76,110 @@ public struct RankedOverTime: Sendable, Hashable, Identifiable {
   }
 }
 
-/// A year of the range, and the share of its plays that have no time.
-public struct RankingYear: Sendable, Hashable, Identifiable {
-  public var year: Int
-  /// 0 to 1. The plays that have no time are in no rank, so a year with a large share can rank
-  /// differently with all its plays.
-  public var undatedShare: Double
-
-  public var id: Int { year }
-
-  public init(year: Int, undatedShare: Double) {
-    self.year = year
-    self.undatedShare = undatedShare
-  }
-}
-
-/// The most played artists or albums of the whole range, and the place each had in each year.
+/// The most played artists or albums of the range, and the place each had in each period.
 public struct RankingOverTime: Sendable, Hashable {
   public var subject: RankingSubject
-  /// Every year from the first with a dated play to the last, oldest first.
-  public var years: [RankingYear]
-  /// The most played of the whole range, the most first.
+  public var scope: RankingScope
+  /// Every year from the first with a dated play to the last, or the 12 months of the year,
+  /// oldest first.
+  public var periods: [RankingPeriod]
+  /// The most played of the range, the most first.
   public var items: [RankedOverTime]
-  /// The last year, when it is not over yet.
-  public var partialYear: Int?
+  /// The last period, when it is not over yet.
+  public var partialPeriod: RankingPeriod?
 
   public init(
-    subject: RankingSubject, years: [RankingYear], items: [RankedOverTime], partialYear: Int?
+    subject: RankingSubject, scope: RankingScope = .years, periods: [RankingPeriod],
+    items: [RankedOverTime], partialPeriod: RankingPeriod?
   ) {
     self.subject = subject
-    self.years = years
+    self.scope = scope
+    self.periods = periods
     self.items = items
-    self.partialYear = partialYear
+    self.partialPeriod = partialPeriod
   }
 }
 
 extension ListeningHistory {
-  /// The `limit` most played artists or albums of the whole range, with the place of each among all
-  /// the artists or albums of each year. Only the dated plays are counted. Equal plays are ordered
+  /// The `limit` most played artists or albums of the range, with the place of each among all the
+  /// artists or albums of each period. Only the dated plays are counted. Equal plays are ordered
   /// by the title, then by the index, so the order is always the same.
-  /// - Parameter now: The time that is not over yet. When it is in the last year, that year is
-  ///   `partialYear`.
-  public func rankingOverTime(by subject: RankingSubject, limit: Int, now: Date = .now)
-    -> RankingOverTime
-  {
-    guard limit > 0, let first = years.first, let last = years.last else {
-      return RankingOverTime(subject: subject, years: [], items: [], partialYear: nil)
-    }
+  /// - Parameter scope: The years of the whole range, where the most played are those of the
+  ///   whole range, or the 12 months of a year, where they are those of the year.
+  /// - Parameter now: The time that is not over yet. The period that it is in is `partialPeriod`.
+  public func rankingOverTime(
+    by subject: RankingSubject, limit: Int, scope: RankingScope = .years, now: Date = .now
+  ) -> RankingOverTime {
     let calendar = calendar
+    var periods = [(period: RankingPeriod, rows: Range<Int>, start: Date, end: Date)]()
+    let range: Range<Int>
+    switch scope {
+    case .years:
+      if let first = years.first, let last = years.last {
+        for year in first...last {
+          let start = startOfYear(year, in: calendar)
+          let end = startOfYear(year + 1, in: calendar)
+          periods.append(
+            (
+              RankingPeriod(year: year, undatedShare: 0),
+              firstRow(notBefore: start)..<firstRow(notBefore: end), start, end
+            ))
+        }
+      }
+      range = 0..<count
+    case .months(let year):
+      var row = firstRow(notBefore: startOfYear(year, in: calendar))
+      let yearStart = row
+      for month in 1...12 {
+        let start = startOfMonth(year, month, in: calendar)
+        let end =
+          month == 12
+          ? startOfYear(year + 1, in: calendar) : startOfMonth(year, month + 1, in: calendar)
+        let next = firstRow(notBefore: end, from: row)
+        periods.append(
+          (RankingPeriod(year: year, month: month, undatedShare: 0), row..<next, start, end))
+        row = next
+      }
+      range = yearStart..<row
+    }
+    guard limit > 0, !range.isEmpty else {
+      return RankingOverTime(
+        subject: subject, scope: scope, periods: [], items: [], partialPeriod: nil)
+    }
 
-    // The most played of the whole range.
+    // The most played of the range.
     var totals = [Int](repeating: 0, count: itemCount(of: subject))
-    for row in 0..<count { totals[key(of: songIndices[row], by: subject)] += 1 }
+    for row in range { totals[key(of: songIndices[row], by: subject)] += 1 }
     let leaders = totals.indices.filter { totals[$0] > 0 }
       .sorted { isBefore($0, plays: totals[$0], $1, plays: totals[$1], by: subject) }
       .prefix(limit)
 
-    // The dated plays of each item of each year, and the place among all the items of the year.
-    var ranks = leaders.map { _ in [YearRank]() }
-    var yearInfos = [RankingYear]()
-    for year in first...last {
-      let rows =
-        firstRow(
-          notBefore: startOfYear(year, in: calendar))..<firstRow(
-          notBefore: startOfYear(year + 1, in: calendar))
+    // The dated plays of each item of each period, and the place among all the items of it.
+    var ranks = leaders.map { _ in [PeriodRank]() }
+    var shown = [RankingPeriod]()
+    for entry in periods {
       var plays = [Int: Int]()
-      for row in rows { plays[key(of: songIndices[row], by: subject), default: 0] += 1 }
+      for row in entry.rows { plays[key(of: songIndices[row], by: subject), default: 0] += 1 }
       for (position, leader) in leaders.enumerated() {
         let own = plays[leader] ?? 0
+        // The title of the others is only compared when their plays are the same.
         let rank: Int? =
           own == 0
           ? nil
           : 1
             + plays.reduce(0) { before, other in
               before
-                + (isBefore(other.key, plays: other.value, leader, plays: own, by: subject) ? 1 : 0)
+                + (other.value > own
+                  || (other.value == own
+                    && isBefore(other.key, plays: other.value, leader, plays: own, by: subject))
+                  ? 1 : 0)
             }
-        ranks[position].append(YearRank(year: year, rank: rank, plays: own))
+        ranks[position].append(
+          PeriodRank(year: entry.period.year, month: entry.period.month, rank: rank, plays: own))
       }
-      yearInfos.append(
-        RankingYear(year: year, undatedShare: undatedShare(of: year, in: calendar)))
+      var period = entry.period
+      period.undatedShare = undatedShare(of: entry.rows)
+      shown.append(period)
     }
 
     let items = leaders.enumerated().map { position, leader in
@@ -134,10 +188,9 @@ extension ListeningHistory {
         id: leader, title: item.title, artist: item.artist, totalPlays: totals[leader],
         ranks: ranks[position])
     }
-    let thisYear = calendar.component(.year, from: now)
+    let partial = zip(periods, shown).first { $0.0.start <= now && now < $0.0.end }?.1
     return RankingOverTime(
-      subject: subject, years: yearInfos, items: items,
-      partialYear: thisYear == last && now < startOfYear(last + 1, in: calendar) ? last : nil)
+      subject: subject, scope: scope, periods: shown, items: items, partialPeriod: partial)
   }
 
   private func itemCount(of subject: RankingSubject) -> Int {

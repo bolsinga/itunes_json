@@ -18,6 +18,7 @@ public struct OverTimeView: View {
     let counts: ArchiveCounts?
     let subject: String
     let limit: Int
+    let scope: RankingScope
   }
 
   /// The start of the history is for the whole app, and is chosen in its settings.
@@ -26,6 +27,8 @@ public struct OverTimeView: View {
   /// These are per window, so they are `@SceneStorage`.
   @SceneStorage("overTime.subject") private var subject = RankingSubject.artist.rawValue
   @SceneStorage("overTime.limit") private var limit = OverTimeContent.defaultLimit
+  @SceneStorage("overTime.by") private var by = OverTimeContent.years
+  @SceneStorage("overTime.year") private var year = 0
 
   @Environment(\.copyMarkdown) private var copyMarkdown
   @Environment(\.exportMarkdown) private var exportMarkdown
@@ -50,25 +53,39 @@ public struct OverTimeView: View {
     OverTimeContent.validLimit(limit)
   }
 
+  /// A year of 0, or one with no plays, is the newest year that has plays.
+  private var scope: RankingScope {
+    OverTimeContent.validBy(by) == OverTimeContent.months ? .months(year: year) : .years
+  }
+
   public var body: some View {
     OverTimeContent(
-      ranking: model.ranking, failure: model.failure, limit: shownLimit,
+      ranking: model.ranking, years: model.years, failure: model.failure, limit: shownLimit,
+      timeZone: policy.timeZone,
       subject: $subject.showing { OverTimeContent.validSubject($0).rawValue },
       selectedLimit: $limit.showing { OverTimeContent.validLimit($0) },
+      by: $by.showing { OverTimeContent.validBy($0) },
+      selectedYear: $year.showing { [years = model.years] in
+        years.contains($0) ? $0 : (years.last ?? 0)
+      },
       copy: copyMarkdown.map { action in { action.perform(markdown) } },
       export: exportMarkdown.map { action in { action.perform(markdown) } }
     )
     .task(
       id: LoadID(
-        policy: policy, counts: counts, subject: shownSubject.rawValue, limit: shownLimit)
+        policy: policy, counts: counts, subject: shownSubject.rawValue, limit: shownLimit,
+        scope: scope)
     ) {
-      await model.load(policy: policy, counts: counts, subject: shownSubject, limit: shownLimit)
+      await model.load(
+        policy: policy, counts: counts, subject: shownSubject, limit: shownLimit, scope: scope)
     }
   }
 
   private var markdown: String {
     model.ranking.map {
-      RankingMarkdown(title: OverTimeContent.title(of: $0, limit: shownLimit)).format($0)
+      RankingMarkdown(
+        title: OverTimeContent.title(of: $0, limit: shownLimit, timeZone: policy.timeZone)
+      ).format($0)
     } ?? ""
   }
 }
@@ -81,11 +98,17 @@ struct OverTimeContent: View {
   @Environment(\.colorScheme) private var colorScheme
 
   let ranking: RankingOverTime?
+  /// The years that have plays, for the year of the months.
+  let years: [Int]
   let failure: String?
   /// How many items are drawn.
   let limit: Int
+  let timeZone: TimeZone
   @Binding var subject: String
   @Binding var selectedLimit: Int
+  /// `years` or `months`.
+  @Binding var by: String
+  @Binding var selectedYear: Int
   let copy: (() -> Void)?
   let export: (() -> Void)?
 
@@ -96,6 +119,13 @@ struct OverTimeContent: View {
   static func validSubject(_ stored: String) -> RankingSubject {
     RankingSubject(rawValue: stored) == .album ? .album : .artist
   }
+
+  static let years = "years"
+  static let months = "months"
+
+  /// The years of the range or the months of a year. A stored one that is not one of them is the
+  /// years.
+  static func validBy(_ stored: String) -> String { stored == months ? months : years }
 
   /// A stored limit that is not offered is the default.
   static func validLimit(_ stored: Int) -> Int {
@@ -120,29 +150,56 @@ struct OverTimeContent: View {
     return lowest <= 20 ? Array(1...lowest) : [1] + Array(stride(from: 5, through: lowest, by: 5))
   }
 
-  static func title(of ranking: RankingOverTime, limit: Int) -> String {
-    let subjects = ranking.subject == .album ? "albums" : "artists"
-    let range =
-      [ranking.years.first, ranking.years.last].compactMap { $0?.year }.map(String.init)
-      .joined(separator: " to ")
-    return "The \(limit) most played \(subjects), \(range), and where each stood in each year"
+  static func name(of period: RankingPeriod, locale: Locale = .current) -> String {
+    period.name(locale: locale)
   }
 
-  /// What the chart does not say by itself: what the places are of, and which years are not
+  /// The short name of a month for the axis.
+  static func shortMonthName(_ month: Int, timeZone: TimeZone, locale: Locale = .current) -> String
+  {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = timeZone
+    calendar.locale = locale
+    return calendar.shortMonthSymbols[month - 1]
+  }
+
+  static func title(
+    of ranking: RankingOverTime, limit: Int, timeZone: TimeZone = .current,
+    locale: Locale = .current
+  ) -> String {
+    let subjects = ranking.subject == .album ? "albums" : "artists"
+    switch ranking.scope {
+    case .years:
+      let range =
+        [ranking.periods.first, ranking.periods.last].compactMap { $0?.year }.map(String.init)
+        .joined(separator: " to ")
+      return "The \(limit) most played \(subjects), \(range), and where each stood in each year"
+    case .months(let year):
+      return
+        "The \(limit) most played \(subjects) of \(year), and where each stood in each month"
+    }
+  }
+
+  /// What the chart does not say by itself: what the places are of, and which periods are not
   /// reliable or not over.
-  static func notes(of ranking: RankingOverTime) -> [String] {
+  static func notes(of ranking: RankingOverTime, locale: Locale = .current) -> [String] {
+    let months = ranking.scope != .years
+    let unit = months ? "month" : "year"
     var notes = [
-      "Places are among all of the year and count the plays that have a time. The chart follows the most played of the whole range."
+      "Places are among all of the \(unit) and count the plays that have a time. The chart follows the most played of the \(months ? "year" : "whole range")."
     ]
-    let uncertain = ranking.years.filter { $0.undatedShare >= uncertainShare }.map {
-      String($0.year)
+    let uncertain = ranking.periods.filter { $0.undatedShare >= uncertainShare }.map {
+      name(of: $0, locale: locale)
     }
     if !uncertain.isEmpty {
+      let share = uncertainShare.formatted(.percent.precision(.fractionLength(0)))
       notes.append(
-        "In \(uncertain.formatted(.list(type: .and))), \(uncertainShare.formatted(.percent.precision(.fractionLength(0)))) or more of the plays have no time and are not ranked, so a place can be one or two off."
+        "In \(uncertain.formatted(.list(type: .and))), \(share) or more of the plays have no time and are not ranked, so a place can be \(months ? "off" : "one or two off")."
       )
     }
-    if let partial = ranking.partialYear { notes.append("\(partial) is not over.") }
+    if let partial = ranking.partialPeriod {
+      notes.append("\(name(of: partial, locale: locale)) is not over.")
+    }
     return notes
   }
 
@@ -222,6 +279,15 @@ struct OverTimeContent: View {
           Text("Artists").tag(RankingSubject.artist.rawValue)
           Text("Albums").tag(RankingSubject.album.rawValue)
         }
+        Picker("By", selection: $by) {
+          Text("Year").tag(Self.years)
+          Text("Month").tag(Self.months)
+        }
+        if by == Self.months {
+          Picker("Year", selection: $selectedYear) {
+            ForEach(years.reversed(), id: \.self) { Text(String($0)).tag($0) }
+          }
+        }
         Picker("Top", selection: $selectedLimit) {
           ForEach(Self.limits, id: \.self) { Text($0.formatted()).tag($0) }
         }
@@ -235,7 +301,7 @@ struct OverTimeContent: View {
         chart(of: ranking)
         legend(of: ranking)
         VStack(alignment: .leading, spacing: 2) {
-          Text(Self.title(of: ranking, limit: limit)).font(.caption.bold())
+          Text(Self.title(of: ranking, limit: limit, timeZone: timeZone)).font(.caption.bold())
           ForEach(Self.notes(of: ranking), id: \.self) { Text($0) }
         }
         .font(.caption)
@@ -269,13 +335,21 @@ struct OverTimeContent: View {
     }
   }
 
+  /// A place's period for VoiceOver: the year, or the month and its year.
+  private func label(of place: PeriodRank) -> String {
+    place.month.map {
+      "\(Self.shortMonthName($0, timeZone: timeZone)) \(place.year)"
+    } ?? String(place.year)
+  }
+
   private func chart(of ranking: RankingOverTime) -> some View {
     let lowest = Self.lowestPlace(for: limit)
     let keys = ranking.items.map { Self.key(of: $0) }
     let colors = ranking.items.indices.map { color(at: $0) }
     let shapes = ranking.items.indices.map { symbol(at: $0).shape }
-    let first = Double(ranking.years.first?.year ?? 0)
-    let last = Double(ranking.years.last?.year ?? 0)
+    let isMonths = ranking.scope != .years
+    let first = isMonths ? 1 : Double(ranking.periods.first?.position ?? 0)
+    let last = isMonths ? 12 : Double(ranking.periods.last?.position ?? 0)
     return Chart {
       ForEach(Array(ranking.items.enumerated()), id: \.element.id) { index, item in
         ForEach(item.ranks) { place in
@@ -283,7 +357,7 @@ struct OverTimeContent: View {
             // Rank 1 is at the top, so the places are plotted as negative numbers.
             let height = -Double(min(rank, lowest))
             LineMark(
-              x: .value("Year", Double(place.year)), y: .value("Place", height),
+              x: .value("Period", Double(place.position)), y: .value("Place", height),
               series: .value("Name", Self.key(of: item))
             )
             .foregroundStyle(by: .value("Name", Self.key(of: item)))
@@ -291,22 +365,22 @@ struct OverTimeContent: View {
             if rank > lowest {
               // A place below the chart is an arrow at the bottom, with no text that can run into
               // the others. The place is in the legend, in the table and read out.
-              PointMark(x: .value("Year", Double(place.year)), y: .value("Place", height))
+              PointMark(x: .value("Period", Double(place.position)), y: .value("Place", height))
                 .symbol {
                   Image(systemName: "arrow.down").font(.caption.bold()).foregroundStyle(
                     color(at: index))
                 }
                 .accessibilityLabel(item.title)
                 .accessibilityValue(
-                  "place \(rank) in \(place.year), below the chart, \(place.plays.formatted()) plays"
+                  "place \(rank) in \(label(of: place)), below the chart, \(place.plays.formatted()) plays"
                 )
             } else {
-              PointMark(x: .value("Year", Double(place.year)), y: .value("Place", height))
+              PointMark(x: .value("Period", Double(place.position)), y: .value("Place", height))
                 .foregroundStyle(by: .value("Name", Self.key(of: item)))
                 .symbol(by: .value("Name", Self.key(of: item)))
                 .accessibilityLabel(item.title)
                 .accessibilityValue(
-                  "place \(rank) in \(place.year), \(place.plays.formatted()) plays")
+                  "place \(rank) in \(label(of: place)), \(place.plays.formatted()) plays")
             }
           }
         }
@@ -318,10 +392,14 @@ struct OverTimeContent: View {
     .chartXScale(domain: (first - 0.5)...(last + 0.5))
     .chartYScale(domain: -(Double(lowest) + 0.5)...(-0.5))
     .chartXAxis {
-      AxisMarks(values: ranking.years.map { Double($0.year) }) { value in
+      AxisMarks(values: ranking.periods.map { Double($0.position) }) { value in
         AxisGridLine()
         AxisValueLabel {
-          if let year = value.as(Double.self) { Text(String(Int(year))) }
+          if let position = value.as(Double.self) {
+            Text(
+              isMonths
+                ? Self.shortMonthName(Int(position), timeZone: timeZone) : String(Int(position)))
+          }
         }
       }
     }
@@ -346,32 +424,64 @@ private func sample(limit: Int = 3) -> RankingOverTime {
     RankedOverTime(
       id: id, title: name, artist: nil, totalPlays: 100,
       ranks: ranks.enumerated().map {
-        YearRank(year: 2020 + $0.offset, rank: $0.element, plays: $0.element.map { 50 - $0 } ?? 0)
+        PeriodRank(year: 2020 + $0.offset, rank: $0.element, plays: $0.element.map { 50 - $0 } ?? 0)
       })
   }
   return RankingOverTime(
     subject: .artist,
-    years: (2020...2025).map { RankingYear(year: $0, undatedShare: $0 == 2020 ? 0.14 : 0.01) },
+    periods: (2020...2025).map { RankingPeriod(year: $0, undatedShare: $0 == 2020 ? 0.14 : 0.01) },
     items: [
       item(1, "Stereolab", [1, 2, 1, 3, 2, 1]), item(2, "The Beatles", [2, 1, 4, nil, 1, 2]),
       item(3, "Led Zeppelin", [3, 5, 2, 1, 87, 4]),
-    ], partialYear: 2025)
+    ], partialPeriod: RankingPeriod(year: 2025, undatedShare: 0.01))
+}
+
+private func sampleMonths() -> RankingOverTime {
+  func item(_ id: Int, _ name: String, _ ranks: [Int?]) -> RankedOverTime {
+    RankedOverTime(
+      id: id, title: name, artist: nil, totalPlays: 100,
+      ranks: ranks.enumerated().map {
+        PeriodRank(
+          year: 2025, month: $0.offset + 1, rank: $0.element, plays: $0.element.map { 50 - $0 } ?? 0
+        )
+      })
+  }
+  return RankingOverTime(
+    subject: .artist, scope: .months(year: 2025),
+    periods: (1...12).map {
+      RankingPeriod(year: 2025, month: $0, undatedShare: $0 < 3 ? 0.08 : 0.01)
+    },
+    items: [
+      item(1, "Stereolab", [1, 2, 1, 3, 2, 1, 1, 4, 2, 1, 3, 1]),
+      item(2, "The Beatles", [2, 1, 4, nil, 1, 2, 3, 1, 12, 2, 1, 2]),
+      item(3, "Led Zeppelin", [3, 5, 2, 1, 87, 4, nil, 2, 3, 4, 2, 3]),
+    ], partialPeriod: RankingPeriod(year: 2025, month: 12, undatedShare: 0.01))
 }
 
 #Preview("Three items") {
   OverTimeContent(
-    ranking: sample(), failure: nil, limit: 5, subject: .constant("artist"),
-    selectedLimit: .constant(5), copy: {}, export: {})
+    ranking: sample(), years: [2020, 2025], failure: nil, limit: 5, timeZone: .gmt,
+    subject: .constant("artist"), selectedLimit: .constant(5), by: .constant("years"),
+    selectedYear: .constant(2025), copy: {}, export: {})
+}
+
+#Preview("Months") {
+  OverTimeContent(
+    ranking: sampleMonths(), years: [2020, 2025], failure: nil, limit: 5, timeZone: .gmt,
+    subject: .constant("artist"), selectedLimit: .constant(5), by: .constant("months"),
+    selectedYear: .constant(2025), copy: {}, export: {})
 }
 
 #Preview("No plays") {
   OverTimeContent(
-    ranking: nil, failure: nil, limit: 5, subject: .constant("artist"),
-    selectedLimit: .constant(5), copy: nil, export: nil)
+    ranking: nil, years: [], failure: nil, limit: 5, timeZone: .gmt, subject: .constant("artist"),
+    selectedLimit: .constant(5), by: .constant("years"), selectedYear: .constant(0), copy: nil,
+    export: nil)
 }
 
 #Preview("Failed") {
   OverTimeContent(
-    ranking: nil, failure: "The archive was left in the middle of an update.", limit: 5,
-    subject: .constant("artist"), selectedLimit: .constant(5), copy: nil, export: nil)
+    ranking: nil, years: [], failure: "The archive was left in the middle of an update.", limit: 5,
+    timeZone: .gmt, subject: .constant("artist"), selectedLimit: .constant(5),
+    by: .constant("years"), selectedYear: .constant(0), copy: nil, export: nil)
 }

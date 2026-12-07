@@ -16,6 +16,8 @@ import iTunesArchive
 @MainActor
 public final class RankingOverTimeModel {
   public private(set) var ranking: RankingOverTime?
+  /// The years that have a dated play, oldest first.
+  public private(set) var years: [Int] = []
   public private(set) var failure: String?
 
   private let store: ListeningHistoryStore
@@ -28,12 +30,13 @@ public final class RankingOverTimeModel {
     self.store = store
   }
 
-  /// Shows the ranking in the history of the policy and the archive.
+  /// Shows the ranking in the history of the policy and the archive. For the months of a year that
+  /// has no plays, it shows the newest year that has.
   /// - Parameter counts: What the archive had when the plays were asked for.
   /// - Parameter now: The time that is not over yet, for the year that is marked.
   public func load(
     policy: ListeningPolicy, counts: ArchiveCounts?, subject: RankingSubject, limit: Int,
-    now: Date = .now
+    scope: RankingScope = .years, now: Date = .now
   ) async {
     latest += 1
     let call = latest
@@ -42,11 +45,19 @@ public final class RankingOverTimeModel {
       if shownSource != source {
         // The ranking of another policy is not shown while this one is read.
         ranking = nil
+        years = []
         shownSource = source
       }
       let history = try await store.history(policy: policy, counts: counts)
-      let shown = await Self.ranking(of: history, subject: subject, limit: limit, now: now)
+      let years = history.years
+      var scope = scope
+      if case .months(let year) = scope, !years.contains(year), let newest = years.last {
+        scope = .months(year: newest)
+      }
+      let shown = await Self.ranking(
+        of: history, subject: subject, limit: limit, scope: scope, now: now)
       guard call == latest else { return }
+      self.years = years
       ranking = shown
       failure = nil
     } catch is CancellationError {
@@ -60,8 +71,9 @@ public final class RankingOverTimeModel {
   /// Works out the ranking off the main actor.
   @concurrent
   private static func ranking(
-    of history: ListeningHistory, subject: RankingSubject, limit: Int, now: Date
+    of history: ListeningHistory, subject: RankingSubject, limit: Int, scope: RankingScope,
+    now: Date
   ) async -> RankingOverTime {
-    history.rankingOverTime(by: subject, limit: limit, now: now)
+    history.rankingOverTime(by: subject, limit: limit, scope: scope, now: now)
   }
 }

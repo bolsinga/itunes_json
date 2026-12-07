@@ -72,10 +72,14 @@ extension ListeningHistory {
   }
 
   func undatedShare(of year: Int, in calendar: Calendar) -> Double {
-    let rows =
-      firstRow(
+    undatedShare(
+      of: firstRow(
         notBefore: startOfYear(year, in: calendar))..<firstRow(
-        notBefore: startOfYear(year + 1, in: calendar))
+          notBefore: startOfYear(year + 1, in: calendar)))
+  }
+
+  /// The share, 0 to 1, of the plays of some rows that have no time.
+  func undatedShare(of rows: Range<Int>) -> Double {
     let undated = plays[rows].reduce(0) { $0 + $1 - 1 }
     let total = rows.count + undated
     return total == 0 ? 0 : Double(undated) / Double(total)
