@@ -199,19 +199,23 @@ struct OnThisDateContent: View {
     }
   }
 
-  /// The year, how many plays it has on the date, and how many of the year's plays are not placed,
-  /// since some of those may have been on the date.
+  /// The year, how many plays it has on the date, and the share of the year's plays that have no
+  /// time, since some of those may have been on the date.
   private func header(of year: DatePlays) -> some View {
     HStack {
       Text(String(year.year)).font(.headline)
       Text("\(year.plays.formatted()) plays").foregroundStyle(.secondary)
       Spacer()
       if year.undatedShare >= 0.005 {
-        Text(
-          "\(year.undatedShare.formatted(.percent.precision(.fractionLength(0)))) of the year not placed"
-        )
-        .font(.caption)
-        .foregroundStyle(.secondary)
+        let share = year.undatedShare.formatted(.percent.precision(.fractionLength(0)))
+        let detail =
+          "\(share) of this year's plays have no time, because Music does not say when they were played. They are not in the counts of this date or of any other."
+        Text(share)
+          .font(.caption)
+          .foregroundStyle(.secondary)
+          // The hover shows what the number is. VoiceOver reads the same text.
+          .help(detail)
+          .accessibilityLabel(detail)
       }
     }
   }
