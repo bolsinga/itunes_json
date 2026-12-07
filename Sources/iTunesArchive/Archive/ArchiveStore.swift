@@ -117,6 +117,22 @@ public actor ArchiveStore: ArchiveReading {
     }
   }
 
+  /// The plays are read in one transaction. Reading the rows is on this actor, which is the one that
+  /// has the connection, and making the columns from them is not, so a question can be answered
+  /// meanwhile.
+  public func listeningHistory(policy: ListeningPolicy) async throws -> ListeningHistory {
+    let query = ListeningHistoryQuery(policy: policy)
+    let results: [[Database.Row]]
+    do {
+      let database = try current()
+      try await checkSchema(of: database)
+      results = try await database.queries(query.statements)
+    } catch DatabaseError.hotJournal {
+      throw ArchiveReadError.interruptedUpdate(path: file.path)
+    }
+    return try await query.history(from: results)
+  }
+
   /// Closes the connection. A question after this opens it again.
   public func close() async {
     guard let connection else { return }

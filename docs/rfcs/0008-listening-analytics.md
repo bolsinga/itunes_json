@@ -1,6 +1,6 @@
 # RFC 0008: Listening Analytics
 
-Status: Draft (2026-12-05). Nothing is built yet. It depends on RFC 0005 (the archive), RFC 0006 (the `iTunesArchive` API) and RFC 0007 (the window).
+Status: Draft (2026-12-05). `ListeningHistory`, the policy and the reader method are built (Step 1, first pull request). The analyses and charts are not. It depends on RFC 0005 (the archive), RFC 0006 (the `iTunesArchive` API) and RFC 0007 (the window).
 
 ## Summary
 
@@ -38,15 +38,27 @@ A row with `delta > 1` is plays that happened between two snapshots, and only th
 
 So a day-level or session question has an answer only from 2021, a month-level one from 2015 (and for 2006–2007), and a year-level one from the start, once the plays that are not dated are estimated (Step 2).
 
+**A play that is not dated.** A row of `plays` with `delta` of 1 is one play with a time. A row with a bigger `delta` has one play with a time (the last), and `delta − 1` that were played in the time since the snapshot before the one that found them. The archive writes all of them at the last time (RFC 0005), and that puts up to a month of listening on one day. The history keeps the two apart: the row has one dated play, and says how many others there are and how wide their gap is. Without an estimate (Step 1), only the dated plays are placed in a day or a month, and the others are counted and shown as not placed. Measured on the author's archive, from 2015 on, the plays that are not dated are:
+
+| Year | Share of the plays | Gap the plays are in |
+|---|---|---|
+| 2015–2020 | 5.5% to 14% | about a month |
+| 2021 | 2.1% | days to weeks |
+| 2022 | 4.4% | mostly up to 2 days |
+| 2023 | 8.3% | mostly up to 2 days |
+| 2024 on | about 1% | up to 2 days |
+
+So with only the dated plays, a year is honest but low by that share, a month is right from 2015 and its bars are low by the same share, and a day is right from 2022. That is the reason to place only the dated play and not to count `delta` at the last time, which would make a false peak on the day of the last play.
+
 Plays that are not dated are estimated, and Step 2 says how and how well that works.
 
 ### The resolution policy
 
 Every analysis is given a policy, and the window has a setting for it:
 
-- **Since.** The first day that is used. The default is 2015-01-01, where there are monthly snapshots. It can be earlier, which adds the estimated plays and marks them, or later, to use only what is dated.
-- **Estimated plays.** A play is `dated` or `estimated`. A chart shows the two apart (a lighter color or a second series, and a mark that is not only a color) and can leave the estimated ones out.
-- **The day.** A day is midnight to midnight in a time zone, which is the machine's as in RFC 0007's plays per year. Plays are stored as UTC times, so a day is worked out in Swift from the time with one fixed `Calendar`. A day on a change to daylight saving has 23 or 25 hours, and nothing assumes 24. A later refinement is a listening day that starts with the first song played after a midnight, unless music was playing past midnight the night before, in which case those plays belong to the day before. That needs sessions (Step 6), so it waits for them.
+- **Since.** The first day that is used. The library has no start of its own: the caller gives one, as a date or a year, or all of the history. The window keeps it as a setting (`ListeningSettings`, a year that starts at 2015, where the author's snapshots become monthly, and 0 for all of it), and a command takes it as an option when one is added. An earlier start adds the estimated plays and marks them, and a later one uses only what is dated.
+- **Estimated plays.** A play is `dated` or `estimated`. A chart shows the two apart (a lighter color or a second series, and a mark that is not only a color) and can leave the estimated ones out. Until Step 2 there are only dated plays, and the others are counted (`undatedPlays`).
+- **The day.** A day is midnight to midnight in a time zone, which is the machine's as in RFC 0007's plays per year. Plays are stored as UTC times, so a day is worked out in Swift from the time with one fixed `Calendar`, by the first analysis that needs it (the calendar chart), as the start of the day, a `Date`. A day on a change to daylight saving has 23 or 25 hours, and nothing assumes 24. A later refinement is a listening day that starts with the first song played after a midnight, unless music was playing past midnight the night before, in which case those plays belong to the day before. That needs sessions (Step 6), so it waits for them.
 
 An analysis that counts days (Step 4) or sessions (Step 6) can only be given plays that are dated to the second. The type says so, and it does not take a history with estimated plays.
 
@@ -60,12 +72,12 @@ An analysis that counts days (Step 4) or sessions (Step 6) can only be given pla
 
 All of it is in `iTunesArchive`, and has no SQLite, Charts or SwiftUI in its types.
 
-- **The reader.** `ArchiveReading` (RFC 0006) gets a method that gives the `ListeningHistory` for a policy, so that the window still holds one reader (`any ArchiveReading`) and one test double. `ArchiveStore` implements it with a package `ArchiveQuery` that reads the rows.
-- **`ListeningHistory`** is a value in columns: the time of each play as a `Date` (read from the text once, with the parser of `String.iso8601Date`), the song as an index, the weight as a `Float`, and whether it is dated, with tables of the songs, and the album and artist of each. 200,000 plays in columns are a few megabytes. The day of each play in the time zone of the policy is worked out once, when the history is made for a policy, and kept as a column, since finding it with `Calendar` for every play in every analysis would be slow. The query adds each play to the columns as it reads it, and does not make a `Database.Row` for each play, which would take much more.
-- **The policy** is a `Sendable` struct that is passed to the call, so the store does not have to know a time zone that is not its own.
+- **The policy.** `ListeningPolicy` is a `Hashable, Sendable` struct with a time zone and the first moment of the plays (`since`). The zone is kept as the zone of its identifier, so a policy made with the current zone and one made with the one that follows the system are equal, which the cache of the model needs. `since` is given by the caller, as a date or as a year (its January 1 in the zone), and `ListeningPolicy.all()` has all of the history. There is no default in the library. The window gives one through `ListeningSettings`. It has no `Calendar`, which is made when it is needed.
+- **The reader.** `ArchiveReading` (RFC 0006) has `listeningHistory(policy:)`, so the window still holds one reader (`any ArchiveReading`) and one test double. A reader that has no plays gets an empty history from a default, as `close()` has a default. `ArchiveStore` implements it: the plays and the names they need are read by five statements in one transaction (`Database.queries`), so they are one state of the archive even when it is updated meanwhile. Reading is on the store, which has the connection, and making the columns from the rows is `@concurrent`, so the store answers other questions meanwhile, and it stops when it is cancelled.
+- **`ListeningHistory`** is a value in columns, with one row for each row of `plays`: the time of its dated play as a `Date`, the song as an index, how many plays the row has and the snapshot that found it as an index into the dates of the snapshots. Tables have the songs (ID, name, duration, artist, album), the albums (name, owner, compilation flag), the artists and the snapshot days (the archive keeps the day of a snapshot and not the time, and a day can have more than one snapshot, which are 0 days apart). `datedPlays` is the number of rows, `undatedPlays` is the sum of `plays − 1`, and `gapDays(at:)` is the days since the snapshot before the row's, which is how wide the gap of its undated plays is (nil for the first snapshot, which has all the history before it). A play with a date that cannot be read, or of a song or a snapshot that is not in the archive, is an error, as a wrong type in any other query is. Step 2 adds the estimated plays beside these, and does not change them: the interval of an undated play is the date of the snapshot before the row's and the time of its dated play. The weights are for then.
 - **Analyses** are functions of a `ListeningHistory` that give `Sendable` values: a series of `(date, value)`, a ranking, a table of albums with their fitted numbers, a forecast with its bands. They are tested without a database and build on Linux, and the views draw them and write Markdown from them, as RFC 0007 does.
-- **The model.** An `@Observable @MainActor` model, like `TopListModel`, owns the policy and the results. A change of the policy cancels the load that is running, a fit that takes long runs off the main actor and checks for cancellation, and one that has steps reports its progress as `ArchiveProgress` does. A result is kept for the identity of the archive file and the policy, and is dropped when the archive is made again.
-- **SQL.** The plays are read once and everything is added up in Swift, since the day has a time zone, and a history of 200,000 plays is read in a fraction of a second. A grouped query is used only if a measurement shows a need, and then for dated plays. A view that is added is made by `prepareArchive` and needs no change of the schema version (RFC 0005), but one that is changed has to get a new name, since `CREATE VIEW IF NOT EXISTS` leaves the old one, and a test checks the SQL of every query against the real schema. Window functions need SQLite 3.25, which the `CSQLite` target and the Linux package have to be checked for. The weights of the estimate are not stored in the archive, since a column of them is a change of the schema.
+- **The model.** An `@Observable @MainActor` model, like `TopListModel`, owns the policy and the results. A change of the policy cancels the load that is running, a fit that takes long runs off the main actor and checks for cancellation, and one that has steps reports its progress as `ArchiveProgress` does. A result is kept for the identity of the archive file and the policy, and is dropped when the archive is made again. The identity of the file is private to `ArchiveStore` today, and the model needs it exposed.
+- **SQL.** The plays are read once, and everything is added up in Swift, since the day has a time zone. The statement is `SELECT date, itunesid, delta, tag FROM plays WHERE date >= :since AND itunesid NOT IN (SELECT itunesid FROM successors) ORDER BY date, id`, with the songs that have a plays, the albums, the artists and the snapshots as four more. `plays.date` and `since` are ISO 8601. The order has `id` to break a tie, since a time is shared by different songs. Songs that Music no longer has count, and so do the songs of a compilation, which are grouped by the album row and not by name. No schema change, window function or `unixepoch()` is used, so Linux gets the same result. The query is checked against the real schema by the tests. On the benchmark archive (175 snapshots, to 2021) it reads 27,000 plays since 2015 in 0.2 seconds, and the whole history of 71,000 in 0.3, in a debug build, and the counts are those of SQL. `Database.Row` is a value for each row (a few hundred bytes), which is acceptable for one read of this size. A reader that visits the columns of a row without a `Row`, which takes about 30 lines, is for when a measurement says so.
 
 ## Statistics
 
@@ -77,7 +89,9 @@ Each is a step with its own pull request, or more than one. A step gives a funct
 
 ### Step 1: looking, with the dated plays
 
-**Goal.** See what was listened to over time, by year and month, and on a date, with no estimate and no statistics, so these come first. They use the plays since the default date (2015), with the history read once as above.
+**Goal.** See what was listened to over time, by year and month, and on a date, with no estimate and no statistics, so these come first. They use the dated plays since the start that the window gives (2015 to begin with), with the history read once as above. The first pull request is the history, the policy and the reader method, with no chart. Each chart is a pull request after it.
+
+**How a chart counts.** Only the dated play of a row is placed, and the others are counted and said ("n plays are not placed"). A ranking breaks a tie by the plays, then by the time of the last play, then by the ID, so the order is always the same, and a thing with no plays in a period has no rank and is not the last. The top N of a chart is fixed from the whole range, so a line does not appear and disappear, and a thing that leaves the top N has a mark where it leaves. A year to date compares the same number of days of each year, with February 29 left out, and marks a year whose last snapshot is before the day as not observed. A month before 2015, or a year of monthly snapshots, is shown by the month. A calendar shows a day that no snapshot covers as a third state, not as a day with no plays, since for years with a snapshot a month a day has no plays that are known, only a month. The current month, which is partial, is marked.
 
 **How.** Charts of totals that are added up from the plays:
 
@@ -177,7 +191,7 @@ Throwaway programs for trying a method are kept out of the repository, and what 
 
 ## Plan
 
-1. **Step 1**, one chart per pull request, for the dated plays since 2015: the most listened to over time, a year and the year to date, on this date, the calendar. This comes with `ListeningHistory`, the reader method and the policy with its setting in the window.
+1. **Step 1.** First, `ListeningHistory`, the policy and the reader method (done). Then one chart per pull request, for the dated plays since the start of the window (2015 to begin with): the most listened to over time, a year and the year to date, on this date, the calendar, with the setting of the policy in the window.
 2. **Step 2**, the estimate, its backtest and its setting, and the plays per year that use it.
 3. **Steps 3 and 4**, each with the statistics it needs.
 4. **Step 5**, which needs the curve fit and the Kaplan–Meier estimate.
@@ -189,6 +203,7 @@ RFCs 0006 and 0007 are changed when the reader gets its method and the window it
 ## Decided
 
 - **The day** is midnight to midnight to start with. A day that follows the listening is a later refinement (above).
+- **Only the dated play of a row is placed** (Step 1). The other plays of the row are counted and not placed until Step 2 estimates them. This is from the measure of the plays that are not dated (The data), where counting them at the last time makes a peak of a month of listening on one day.
 
 ## Open questions
 
