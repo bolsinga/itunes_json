@@ -1,6 +1,6 @@
 # RFC 0008: Listening Analytics
 
-Status: Draft (2026-12-05). `ListeningHistory`, the policy and the reader method are built (Step 1, first pull request). The analyses and charts are not. It depends on RFC 0005 (the archive), RFC 0006 (the `iTunesArchive` API) and RFC 0007 (the window).
+Status: Draft (2026-12-05). `ListeningHistory`, the policy, the reader method and the first chart (plays by month) are built (Step 1). The other charts and the analyses are not. It depends on RFC 0005 (the archive), RFC 0006 (the `iTunesArchive` API) and RFC 0007 (the window).
 
 ## Summary
 
@@ -96,7 +96,8 @@ Each is a step with its own pull request, or more than one. A step gives a funct
 **How.** Charts of totals that are added up from the plays:
 
 - **The most listened to over time.** A bump chart of the rank of the top artists or albums by year or month (a `LineMark` and a `PointMark` with the axis turned over), a stacked area of the top N, and a ranking for a range that can be moved. The series are limited to the top N and a year at a time, so that a chart has some thousands of marks at most.
-- **A year and the year to date, by month.** A grid of months by artist or album (`RectMark`), for a year, and for the days of the year so far against the same days of other years.
+- **Plays by month (built).** The bars of the dated plays of each month of a year, in the time zone of the policy, with the year's plays that have no time said in a caption and not put in a month, and the month that is not over marked. `ListeningHistory.playsByMonth(in:now:)` finds the rows of a month by a search of the times, which are in order, between the starts of the months that the calendar gives, so a day with a change to daylight saving and a leap day are the calendar's. The window has a year picker, the Markdown of the table, and the start of the history from `ListeningSettings` (2015 to begin with), which has no control yet, since the bars of a year are the same for any start before it, and a control is for the first chart that spans years. The year before is not drawn beside it yet.
+- **A year and the year to date, by month, by artist or album.** A grid of months by artist or album (`RectMark`), for a year, and for the days of the year so far against the same days of other years.
 - **On this date.** For a day, the artists, albums and songs of that date in every year, from 2021 by the day, and from 2015 by the month around it, with the resolution said.
 - **A calendar.** A grid of days colored by plays, with the week and weekday of each day as whole numbers.
 - **tvOS** has charts that do not take a touch or a pointer, so it shows them without a selection, or not at all in this step.
@@ -191,7 +192,7 @@ Throwaway programs for trying a method are kept out of the repository, and what 
 
 ## Plan
 
-1. **Step 1.** First, `ListeningHistory`, the policy and the reader method (done). Then one chart per pull request, for the dated plays since the start of the window (2015 to begin with): the most listened to over time, a year and the year to date, on this date, the calendar, with the setting of the policy in the window.
+1. **Step 1.** First, `ListeningHistory`, the policy and the reader method (done). Then one chart per pull request, for the dated plays since the start of the window (2015 to begin with): plays by month (done), the most listened to over time, a year and the year to date, on this date, the calendar.
 2. **Step 2**, the estimate, its backtest and its setting, and the plays per year that use it.
 3. **Steps 3 and 4**, each with the statistics it needs.
 4. **Step 5**, which needs the curve fit and the Kaplan–Meier estimate.

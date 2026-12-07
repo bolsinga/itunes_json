@@ -14,6 +14,7 @@ public struct ReportsView: View {
   enum Report: String, CaseIterable {
     case top
     case years
+    case months
   }
 
   /// This is per window, so it is `@SceneStorage`, and it is stored as its raw value.
@@ -32,12 +33,14 @@ public struct ReportsView: View {
       Picker("Report", selection: $selected.showing { Report.validRaw($0, fallback: .top) }) {
         Text("Top").tag(Report.top.rawValue)
         Text("By Year").tag(Report.years.rawValue)
+        Text("By Month").tag(Report.months.rawValue)
       }
       .pickerStyle(.segmented)
       .labelsHidden()
       switch Report(rawValue: selected) ?? .top {
       case .top: TopListView(reader: reader, counts: counts)
       case .years: PlaysPerYearView(reader: reader, counts: counts)
+      case .months: PlaysByMonthView(reader: reader, counts: counts)
       }
     }
   }
