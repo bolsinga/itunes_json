@@ -47,9 +47,6 @@ public struct ListeningHistory: Sendable, Equatable {
   public private(set) var plays: [Int] = []
   /// The index into `ListeningHistory.snapshotDates` of the snapshot that found each row.
   public private(set) var snapshotIndices: [Int] = []
-  /// The day of each row in the time zone of the policy, as the number of days since 1970-01-01 of
-  /// that zone.
-  public private(set) var days: [Int] = []
 
   public let songs: [Song]
   public let albums: [Album]
@@ -98,15 +95,9 @@ public struct ListeningHistory: Sendable, Equatable {
     return Int((end.timeIntervalSince(start) / 86400).rounded())
   }
 
-  /// Makes a history one row at a time, and works out the day of each.
+  /// Makes a history one row at a time. The query uses it, and so can a test with no database.
   package struct Builder: Sendable {
     private var history: ListeningHistory
-    private let calendar: Calendar
-    // The day that the last row was in, so that most rows do not need the calendar. The rows are
-    // in order of time, which is what makes that work, and a row outside the day is still right.
-    private var dayStart = Date.distantFuture
-    private var dayEnd = Date.distantPast
-    private var day = 0
 
     package init(
       policy: ListeningPolicy, songs: [Song], albums: [Album], artists: [String],
@@ -115,9 +106,6 @@ public struct ListeningHistory: Sendable, Equatable {
       history = ListeningHistory(
         policy: policy, songs: songs, albums: albums, artists: artists,
         snapshotDates: snapshotDates, skipped: skipped)
-      var calendar = Calendar(identifier: .gregorian)
-      calendar.timeZone = policy.timeZone
-      self.calendar = calendar
     }
 
     package mutating func append(date: Date, song: Int, plays: Int, snapshot: Int) {
@@ -125,26 +113,11 @@ public struct ListeningHistory: Sendable, Equatable {
       history.songIndices.append(song)
       history.plays.append(max(plays, 1))
       history.snapshotIndices.append(snapshot)
-      history.days.append(dayNumber(of: date))
     }
 
     /// Counts rows that were left out.
     package mutating func skip(_ count: Int = 1) { history.skipped += count }
 
     package func finish() -> ListeningHistory { history }
-
-    private mutating func dayNumber(of date: Date) -> Int {
-      if date < dayStart || date >= dayEnd {
-        let start = calendar.startOfDay(for: date)
-        dayStart = start
-        // A day with a change to daylight saving has 23 or 25 hours.
-        dayEnd =
-          calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86400)
-        let local =
-          start.timeIntervalSince1970 + Double(history.policy.timeZone.secondsFromGMT(for: start))
-        day = Int((local / 86400).rounded(.down))
-      }
-      return day
-    }
   }
 }

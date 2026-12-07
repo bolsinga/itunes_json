@@ -83,8 +83,6 @@ struct ListeningHistoryStoreTests {
     #expect(history.plays == [1, 2, 3])
     #expect(history.datedPlays == 3 && history.undatedPlays == 3)
     #expect(history.skipped == 0)
-    #expect(history.days[1] == history.days[0] + 1)
-    #expect(history.days[2] == history.days[0] + 19)
     // The third row was found by the second snapshot, a month after the first.
     #expect(history.gapDays(at: 0) == nil)
     #expect(history.gapDays(at: 2) == 31)

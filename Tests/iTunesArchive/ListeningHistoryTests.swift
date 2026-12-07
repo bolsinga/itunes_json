@@ -42,58 +42,6 @@ struct ListeningHistoryTests {
         == ListeningPolicy(timeZone: .current, sinceYear: 2000))
   }
 
-  // MARK: The days
-
-  @Test func aDayIsMidnightToMidnightInTheZone() throws {
-    var builder = builder(Self.pacific)
-    // 2026-01-15 07:59:59Z is still the 14th in Los Angeles, and 08:00:00Z is the 15th.
-    for text in ["2026-01-15T07:59:59Z", "2026-01-15T08:00:00Z", "2026-01-16T07:59:59Z"] {
-      builder.append(date: try date(text), song: 0, plays: 1, snapshot: 0)
-    }
-    let history = builder.finish()
-    #expect(history.days[1] == history.days[0] + 1)
-    #expect(history.days[2] == history.days[1])
-  }
-
-  @Test func theDayNumberCountsDaysSince1970InTheZone() throws {
-    var utc = builder()
-    utc.append(date: try date("1970-01-01T00:00:00Z"), song: 0, plays: 1, snapshot: 0)
-    utc.append(date: try date("2026-12-07T23:59:59Z"), song: 0, plays: 1, snapshot: 0)
-    #expect(utc.finish().days == [0, 20_794])
-  }
-
-  @Test func daysWithDaylightSavingHaveTheirOwnLength() throws {
-    // Los Angeles: 2026-03-08 has 23 hours, and 2026-11-01 has 25.
-    var builder = builder(Self.pacific)
-    let times = [
-      "2026-03-08T08:00:00Z", "2026-03-09T06:59:59Z", "2026-03-09T07:00:00Z",
-      "2026-11-01T07:00:00Z", "2026-11-02T07:59:59Z", "2026-11-02T08:00:00Z",
-    ]
-    for text in times {
-      builder.append(date: try date(text), song: 0, plays: 1, snapshot: 0)
-    }
-    let days = builder.finish().days
-    #expect(days[0] == days[1] && days[2] == days[0] + 1)
-    #expect(days[3] == days[4] && days[5] == days[3] + 1)
-  }
-
-  @Test func rowsOutOfOrderGetTheSameDaysAsRowsInOrder() throws {
-    let times = [
-      "2026-03-08T08:00:00Z", "2026-01-01T12:00:00Z", "2026-03-08T20:00:00Z",
-      "2025-12-31T23:00:00Z", "2026-01-01T12:30:00Z",
-    ]
-    var forward = builder(Self.pacific)
-    for text in times.sorted() {
-      forward.append(date: try date(text), song: 0, plays: 1, snapshot: 0)
-    }
-    var scrambled = builder(Self.pacific)
-    for text in times { scrambled.append(date: try date(text), song: 0, plays: 1, snapshot: 0) }
-    let byTime = Dictionary(
-      uniqueKeysWithValues: zip(forward.finish().dates, forward.finish().days))
-    let history = scrambled.finish()
-    for (time, day) in zip(history.dates, history.days) { #expect(byTime[time] == day) }
-  }
-
   // MARK: The plays
 
   @Test func aRowHasOneDatedPlayAndTheOthersAreUndated() throws {
