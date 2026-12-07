@@ -61,7 +61,7 @@ struct ListeningHistoryRankingTests {
     // Alpha has 9 plays, Beta 6, Delta 4, Gamma 3.
     #expect(ranking.items.map(\.title) == ["Alpha", "Beta"])
     #expect(ranking.items.map(\.totalPlays) == [9, 6])
-    #expect(ranking.years.map(\.year) == [2020, 2021])
+    #expect(ranking.periods.map(\.year) == [2020, 2021])
     // Alpha was second in 2020 and first in 2021. Beta was first, then fourth: among all the
     // artists, not among the two that are shown.
     #expect(ranking.items[0].ranks.map(\.rank) == [2, 1])
@@ -80,7 +80,7 @@ struct ListeningHistoryRankingTests {
   @Test func everyYearOfTheRangeIsThereEvenWhenItHasNoPlays() throws {
     let history = try history(rows(plays(2015, 0, 1), plays(2018, 0, 1)))
     let ranking = history.rankingOverTime(by: .artist, limit: 1)
-    #expect(ranking.years.map(\.year) == [2015, 2016, 2017, 2018])
+    #expect(ranking.periods.map(\.year) == [2015, 2016, 2017, 2018])
     #expect(ranking.items[0].ranks.map(\.rank) == [1, nil, nil, 1])
   }
 
@@ -126,7 +126,7 @@ struct ListeningHistoryRankingTests {
     let utc = try history(rows).rankingOverTime(by: .artist, limit: 1)
     #expect(utc.items[0].ranks.map(\.plays) == [1, 1])
     let tokyo = try history(rows, in: Self.tokyo).rankingOverTime(by: .artist, limit: 1)
-    #expect(tokyo.years.map(\.year) == [2024])
+    #expect(tokyo.periods.map(\.year) == [2024])
     #expect(tokyo.items[0].ranks.map(\.plays) == [2])
   }
 
@@ -136,7 +136,7 @@ struct ListeningHistoryRankingTests {
       ("2020-01-01T10:00:00Z", 0, 3), ("2020-02-01T10:00:00Z", 1, 1),
       ("2020-03-01T10:00:00Z", 2, 1),
     ])
-    let year = try #require(history.rankingOverTime(by: .artist, limit: 3).years.first)
+    let year = try #require(history.rankingOverTime(by: .artist, limit: 3).periods.first)
     #expect(abs(year.undatedShare - 0.4) < 1e-9)
   }
 
@@ -144,16 +144,77 @@ struct ListeningHistoryRankingTests {
     let history = try history(rows(plays(2025, 0, 1), plays(2026, 0, 1)))
     let during = try #require("2026-06-01T00:00:00Z".iso8601Date)
     let after = try #require("2027-02-01T00:00:00Z".iso8601Date)
-    #expect(history.rankingOverTime(by: .artist, limit: 1, now: during).partialYear == 2026)
-    #expect(history.rankingOverTime(by: .artist, limit: 1, now: after).partialYear == nil)
+    #expect(history.rankingOverTime(by: .artist, limit: 1, now: during).partialPeriod?.year == 2026)
+    #expect(history.rankingOverTime(by: .artist, limit: 1, now: after).partialPeriod == nil)
   }
 
   @Test func noLimitAndNoPlaysHaveNothing() throws {
     let history = try history(rows(plays(2020, 0, 1)))
     #expect(history.rankingOverTime(by: .artist, limit: 0).items.isEmpty)
-    #expect(history.rankingOverTime(by: .artist, limit: -1).years.isEmpty)
+    #expect(history.rankingOverTime(by: .artist, limit: -1).periods.isEmpty)
     let empty = ListeningHistory(policy: .all(timeZone: .gmt))
     let ranking = empty.rankingOverTime(by: .artist, limit: 5)
-    #expect(ranking.items.isEmpty && ranking.years.isEmpty && ranking.partialYear == nil)
+    #expect(ranking.items.isEmpty && ranking.periods.isEmpty && ranking.partialPeriod == nil)
+  }
+
+  @Test func theMonthsOfAYearAreRankedAmongTheItemsOfEachMonth() throws {
+    // January: Alpha 2, Beta 1. February: Beta 3. March: Alpha 1, Gamma 1, Delta 1.
+    let history = try history(
+      [
+        ("2024-01-02T10:00:00Z", 0, 1), ("2024-01-03T10:00:00Z", 0, 1),
+        ("2024-01-04T10:00:00Z", 2, 1), ("2024-02-02T10:00:00Z", 2, 1),
+        ("2024-02-03T10:00:00Z", 2, 1), ("2024-02-04T10:00:00Z", 2, 1),
+        ("2024-03-02T10:00:00Z", 0, 1), ("2024-03-03T10:00:00Z", 3, 1),
+        ("2024-03-04T10:00:00Z", 4, 1), ("2023-05-01T10:00:00Z", 3, 5),
+      ].sorted { $0.0 < $1.0 })
+    let ranking = history.rankingOverTime(by: .artist, limit: 2, scope: .months(year: 2024))
+    // The most played of 2024 are Alpha and Beta, with 3 and 4 plays. 2023 is not counted.
+    #expect(ranking.items.map(\.title) == ["Beta", "Alpha"])
+    #expect(ranking.periods.map(\.month) == (1...12).map { $0 })
+    #expect(ranking.periods.allSatisfy { $0.year == 2024 })
+    let beta = ranking.items[0].ranks
+    let alpha = ranking.items[1].ranks
+    #expect(alpha.prefix(3).map(\.rank) == [1, nil, 1])
+    #expect(beta.prefix(3).map(\.rank) == [2, 1, nil])
+    // In March the three have one play each, so the title orders them: Alpha, Delta, Gamma.
+    #expect(alpha[2].plays == 1)
+    #expect(alpha[3...].allSatisfy { $0.rank == nil && $0.plays == 0 })
+  }
+
+  @Test func aMonthStartsAtMidnightInTheZoneOfThePolicy() throws {
+    // 23:30 UTC on January 31 is February in Tokyo.
+    let rows = [("2024-01-31T23:30:00Z", 0, 1), ("2024-02-10T10:00:00Z", 0, 1)]
+    let utc = try history(rows).rankingOverTime(by: .artist, limit: 1, scope: .months(year: 2024))
+    #expect(utc.items[0].ranks.prefix(2).map(\.plays) == [1, 1])
+    let tokyo = try history(rows, in: Self.tokyo)
+      .rankingOverTime(by: .artist, limit: 1, scope: .months(year: 2024))
+    #expect(tokyo.items[0].ranks.prefix(2).map(\.plays) == [0, 2])
+  }
+
+  @Test func theShareOfPlaysWithNoTimeIsOfTheMonth() throws {
+    // January has 1 dated play and 3 more with no time. February has 1.
+    let history = try history([("2024-01-05T10:00:00Z", 0, 4), ("2024-02-05T10:00:00Z", 0, 1)])
+    let ranking = history.rankingOverTime(by: .artist, limit: 1, scope: .months(year: 2024))
+    #expect(abs(ranking.periods[0].undatedShare - 0.75) < 1e-9)
+    #expect(ranking.periods[1].undatedShare == 0)
+    #expect(ranking.periods[2].undatedShare == 0)
+  }
+
+  @Test func theMonthThatIsNotOverIsPartial() throws {
+    let history = try history(rows(plays(2026, 0, 1)))
+    let during = try #require("2026-03-10T00:00:00Z".iso8601Date)
+    let after = try #require("2027-01-10T00:00:00Z".iso8601Date)
+    let ranking = history.rankingOverTime(
+      by: .artist, limit: 1, scope: .months(year: 2026), now: during)
+    #expect(ranking.partialPeriod?.month == 3)
+    #expect(
+      history.rankingOverTime(by: .artist, limit: 1, scope: .months(year: 2026), now: after)
+        .partialPeriod == nil)
+  }
+
+  @Test func aYearWithNoPlaysHasNoMonths() throws {
+    let history = try history(rows(plays(2020, 0, 1)))
+    let ranking = history.rankingOverTime(by: .artist, limit: 3, scope: .months(year: 2019))
+    #expect(ranking.items.isEmpty && ranking.periods.isEmpty)
   }
 }

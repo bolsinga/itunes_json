@@ -53,8 +53,29 @@ struct RankingOverTimeModelTests {
     let ranking = try #require(model.ranking)
     // Both have 2 plays, so the title orders them.
     #expect(ranking.items.map(\.title) == ["Artist", "Other"])
-    #expect(ranking.years.map(\.year) == [2023, 2024, 2025])
+    #expect(ranking.periods.map(\.year) == [2023, 2024, 2025])
     #expect(model.failure == nil)
+  }
+
+  @Test func theMonthsOfAYearAreRankedAmongThePlaysOfEachMonth() async throws {
+    let model = RankingOverTimeModel(store: ListeningHistoryStore(reader: try await reader()))
+    await model.load(
+      policy: first, counts: nil, subject: .artist, limit: 5, scope: .months(year: 2023), now: now)
+    let ranking = try #require(model.ranking)
+    #expect(ranking.scope == .months(year: 2023))
+    #expect(ranking.periods.map(\.month) == (1...12).map { $0 })
+    #expect(model.years == [2023, 2025])
+    // Artist has 2 of the 3 plays of December, and Other 1.
+    #expect(ranking.items.map(\.title) == ["Artist", "Other"])
+    #expect(ranking.items[0].ranks.last?.rank == 1)
+    #expect(ranking.items[1].ranks.last?.rank == 2)
+  }
+
+  @Test func aYearWithNoPlaysShowsTheNewestYearThatHasThem() async throws {
+    let model = RankingOverTimeModel(store: ListeningHistoryStore(reader: try await reader()))
+    await model.load(
+      policy: first, counts: nil, subject: .artist, limit: 5, scope: .months(year: 2024), now: now)
+    #expect(model.ranking?.scope == .months(year: 2025))
   }
 
   @Test func anotherSubjectOrLimitIsWorkedOutFromTheHistoryThatIsThere() async throws {
@@ -94,10 +115,10 @@ struct RankingOverTimeModelTests {
     }
     await gate.waitForArrival()
     await model.load(policy: second, counts: nil, subject: .artist, limit: 5, now: now)
-    #expect(model.ranking?.years.map(\.year) == [2021])
+    #expect(model.ranking?.periods.map(\.year) == [2021])
     await gate.open()
     await stale.value
-    #expect(model.ranking?.years.map(\.year) == [2021])
+    #expect(model.ranking?.periods.map(\.year) == [2021])
   }
 
   @Test func aFailureIsShown() async throws {
@@ -135,7 +156,7 @@ struct OverTimeContentTests {
       RankedOverTime(
         id: 1, title: "A", artist: nil, totalPlays: 9,
         ranks: ranks.enumerated().map {
-          YearRank(year: 2020 + $0.offset, rank: $0.element, plays: 1)
+          PeriodRank(year: 2020 + $0.offset, rank: $0.element, plays: 1)
         })
     }
     // Five lines end at the tenth place.
@@ -154,10 +175,10 @@ struct OverTimeContentTests {
   private func ranking(shares: [Double], partial: Int?) -> RankingOverTime {
     RankingOverTime(
       subject: .artist,
-      years: shares.enumerated().map {
-        RankingYear(year: 2020 + $0.offset, undatedShare: $0.element)
+      periods: shares.enumerated().map {
+        RankingPeriod(year: 2020 + $0.offset, undatedShare: $0.element)
       },
-      items: [], partialYear: partial)
+      items: [], partialPeriod: partial.map { RankingPeriod(year: $0, undatedShare: 0) })
   }
 
   @Test func theNotesNameTheYearsThatAreNotReliableAndTheYearThatIsNotOver() {
@@ -172,6 +193,31 @@ struct OverTimeContentTests {
     #expect(OverTimeContent.notes(of: ranking(shares: [0.01, 0.02], partial: nil)).count == 1)
   }
 
+  private func monthRanking(shares: [Double], partial: Int?) -> RankingOverTime {
+    RankingOverTime(
+      subject: .album, scope: .months(year: 2024),
+      periods: shares.enumerated().map {
+        RankingPeriod(year: 2024, month: $0.offset + 1, undatedShare: $0.element)
+      },
+      items: [],
+      partialPeriod: partial.map { RankingPeriod(year: 2024, month: $0, undatedShare: 0) })
+  }
+
+  @Test func theNotesOfMonthsNameTheMonths() {
+    let en = Locale(identifier: "en_US")
+    let notes = OverTimeContent.notes(
+      of: monthRanking(shares: [0.08, 0.01, 0.06], partial: 3), locale: en)
+    #expect(notes[0].hasPrefix("Places are among all of the month"))
+    #expect(notes[0].hasSuffix("most played of the year."))
+    #expect(notes[1].hasPrefix("In January and March, 5% or more"))
+    #expect(notes[2] == "March is not over.")
+  }
+
+  @Test func theTitleOfMonthsNamesTheYear() {
+    let title = OverTimeContent.title(of: monthRanking(shares: [0], partial: nil), limit: 5)
+    #expect(title == "The 5 most played albums of 2024, and where each stood in each month")
+  }
+
   @Test func theTitleNamesTheSubjectTheLimitAndTheRange() {
     let title = OverTimeContent.title(of: ranking(shares: [0, 0, 0], partial: nil), limit: 10)
     #expect(title == "The 10 most played artists, 2020 to 2022, and where each stood in each year")
@@ -182,19 +228,23 @@ struct RankingMarkdownTests {
   @Test func eachItemIsARowWithItsPlaceAndPlaysInEachYear() {
     let ranking = RankingOverTime(
       subject: .artist,
-      years: [RankingYear(year: 2020, undatedShare: 0), RankingYear(year: 2021, undatedShare: 0)],
+      periods: [
+        RankingPeriod(year: 2020, undatedShare: 0), RankingPeriod(year: 2021, undatedShare: 0),
+      ],
       items: [
         RankedOverTime(
           id: 1, title: "Band", artist: nil, totalPlays: 12,
           ranks: [
-            YearRank(year: 2020, rank: 1, plays: 9), YearRank(year: 2021, rank: nil, plays: 0),
+            PeriodRank(year: 2020, rank: 1, plays: 9), PeriodRank(year: 2021, rank: nil, plays: 0),
           ]
         ),
         RankedOverTime(
           id: 2, title: "Album", artist: "Band", totalPlays: 3,
-          ranks: [YearRank(year: 2020, rank: 4, plays: 1), YearRank(year: 2021, rank: 2, plays: 2)]
+          ranks: [
+            PeriodRank(year: 2020, rank: 4, plays: 1), PeriodRank(year: 2021, rank: 2, plays: 2),
+          ]
         ),
-      ], partialYear: nil)
+      ], partialPeriod: nil)
     let lines = RankingMarkdown(title: "Most played").format(ranking)
       .split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
     #expect(lines[0] == "# Most played")
@@ -205,8 +255,30 @@ struct RankingMarkdownTests {
     #expect(lines[7] == "| Album (Band) | #4 (1) | #2 (2) | 3 |")
   }
 
+  @Test func theColumnsOfMonthsAreTheNamesOfTheMonths() {
+    let ranking = RankingOverTime(
+      subject: .artist, scope: .months(year: 2024),
+      periods: [
+        RankingPeriod(year: 2024, month: 1, undatedShare: 0),
+        RankingPeriod(year: 2024, month: 2, undatedShare: 0),
+      ],
+      items: [
+        RankedOverTime(
+          id: 1, title: "Band", artist: nil, totalPlays: 5,
+          ranks: [
+            PeriodRank(year: 2024, month: 1, rank: 2, plays: 5),
+            PeriodRank(year: 2024, month: 2, rank: nil, plays: 0),
+          ])
+      ], partialPeriod: nil)
+    let lines = RankingMarkdown(title: "T", locale: Locale(identifier: "en_US")).format(ranking)
+      .split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+    #expect(lines[2].hasPrefix("Each month shows the place among all of the month"))
+    #expect(lines[4] == "| Name | January | February | Total plays |")
+    #expect(lines[6] == "| Band | #2 (5) | – | 5 |")
+  }
+
   @Test func noItemsIsOnlyTheHeading() {
-    let empty = RankingOverTime(subject: .artist, years: [], items: [], partialYear: nil)
+    let empty = RankingOverTime(subject: .artist, periods: [], items: [], partialPeriod: nil)
     #expect(RankingMarkdown(title: "T").format(empty) == "# T")
   }
 }
