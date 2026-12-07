@@ -133,4 +133,15 @@ struct ListeningHistoryMonthsTests {
     ]).playsByMonth(in: 2026)
     #expect(months.months[4].plays == 3)
   }
+
+  @Test func theBusiestMonthIsOfAnyYear() throws {
+    let history = try history([
+      ("2024-02-01T10:00:00Z", 1), ("2024-02-02T10:00:00Z", 9), ("2025-07-01T10:00:00Z", 1),
+      ("2025-07-02T10:00:00Z", 1), ("2025-07-03T10:00:00Z", 1),
+    ])
+    // February 2024 has 2 plays that have a time, July 2025 has 3. The plays that have no time are
+    // in no month.
+    #expect(history.busiestMonth == 3)
+    #expect(ListeningHistory(policy: .all(timeZone: .gmt)).busiestMonth == 0)
+  }
 }

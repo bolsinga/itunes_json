@@ -23,6 +23,8 @@ public final class PlaysByMonthModel {
   public private(set) var year: YearMonths?
   /// The years that have a dated play, oldest first.
   public private(set) var years: [Int] = []
+  /// The most plays that a month of any year has, for an axis that is the same for every year.
+  public private(set) var busiestMonth = 0
   public private(set) var failure: String?
 
   private let reader: any ArchiveReading
@@ -53,6 +55,7 @@ public final class PlaysByMonthModel {
         // The months of another policy are not shown while this one is read.
         self.year = nil
         years = []
+        busiestMonth = 0
         history = nil
         let read = try await reader.listeningHistory(policy: policy)
         guard call == latest else { return year }
@@ -61,10 +64,11 @@ public final class PlaysByMonthModel {
       guard let history = history?.history else { return year }
       let years = history.years
       let shown = years.contains(year) ? year : (years.last ?? 0)
-      let months = years.isEmpty ? nil : await Self.months(of: history, in: shown, now: now)
+      let worked = years.isEmpty ? nil : await Self.months(of: history, in: shown, now: now)
       guard call == latest else { return year }
       self.years = years
-      self.year = months
+      self.year = worked?.year
+      busiestMonth = worked?.busiest ?? 0
       failure = nil
       return shown
     } catch is CancellationError {
@@ -79,8 +83,8 @@ public final class PlaysByMonthModel {
   /// Works out the months off the main actor.
   @concurrent
   private static func months(of history: ListeningHistory, in year: Int, now: Date) async
-    -> YearMonths
+    -> (year: YearMonths, busiest: Int)
   {
-    history.playsByMonth(in: year, now: now)
+    (history.playsByMonth(in: year, now: now), history.busiestMonth)
   }
 }
