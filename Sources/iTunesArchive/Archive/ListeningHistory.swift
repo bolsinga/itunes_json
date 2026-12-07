@@ -54,8 +54,6 @@ public struct ListeningHistory: Sendable, Equatable {
   /// The dates of all the snapshots, oldest first, and nil for one that has no date. A row's gap
   /// is the time since the snapshot before its own.
   public let snapshotDates: [Date?]
-  /// How many rows were left out because their date was not one, or their song was not known.
-  public private(set) var skipped: Int
 
   /// The number of rows.
   public var count: Int { dates.count }
@@ -69,19 +67,18 @@ public struct ListeningHistory: Sendable, Equatable {
 
   public init(policy: ListeningPolicy) {
     self.init(
-      policy: policy, songs: [], albums: [], artists: [], snapshotDates: [], skipped: 0)
+      policy: policy, songs: [], albums: [], artists: [], snapshotDates: [])
   }
 
   fileprivate init(
     policy: ListeningPolicy, songs: [Song], albums: [Album], artists: [String],
-    snapshotDates: [Date?], skipped: Int
+    snapshotDates: [Date?]
   ) {
     self.policy = policy
     self.songs = songs
     self.albums = albums
     self.artists = artists
     self.snapshotDates = snapshotDates
-    self.skipped = skipped
   }
 
   /// The dates of snapshots are days in UTC.
@@ -108,11 +105,11 @@ public struct ListeningHistory: Sendable, Equatable {
 
     package init(
       policy: ListeningPolicy, songs: [Song], albums: [Album], artists: [String],
-      snapshotDates: [Date?], skipped: Int = 0
+      snapshotDates: [Date?]
     ) {
       history = ListeningHistory(
         policy: policy, songs: songs, albums: albums, artists: artists,
-        snapshotDates: snapshotDates, skipped: skipped)
+        snapshotDates: snapshotDates)
     }
 
     package mutating func append(date: Date, song: Int, plays: Int, snapshot: Int) {
@@ -121,9 +118,6 @@ public struct ListeningHistory: Sendable, Equatable {
       history.plays.append(max(plays, 1))
       history.snapshotIndices.append(snapshot)
     }
-
-    /// Counts rows that were left out.
-    package mutating func skip(_ count: Int = 1) { history.skipped += count }
 
     package func finish() -> ListeningHistory { history }
   }

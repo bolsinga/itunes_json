@@ -20,9 +20,8 @@ package struct ListeningHistoryQuery: Sendable {
   /// The plays, the songs that have them, the albums, the artists and the snapshots, in that
   /// order. A play is of a song that is not one that a successor replaced (RFC 0005): its plays
   /// are already under the successor. Plays are ordered by time, and by the order the archive
-  /// wrote them for the same time, so the order is always the same. `plays.date` is a UTC text of
-  /// always 20 characters, so comparing it as text is comparing times. The `since` is the same
-  /// kind of text.
+  /// wrote them for the same time, so the order is always the same. `plays.date` and `since` are
+  /// ISO 8601.
   package var statements: [(sql: String, arguments: [String: Database.Value])] {
     let since: [String: Database.Value] = [
       "since": .string(policy.since.formatted(Date.ISO8601FormatStyle(timeZone: .gmt)))
@@ -107,15 +106,16 @@ package struct ListeningHistoryQuery: Sendable {
       policy: policy, songs: songs, albums: albums, artists: artists, snapshotDates: snapshotDates)
     for row in plays {
       try Task.checkCancellation()
-      guard let date = try row.string("date").iso8601Date,
-        let song = songIndices[try row.string("itunesid")]
-      else {
-        builder.skip()
-        continue
+      guard let date = try row.string("date").iso8601Date else {
+        throw DatabaseError.unexpectedValue(column: "date", expected: "an ISO 8601 date")
       }
-      builder.append(
-        date: date, song: song, plays: try row.int("delta"),
-        snapshot: snapshotIndices[try row.string("tag")] ?? 0)
+      guard let song = songIndices[try row.string("itunesid")] else {
+        throw DatabaseError.unexpectedValue(column: "itunesid", expected: "the id of a song")
+      }
+      guard let snapshot = snapshotIndices[try row.string("tag")] else {
+        throw DatabaseError.unexpectedValue(column: "tag", expected: "the tag of a snapshot")
+      }
+      builder.append(date: date, song: song, plays: try row.int("delta"), snapshot: snapshot)
     }
     return builder.finish()
   }

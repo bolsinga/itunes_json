@@ -48,11 +48,9 @@ struct ListeningHistoryTests {
     var builder = builder()
     builder.append(date: try date("2026-01-01T10:00:00Z"), song: 0, plays: 1, snapshot: 0)
     builder.append(date: try date("2026-01-20T10:00:00Z"), song: 0, plays: 4, snapshot: 1)
-    builder.skip()
     let history = builder.finish()
     #expect(history.datedPlays == 2)
     #expect(history.undatedPlays == 3)
-    #expect(history.skipped == 1)
   }
 
   @Test func theGapIsTheDaysSinceTheSnapshotBefore() throws {

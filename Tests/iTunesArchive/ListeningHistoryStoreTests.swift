@@ -82,7 +82,6 @@ struct ListeningHistoryStoreTests {
       ])
     #expect(history.plays == [1, 2, 3])
     #expect(history.datedPlays == 3 && history.undatedPlays == 3)
-    #expect(history.skipped == 0)
     // The third row was found by the second snapshot, a month after the first.
     #expect(history.gapDays(at: 0) == nil)
     #expect(history.gapDays(at: 2) == 31)
@@ -210,5 +209,53 @@ struct ListeningHistoryStoreTests {
       return try await query.history(from: results)
     }
     await #expect(throws: CancellationError.self) { try await task.value }
+  }
+
+  // MARK: A corrupt archive
+
+  private func columns(_ pairs: KeyValuePairs<String, Database.Value>) -> Database.Row {
+    pairs.map { Database.Column(column: $0.key, value: $0.value) }
+  }
+
+  /// The five results of the query for one song, one snapshot and the play that is given.
+  private func results(play: Database.Row) -> [[Database.Row]] {
+    [
+      [play],
+      [
+        columns([
+          "itunesid": .string("1"), "name": .string("S"), "duration": .integer(1000),
+          "artistid": .integer(1), "albumid": .integer(1),
+        ])
+      ],
+      [
+        columns([
+          "id": .integer(1), "name": .string("A"), "artistid": .integer(1),
+          "compilation": .integer(0),
+        ])
+      ],
+      [columns(["id": .integer(1), "name": .string("Artist")])],
+      [columns(["tag": .string("iTunes-V40-2026-01-01"), "date": .string("2026-01-01")])],
+    ]
+  }
+
+  private func play(
+    date: String = "2026-01-01T10:00:00Z", id: String = "1", tag: String = "iTunes-V40-2026-01-01"
+  )
+    -> Database.Row
+  {
+    columns([
+      "date": .string(date), "itunesid": .string(id), "delta": .integer(1), "tag": .string(tag),
+    ])
+  }
+
+  @Test func aPlayThatIsNotWhatTheArchiveWritesIsAnError() async throws {
+    let query = ListeningHistoryQuery(policy: .all(timeZone: .gmt))
+    let history = try await query.history(from: results(play: play()))
+    #expect(history.count == 1)
+    for bad in [play(date: "yesterday"), play(id: "2"), play(tag: "other")] {
+      await #expect(throws: DatabaseError.self) {
+        try await query.history(from: results(play: bad))
+      }
+    }
   }
 }
