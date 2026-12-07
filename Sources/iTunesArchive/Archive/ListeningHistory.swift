@@ -84,6 +84,13 @@ public struct ListeningHistory: Sendable, Equatable {
     self.skipped = skipped
   }
 
+  /// The dates of snapshots are days in UTC.
+  private static let utc: Calendar = {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = .gmt
+    return calendar
+  }()
+
   /// The days between the snapshot of a row and the one before it, which is how wide the time is
   /// that its undated plays were played in. nil for the first snapshot, and for a snapshot that
   /// has no date or follows one that has none.
@@ -92,7 +99,7 @@ public struct ListeningHistory: Sendable, Equatable {
     guard index > 0, let end = snapshotDates[index], let start = snapshotDates[index - 1] else {
       return nil
     }
-    return Int((end.timeIntervalSince(start) / 86400).rounded())
+    return Self.utc.dateComponents([.day], from: start, to: end).day
   }
 
   /// Makes a history one row at a time. The query uses it, and so can a test with no database.
