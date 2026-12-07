@@ -95,6 +95,8 @@ struct OverTimeContent: View {
   static let limits = [5, 10, 20]
   static let defaultLimit = 5
 
+  @Environment(\.colorScheme) private var colorScheme
+
   let ranking: RankingOverTime?
   /// The years that have plays, for the year of the months.
   let years: [Int]
@@ -211,15 +213,63 @@ struct OverTimeContent: View {
     ]
   }
 
+  /// The eight colors that can be told apart, in the order that they are used, for a light and a
+  /// dark background. More lines than that cannot have a color each, so a line also has a shape
+  /// and a way its line is drawn.
+  private static let palette: (light: [Int], dark: [Int]) = (
+    [0x2A78D6, 0xEB6834, 0x1BAF7A, 0xEDA100, 0xE87BA4, 0x008300, 0x6250D6, 0xE34948],
+    [0x3987E5, 0xD95926, 0x199E70, 0xC98500, 0xD55181, 0x008300, 0x9085E9, 0xE66767]
+  )
+
+  /// What makes a line like no other of up to 24. The first eight have each their own color and
+  /// shape, and are solid. The next eight use the colors again with a dashed line, and the shape
+  /// that is one along, so that no two lines have the same color and shape. The last eight are
+  /// dotted. It depends only on the place in the order of the plays, so a line has the same look
+  /// whatever the limit is.
+  struct LineLook: Equatable {
+    let colorSlot: Int
+    let shapeSlot: Int
+    /// 0 is solid, 1 dashed, 2 dotted.
+    let tier: Int
+
+    var dash: [CGFloat] { [[], [6, 3], [1, 3]][tier] }
+  }
+
+  static func look(at index: Int) -> LineLook {
+    let count = palette.light.count
+    return LineLook(
+      colorSlot: index % count, shapeSlot: (index + index / count) % symbols.count,
+      tier: min(index / count, 2))
+  }
+
   /// What tells the lines apart in the chart. Two albums can have one name, so it is not the name.
   private static func key(of item: RankedOverTime) -> String { String(item.id) }
 
-  /// A color for each item that does not change with the limit: the first of the most played is
-  /// always the same.
   private func color(at index: Int) -> Color {
-    Color(
-      hue: (Double(index) * 0.618).truncatingRemainder(dividingBy: 1), saturation: 0.7,
-      brightness: 0.85)
+    let slot = Self.look(at: index).colorSlot
+    let hex = (colorScheme == .dark ? Self.palette.dark : Self.palette.light)[slot]
+    return Color(
+      red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255,
+      blue: Double(hex & 0xFF) / 255)
+  }
+
+  private func symbol(at index: Int) -> (shape: BasicChartSymbolShape, image: String) {
+    Self.symbols[Self.look(at: index).shapeSlot]
+  }
+
+  /// The line and the shape of an item, as the chart draws them.
+  private func swatch(at index: Int) -> some View {
+    let look = Self.look(at: index)
+    return HStack(spacing: 2) {
+      Path { path in
+        path.move(to: CGPoint(x: 0, y: 4))
+        path.addLine(to: CGPoint(x: 18, y: 4))
+      }
+      .stroke(color(at: index), style: StrokeStyle(lineWidth: 2, dash: look.dash))
+      .frame(width: 18, height: 8)
+      Image(systemName: symbol(at: index).image).foregroundStyle(color(at: index))
+    }
+    .accessibilityHidden(true)
   }
 
   var body: some View {
@@ -272,9 +322,7 @@ struct OverTimeContent: View {
     ) {
       ForEach(Array(ranking.items.enumerated()), id: \.element.id) { index, item in
         HStack(spacing: 4) {
-          Image(systemName: Self.symbols[index % Self.symbols.count].image)
-            .foregroundStyle(color(at: index))
-            .accessibilityHidden(true)
+          swatch(at: index)
           Text(item.title).lineLimit(1)
           Text("\(item.totalPlays.formatted())").foregroundStyle(.secondary)
           if let lowest = Self.lowestPlaceBelowChart(of: item, limit: limit) {
@@ -298,7 +346,7 @@ struct OverTimeContent: View {
     let lowest = Self.lowestPlace(for: limit)
     let keys = ranking.items.map { Self.key(of: $0) }
     let colors = ranking.items.indices.map { color(at: $0) }
-    let shapes = ranking.items.indices.map { Self.symbols[$0 % Self.symbols.count].shape }
+    let shapes = ranking.items.indices.map { symbol(at: $0).shape }
     let isMonths = ranking.scope != .years
     let first = isMonths ? 1 : Double(ranking.periods.first?.position ?? 0)
     let last = isMonths ? 12 : Double(ranking.periods.last?.position ?? 0)
@@ -313,6 +361,7 @@ struct OverTimeContent: View {
               series: .value("Name", Self.key(of: item))
             )
             .foregroundStyle(by: .value("Name", Self.key(of: item)))
+            .lineStyle(StrokeStyle(lineWidth: 2, dash: Self.look(at: index).dash))
             if rank > lowest {
               // A place below the chart is an arrow at the bottom, with no text that can run into
               // the others. The place is in the legend, in the table and read out.

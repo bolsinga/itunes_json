@@ -145,6 +145,24 @@ struct OverTimeContentTests {
     #expect(OverTimeContent.validLimit(0) == 5)
   }
 
+  @Test func noTwoOfTheFirstTwentyFourLinesLookAlike() {
+    let looks = (0..<24).map { OverTimeContent.look(at: $0) }
+    #expect(Set(looks.map { [$0.colorSlot, $0.shapeSlot] }).count == 24)
+    // The first eight have each their own color and shape, and are solid.
+    #expect(Set(looks.prefix(8).map(\.colorSlot)).count == 8)
+    #expect(Set(looks.prefix(8).map(\.shapeSlot)).count == 8)
+    #expect(looks.prefix(8).allSatisfy { $0.dash.isEmpty })
+    // Of 20 lines, the 8 after have a dashed line and the 4 after those a dotted one.
+    #expect(Set(looks[8..<16].map(\.dash)).count == 1 && !looks[8].dash.isEmpty)
+    #expect(looks[16].dash != looks[8].dash && !looks[16].dash.isEmpty)
+  }
+
+  @Test func aLineLooksTheSameWhateverTheLimitIs() {
+    #expect(OverTimeContent.look(at: 3) == OverTimeContent.look(at: 3))
+    #expect(OverTimeContent.look(at: 9).colorSlot == OverTimeContent.look(at: 1).colorSlot)
+    #expect(OverTimeContent.look(at: 9).shapeSlot != OverTimeContent.look(at: 1).shapeSlot)
+  }
+
   @Test func theLowestPlaceIsTwiceTheLimitAndAtLeastTen() {
     #expect(OverTimeContent.lowestPlace(for: 5) == 10)
     #expect(OverTimeContent.lowestPlace(for: 10) == 20)
