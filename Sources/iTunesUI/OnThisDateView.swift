@@ -19,6 +19,9 @@ public struct OnThisDateView: View {
     let subject: String
   }
 
+  /// The start of the history is for the whole app, and is chosen in its settings.
+  @AppStorage(ListeningSettings.sinceYearKey) private var sinceYear = ListeningSettings
+    .defaultSinceYear
   /// These are per window, so they are `@SceneStorage`. 0 is today, which is the date until one is
   /// chosen.
   @SceneStorage("onThisDate.month") private var month = 0
@@ -37,7 +40,7 @@ public struct OnThisDateView: View {
   }
 
   private var policy: ListeningPolicy {
-    ListeningSettings.policy(sinceYear: ListeningSettings.defaultSinceYear)
+    ListeningSettings.policy(sinceYear: sinceYear)
   }
 
   /// The date that is shown: what is stored if it is a date, and today's month or day if not.

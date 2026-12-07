@@ -9,8 +9,10 @@ import Foundation
 import iTunesArchive
 
 /// What the window gives the analyses of RFC 0008. The library has no start for the history. The
-/// window has one, as a year. It is not kept anywhere until there is a control for it.
+/// window has one, as a year, which a person changes in the settings of the app.
 public enum ListeningSettings {
+  /// Where it is kept, for `@AppStorage`. The reports and the settings share it.
+  public static let sinceYearKey = "listening.sinceYear"
   /// The year that the history starts in. 0 is all of the history.
   public static let defaultSinceYear = 2015
 
@@ -20,4 +22,17 @@ public enum ListeningSettings {
     sinceYear > 0
       ? ListeningPolicy(timeZone: timeZone, sinceYear: sinceYear) : .all(timeZone: timeZone)
   }
+
+  /// The years that the start can be: 0 for all of the history, then the years from 30 before
+  /// `now` to its year, newest first. A stored year that is outside them is kept, so that the
+  /// picker always has a tag for what it shows.
+  public static func sinceYearOptions(including stored: Int, now: Date = .now) -> [Int] {
+    let thisYear = Calendar(identifier: .gregorian).component(.year, from: now)
+    var years = Array((thisYear - 30)...thisYear)
+    if stored > 0 && !years.contains(stored) { years.append(stored) }
+    return [0] + years.sorted(by: >)
+  }
+
+  /// A stored year as a start the picker has: one that is not a year is 0, all of the history.
+  public static func validSinceYear(_ stored: Int) -> Int { max(stored, 0) }
 }

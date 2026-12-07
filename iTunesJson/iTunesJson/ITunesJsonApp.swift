@@ -7,6 +7,7 @@
 
 import AppKit
 import SwiftUI
+import iTunesUI
 
 /// Asks before quitting while a run is going.
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -44,5 +45,7 @@ struct ITunesJsonApp: App {
       .onAppear { AppDelegate.coordinator = coordinator }
     }
     .commands { ArchiveCommands() }
+    // The settings of the listening reports, in the window of the app's settings (Command-comma).
+    Settings { ListeningSettingsView() }
   }
 }

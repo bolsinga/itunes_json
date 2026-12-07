@@ -71,7 +71,7 @@ extension ListeningHistory {
     }
   }
 
-  private func undatedShare(of year: Int, in calendar: Calendar) -> Double {
+  func undatedShare(of year: Int, in calendar: Calendar) -> Double {
     let rows =
       firstRow(
         notBefore: startOfYear(year, in: calendar))..<firstRow(
@@ -100,7 +100,7 @@ extension ListeningHistory {
       .prefix(max(limit, 0)).map { $0 }
   }
 
-  private func item(at index: Int, plays: Int, by subject: RankingSubject) -> DatePlay {
+  func item(at index: Int, plays: Int, by subject: RankingSubject) -> DatePlay {
     switch subject {
     case .artist:
       return DatePlay(id: index, title: artists[index], plays: plays)

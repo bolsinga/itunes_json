@@ -25,4 +25,24 @@ struct ListeningSettingsTests {
   @Test func theWindowStartsAt2015() {
     #expect(ListeningSettings.defaultSinceYear == 2015)
   }
+
+  @Test func theKeyThatIsStoredDoesNotChange() {
+    // A new name would lose what a person chose.
+    #expect(ListeningSettings.sinceYearKey == "listening.sinceYear")
+  }
+
+  @Test func theStartIsOfferedFromThirtyYearsBack() throws {
+    let now = try #require("2026-12-08T10:00:00Z".iso8601Date)
+    let options = ListeningSettings.sinceYearOptions(including: 2015, now: now)
+    #expect(options.first == 0 && options[1] == 2026 && options.last == 1996)
+    #expect(options.count == 32)
+  }
+
+  @Test func aStoredStartOutsideTheOptionsIsKept() throws {
+    let now = try #require("2026-12-08T10:00:00Z".iso8601Date)
+    #expect(ListeningSettings.sinceYearOptions(including: 1980, now: now).contains(1980))
+    #expect(ListeningSettings.sinceYearOptions(including: 0, now: now).count == 32)
+    #expect(ListeningSettings.validSinceYear(-5) == 0)
+    #expect(ListeningSettings.validSinceYear(2015) == 2015)
+  }
 }
