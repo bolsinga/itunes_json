@@ -131,11 +131,11 @@ struct PlaysByMonthContent: View {
     }
   }
 
-  /// The top of the axis: the most plays of a month, rounded up to a multiple of its magnitude,
-  /// so that the tallest bar does not touch the top.
+  /// The top of the axis: the most plays of a month, rounded up to two significant digits, so that
+  /// the tallest bar does not touch the top.
   static func axisTop(for busiest: Int) -> Double {
     guard busiest > 0 else { return 1 }
-    let magnitude = pow(10, Double(String(busiest).count - 1))
+    let magnitude = pow(10, Double(max(String(busiest).count - 2, 0)))
     return (Double(busiest) / magnitude).rounded(.up) * magnitude
   }
 

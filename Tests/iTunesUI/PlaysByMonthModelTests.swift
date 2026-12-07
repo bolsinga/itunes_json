@@ -185,11 +185,13 @@ struct PlaysByMonthModelTests {
 
 @MainActor
 struct PlaysByMonthAxisTests {
-  @Test func theAxisEndsAboveTheBusiestMonth() {
-    #expect(PlaysByMonthContent.axisTop(for: 778) == 800)
-    #expect(PlaysByMonthContent.axisTop(for: 800) == 800)
+  @Test func theAxisEndsJustAboveTheBusiestMonth() {
+    #expect(PlaysByMonthContent.axisTop(for: 1617) == 1700)
+    #expect(PlaysByMonthContent.axisTop(for: 1700) == 1700)
+    #expect(PlaysByMonthContent.axisTop(for: 778) == 780)
+    #expect(PlaysByMonthContent.axisTop(for: 85) == 85)
     #expect(PlaysByMonthContent.axisTop(for: 9) == 9)
-    #expect(PlaysByMonthContent.axisTop(for: 1234) == 2000)
+    #expect(PlaysByMonthContent.axisTop(for: 12345) == 13000)
     #expect(PlaysByMonthContent.axisTop(for: 0) == 1)
   }
 }
