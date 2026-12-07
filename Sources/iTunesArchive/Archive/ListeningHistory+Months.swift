@@ -86,22 +86,22 @@ extension ListeningHistory {
     return YearMonths(year: year, months: months, undated: undated, partialMonth: partial)
   }
 
-  private var calendar: Calendar {
+  var calendar: Calendar {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = policy.timeZone
     return calendar
   }
 
-  private func startOfYear(_ year: Int, in calendar: Calendar) -> Date {
+  func startOfYear(_ year: Int, in calendar: Calendar) -> Date {
     startOfMonth(year, 1, in: calendar)
   }
 
-  private func startOfMonth(_ year: Int, _ month: Int, in calendar: Calendar) -> Date {
+  func startOfMonth(_ year: Int, _ month: Int, in calendar: Calendar) -> Date {
     calendar.date(from: DateComponents(year: year, month: month)) ?? .distantFuture
   }
 
   /// The first row, at or after `start`, whose time is not before `date`. `dates` is in order.
-  private func firstRow(notBefore date: Date, from start: Int = 0) -> Int {
+  func firstRow(notBefore date: Date, from start: Int = 0) -> Int {
     var low = start
     var high = dates.count
     while low < high {

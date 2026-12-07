@@ -1,6 +1,6 @@
 # RFC 0008: Listening Analytics
 
-Status: Draft (2026-12-05). `ListeningHistory`, the policy, the reader method and the first chart (plays by month) are built (Step 1). The other charts and the analyses are not. It depends on RFC 0005 (the archive), RFC 0006 (the `iTunesArchive` API) and RFC 0007 (the window).
+Status: Draft (2026-12-05). `ListeningHistory`, the policy, the reader method and the first two charts (plays by month, on this date) are built (Step 1). The other charts and the analyses are not. It depends on RFC 0005 (the archive), RFC 0006 (the `iTunesArchive` API) and RFC 0007 (the window).
 
 ## Summary
 
@@ -98,7 +98,7 @@ Each is a step with its own pull request, or more than one. A step gives a funct
 - **The most listened to over time.** A bump chart of the rank of the top artists or albums by year or month (a `LineMark` and a `PointMark` with the axis turned over), a stacked area of the top N, and a ranking for a range that can be moved. The series are limited to the top N and a year at a time, so that a chart has some thousands of marks at most.
 - **Plays by month (built).** The bars of the dated plays of each month of a year, in the time zone of the policy, with the year's plays that have no time said in a caption and not put in a month, and the month that is not over marked. `ListeningHistory.playsByMonth(in:now:)` finds the rows of a month by a search of the times, which are in order, between the starts of the months that the calendar gives, so a day with a change to daylight saving and a leap day are the calendar's. The window has a year picker, the Markdown of the table, and the start of the history from `ListeningSettings` (2015 to begin with), which has no control yet, since the bars of a year are the same for any start before it, and a control is for the first chart that spans years. The year before is not drawn beside it yet.
 - **A year and the year to date, by month, by artist or album.** A grid of months by artist or album (`RectMark`), for a year, and for the days of the year so far against the same days of other years.
-- **On this date.** For a day, the artists, albums and songs of that date in every year, from 2021 by the day, and from 2015 by the month around it, with the resolution said.
+- **On this date (built).** For a month and day, a section for each year of the history with the most played artists, albums or songs of that date, and how many plays it has. The date is exact: a dated play has its time to the second in every year, so a date has its dated plays even in years with a snapshot a month. What those years lack is the plays that have no time, and some of them may have been on the date, so each year says what share of its plays are not placed, and a year with no play on the date says so. The date is in the time zone of the policy, and February 29 is only in leap years. The window has pickers for the month, the day (today until chosen) and artists, albums or songs, and the Markdown of the sections. The report reads the history again when it is shown after another, which takes a fraction of a second.
 - **A calendar.** A grid of days colored by plays, with the week and weekday of each day as whole numbers.
 - **tvOS** has charts that do not take a touch or a pointer, so it shows them without a selection, or not at all in this step.
 
@@ -192,7 +192,7 @@ Throwaway programs for trying a method are kept out of the repository, and what 
 
 ## Plan
 
-1. **Step 1.** First, `ListeningHistory`, the policy and the reader method (done). Then one chart per pull request, for the dated plays since the start of the window (2015 to begin with): plays by month (done), the most listened to over time, a year and the year to date, on this date, the calendar.
+1. **Step 1.** First, `ListeningHistory`, the policy and the reader method (done). Then one chart per pull request, for the dated plays since the start of the window (2015 to begin with): plays by month (done), on this date (done), the most listened to over time, a year and the year to date, the calendar.
 2. **Step 2**, the estimate, its backtest and its setting, and the plays per year that use it.
 3. **Steps 3 and 4**, each with the statistics it needs.
 4. **Step 5**, which needs the curve fit and the Kaplan–Meier estimate.
