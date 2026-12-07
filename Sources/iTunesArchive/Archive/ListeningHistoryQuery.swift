@@ -44,10 +44,20 @@ package struct ListeningHistoryQuery: Sendable {
         ORDER BY itunesid
         """, since
       ),
-      ("SELECT id, name, artistid, compilation FROM albums ORDER BY id", [:]),
+      (
+        "SELECT id, name, artistid, compilation, disccount, trackcount FROM albums ORDER BY id", [:]
+      ),
       ("SELECT id, name FROM artists ORDER BY id", [:]),
       ("SELECT tag, date FROM snapshots ORDER BY date, tag", [:]),
     ]
+  }
+
+  private struct AlbumKey: Hashable {
+    let owner: Int
+    let name: String
+    let compilation: Bool
+    let discCount: Int
+    let trackCount: Int
   }
 
   /// The history that the rows of `statements` make. It runs off the actor that read them, and
@@ -68,16 +78,29 @@ package struct ListeningHistoryQuery: Sendable {
       artists.append(try row.string("name"))
     }
 
+    // The discs of an album are one album. The archive has a row for each disc (RFC 0005), and the
+    // history has one for the album: its owner, its name, its number of discs and its compilation
+    // flag, which are the same for every disc. A track count is of a disc, so it only tells
+    // albums apart when there is one disc.
     var albumIndices = [Int: Int](minimumCapacity: albumRows.count)
+    var albumKeys = [AlbumKey: Int]()
     var albums = [ListeningHistory.Album]()
     albums.reserveCapacity(albumRows.count)
     for row in albumRows {
-      let owner = try row.int("artistid")
-      albumIndices[try row.int("id")] = albums.count
-      albums.append(
-        ListeningHistory.Album(
-          name: try row.string("name"), owner: artistIndices[owner] ?? 0,
-          compilation: try row.int("compilation") == 1))
+      let owner = artistIndices[try row.int("artistid")] ?? 0
+      let name = try row.string("name")
+      let compilation = try row.int("compilation") == 1
+      let discCount = try row.int("disccount")
+      let key = AlbumKey(
+        owner: owner, name: name, compilation: compilation, discCount: discCount,
+        trackCount: discCount > 1 ? 0 : try row.int("trackcount"))
+      if let index = albumKeys[key] {
+        albumIndices[try row.int("id")] = index
+      } else {
+        albumKeys[key] = albums.count
+        albumIndices[try row.int("id")] = albums.count
+        albums.append(ListeningHistory.Album(name: name, owner: owner, compilation: compilation))
+      }
     }
 
     var songIndices = [String: Int](minimumCapacity: songRows.count)
