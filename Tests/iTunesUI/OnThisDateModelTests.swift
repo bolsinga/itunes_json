@@ -11,6 +11,38 @@ import Testing
 @testable import iTunesArchive
 @testable import iTunesUI
 
+@MainActor
+struct OnThisDateRowsTests {
+  @Test func theSameItemInTwoYearsHasTwoRows() {
+    let stereolab = DatePlay(id: 7, title: "Stereolab", plays: 14)
+    let first = DatePlays(year: 2024, plays: 14, items: [stereolab], undatedShare: 0)
+    let second = DatePlays(
+      year: 2023, plays: 3, items: [DatePlay(id: 7, title: "Stereolab", plays: 3)], undatedShare: 0)
+    let ids = (OnThisDateContent.rows(of: first) + OnThisDateContent.rows(of: second)).map(\.id)
+    #expect(Set(ids).count == 2)
+  }
+
+  @Test func aRowHasTheRankOfItsPlaceInTheYear() {
+    let year = DatePlays(
+      year: 2023, plays: 3,
+      items: [
+        DatePlay(id: 1, title: "A", plays: 2), DatePlay(id: 2, title: "B", plays: 1),
+        DatePlay(id: 3, title: "C", plays: 1),
+      ], undatedShare: 0)
+    #expect(OnThisDateContent.rows(of: year).map(\.rank) == [1, 2, 3])
+    #expect(OnThisDateContent.rows(of: year).map(\.item.title) == ["A", "B", "C"])
+  }
+
+  @Test func aMonthIsNamedInTheLanguageOfThePerson() {
+    #expect(
+      OnThisDateContent.monthName(12, timeZone: .gmt, locale: Locale(identifier: "en_US"))
+        == "December")
+    #expect(
+      OnThisDateContent.monthName(12, timeZone: .gmt, locale: Locale(identifier: "fr_FR"))
+        == "décembre")
+  }
+}
+
 struct OnThisDateTests {
   private let now = Date(timeIntervalSince1970: 1_796_731_200)  // 2026-12-08 12:00 UTC
 

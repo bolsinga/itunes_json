@@ -116,17 +116,41 @@ struct OnThisDateContent: View {
   let copy: (() -> Void)?
   let export: (() -> Void)?
 
-  private func monthName(_ month: Int) -> String {
+  /// The name of a month in the language of the person. A calendar that has no locale names a
+  /// month "M12".
+  static func monthName(_ month: Int, timeZone: TimeZone, locale: Locale = .current) -> String {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = timeZone
+    calendar.locale = locale
     return calendar.monthSymbols[month - 1]
+  }
+
+  /// A row is of a year and of an artist, album or song. The same one is in the lists of more than
+  /// one year, so the year is part of what tells a row apart, or the list shows a row of one year
+  /// where another year's is.
+  struct Row: Identifiable {
+    struct ID: Hashable {
+      let year: Int
+      let item: Int
+    }
+
+    let id: ID
+    /// The rank of the row in its year: 1 for the first.
+    let rank: Int
+    let item: DatePlay
+  }
+
+  static func rows(of year: DatePlays) -> [Row] {
+    year.items.enumerated().map {
+      Row(id: Row.ID(year: year.year, item: $0.element.id), rank: $0.offset + 1, item: $0.element)
+    }
   }
 
   var body: some View {
     VStack(spacing: 8) {
       HStack {
         Picker("Month", selection: $month) {
-          ForEach(1...12, id: \.self) { Text(monthName($0)).tag($0) }
+          ForEach(1...12, id: \.self) { Text(Self.monthName($0, timeZone: timeZone)).tag($0) }
         }
         Picker("Day", selection: $day) {
           ForEach(1...OnThisDate.days(in: date.month), id: \.self) { Text($0.formatted()).tag($0) }
@@ -153,17 +177,17 @@ struct OnThisDateContent: View {
               if year.items.isEmpty {
                 Text("No plays").foregroundStyle(.secondary)
               }
-              ForEach(Array(year.items.enumerated()), id: \.element.id) { index, item in
+              ForEach(Self.rows(of: year)) { row in
                 HStack {
-                  Text("\(index + 1)").monospacedDigit().foregroundStyle(.secondary)
+                  Text("\(row.rank)").monospacedDigit().foregroundStyle(.secondary)
                   VStack(alignment: .leading) {
-                    Text(item.title)
-                    if let detail = Self.detail(of: item) {
+                    Text(row.item.title)
+                    if let detail = Self.detail(of: row.item) {
                       Text(detail).font(.caption).foregroundStyle(.secondary)
                     }
                   }
                   Spacer()
-                  Text(item.plays.formatted()).monospacedDigit()
+                  Text(row.item.plays.formatted()).monospacedDigit()
                 }
               }
             } header: {
