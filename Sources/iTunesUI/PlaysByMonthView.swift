@@ -18,10 +18,7 @@ public struct PlaysByMonthView: View {
     let year: Int
   }
 
-  /// The start of the history is for every window, so it is `@AppStorage`, and has no control yet.
-  /// The year is per window.
-  @AppStorage(ListeningSettings.sinceYearKey) private var sinceYear = ListeningSettings
-    .defaultSinceYear
+  /// This is per window, so it is `@SceneStorage`.
   @SceneStorage("playsByMonth.year") private var year = 0
 
   @Environment(\.copyMarkdown) private var copyMarkdown
@@ -36,7 +33,7 @@ public struct PlaysByMonthView: View {
   }
 
   private var policy: ListeningPolicy {
-    ListeningSettings.policy(sinceYear: sinceYear)
+    ListeningSettings.policy(sinceYear: ListeningSettings.defaultSinceYear)
   }
 
   public var body: some View {
