@@ -30,8 +30,8 @@ public struct PlaysByMonthView: View {
   @State private var model: PlaysByMonthModel
   private let counts: ArchiveCounts?
 
-  public init(reader: any ArchiveReading, counts: ArchiveCounts? = nil) {
-    _model = State(initialValue: PlaysByMonthModel(reader: reader))
+  public init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
+    _model = State(initialValue: PlaysByMonthModel(store: history))
     self.counts = counts
   }
 

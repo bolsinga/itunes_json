@@ -24,10 +24,13 @@ public struct ReportsView: View {
 
   let reader: any ArchiveReading
   let counts: ArchiveCounts?
+  /// The listening history, which the reports that use it share.
+  @State private var history: ListeningHistoryStore
 
   public init(reader: any ArchiveReading, counts: ArchiveCounts? = nil) {
     self.reader = reader
     self.counts = counts
+    _history = State(initialValue: ListeningHistoryStore(reader: reader))
   }
 
   public var body: some View {
@@ -44,9 +47,9 @@ public struct ReportsView: View {
       switch Report(rawValue: selected) ?? .top {
       case .top: TopListView(reader: reader, counts: counts)
       case .years: PlaysPerYearView(reader: reader, counts: counts)
-      case .months: PlaysByMonthView(reader: reader, counts: counts)
-      case .onThisDate: OnThisDateView(reader: reader, counts: counts)
-      case .overTime: OverTimeView(reader: reader, counts: counts)
+      case .months: PlaysByMonthView(history: history, counts: counts)
+      case .onThisDate: OnThisDateView(history: history, counts: counts)
+      case .overTime: OverTimeView(history: history, counts: counts)
       }
     }
   }

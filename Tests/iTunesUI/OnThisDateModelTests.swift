@@ -102,7 +102,7 @@ struct OnThisDateModelTests {
   }
 
   @Test func showsWhatWasPlayedOnTheDate() async throws {
-    let model = OnThisDateModel(reader: try await reader())
+    let model = OnThisDateModel(store: ListeningHistoryStore(reader: try await reader()))
     await model.load(policy: first, counts: nil, month: 12, day: 6, subject: .artist)
     #expect(model.years.map(\.year) == [2023, 2024, 2025])
     #expect(model.years.map(\.plays) == [2, 0, 1])
@@ -111,7 +111,7 @@ struct OnThisDateModelTests {
 
   @Test func anotherDateIsWorkedOutFromTheHistoryThatIsThere() async throws {
     let reader = try await reader()
-    let model = OnThisDateModel(reader: reader)
+    let model = OnThisDateModel(store: ListeningHistoryStore(reader: reader))
     await model.load(policy: first, counts: nil, month: 12, day: 6, subject: .artist)
     await model.load(policy: first, counts: nil, month: 12, day: 7, subject: .song)
     #expect(model.years.map(\.plays) == [0, 0, 0])
@@ -122,7 +122,7 @@ struct OnThisDateModelTests {
 
   @Test func whatWasPlayedUnderAnotherPolicyIsNotShownWhileItIsRead() async throws {
     let reader = try await reader()
-    let model = OnThisDateModel(reader: reader)
+    let model = OnThisDateModel(store: ListeningHistoryStore(reader: reader))
     await model.load(policy: first, counts: nil, month: 12, day: 6, subject: .artist)
     let gate = Gate()
     await reader.hold(second, at: gate)
@@ -140,7 +140,7 @@ struct OnThisDateModelTests {
     await reader.set(try history(second, [("2021-12-06T10:00:00Z", 1)]), for: second)
     let gate = Gate()
     await reader.hold(first, at: gate)
-    let model = OnThisDateModel(reader: reader)
+    let model = OnThisDateModel(store: ListeningHistoryStore(reader: reader))
     let stale = Task {
       await model.load(policy: first, counts: nil, month: 12, day: 6, subject: .artist)
     }
@@ -155,7 +155,7 @@ struct OnThisDateModelTests {
   @Test func aFailureIsShown() async throws {
     let reader = StubReader()
     await reader.fail(with: DatabaseError.cannotPrepare("no"))
-    let model = OnThisDateModel(reader: reader)
+    let model = OnThisDateModel(store: ListeningHistoryStore(reader: reader))
     await model.load(policy: first, counts: nil, month: 12, day: 6, subject: .artist)
     #expect(model.failure != nil && model.years.isEmpty)
   }

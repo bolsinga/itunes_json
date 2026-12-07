@@ -46,6 +46,7 @@ actor StubReader: ArchiveReading {
   func set(_ history: ListeningHistory, for policy: ListeningPolicy) { histories[policy] = history }
   func hold(_ policy: ListeningPolicy, at gate: Gate) { gates[policy] = gate }
   func fail(with error: any Error) { failure = error }
+  func succeed() { failure = nil }
 
   func counts() async throws -> ArchiveCounts {
     ArchiveCounts(artists: 0, songs: 0, albums: 0, plays: 0)

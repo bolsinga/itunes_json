@@ -33,8 +33,8 @@ public struct OverTimeView: View {
   @State private var model: RankingOverTimeModel
   private let counts: ArchiveCounts?
 
-  public init(reader: any ArchiveReading, counts: ArchiveCounts? = nil) {
-    _model = State(initialValue: RankingOverTimeModel(reader: reader))
+  public init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
+    _model = State(initialValue: RankingOverTimeModel(store: history))
     self.counts = counts
   }
 
