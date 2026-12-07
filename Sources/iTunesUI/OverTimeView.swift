@@ -106,6 +106,12 @@ struct OverTimeContent: View {
     max(limit * 2, 10)
   }
 
+  /// The lowest place of an item, when it is below the chart. The legend says it, since the chart
+  /// only has an arrow there.
+  static func lowestPlaceBelowChart(of item: RankedOverTime, limit: Int) -> Int? {
+    item.ranks.compactMap(\.rank).max().flatMap { $0 > lowestPlace(for: limit) ? $0 : nil }
+  }
+
   /// The places that have a number on the axis.
   static func axisPlaces(for limit: Int) -> [Int] {
     let lowest = lowestPlace(for: limit)
@@ -205,6 +211,9 @@ struct OverTimeContent: View {
             .accessibilityHidden(true)
           Text(item.title).lineLimit(1)
           Text("\(item.totalPlays.formatted())").foregroundStyle(.secondary)
+          if let lowest = Self.lowestPlaceBelowChart(of: item, limit: limit) {
+            Text("↓ \(lowest)").foregroundStyle(.secondary)
+          }
         }
         .font(.caption)
         .accessibilityElement(children: .combine)
@@ -220,7 +229,7 @@ struct OverTimeContent: View {
     let first = Double(ranking.years.first?.year ?? 0)
     let last = Double(ranking.years.last?.year ?? 0)
     return Chart {
-      ForEach(ranking.items) { item in
+      ForEach(Array(ranking.items.enumerated()), id: \.element.id) { index, item in
         ForEach(item.ranks) { place in
           if let rank = place.rank {
             // Rank 1 is at the top, so the places are plotted as negative numbers.
@@ -230,16 +239,26 @@ struct OverTimeContent: View {
               series: .value("Name", Self.key(of: item))
             )
             .foregroundStyle(by: .value("Name", Self.key(of: item)))
-            PointMark(x: .value("Year", Double(place.year)), y: .value("Place", height))
-              .foregroundStyle(by: .value("Name", Self.key(of: item)))
-              .symbol(by: .value("Name", Self.key(of: item)))
-              // A place below the chart says where it is.
-              .annotation(position: .bottom) {
-                if rank > lowest { Text("↓ \(rank)").font(.caption2) }
-              }
-              .accessibilityLabel(item.title)
-              .accessibilityValue(
-                "place \(rank) in \(place.year), \(place.plays.formatted()) plays")
+            if rank > lowest {
+              // A place below the chart is an arrow at the bottom, with no text that can run into
+              // the others. The place is in the legend, in the table and read out.
+              PointMark(x: .value("Year", Double(place.year)), y: .value("Place", height))
+                .symbol {
+                  Image(systemName: "arrow.down").font(.caption.bold()).foregroundStyle(
+                    color(at: index))
+                }
+                .accessibilityLabel(item.title)
+                .accessibilityValue(
+                  "place \(rank) in \(place.year), below the chart, \(place.plays.formatted()) plays"
+                )
+            } else {
+              PointMark(x: .value("Year", Double(place.year)), y: .value("Place", height))
+                .foregroundStyle(by: .value("Name", Self.key(of: item)))
+                .symbol(by: .value("Name", Self.key(of: item)))
+                .accessibilityLabel(item.title)
+                .accessibilityValue(
+                  "place \(rank) in \(place.year), \(place.plays.formatted()) plays")
+            }
           }
         }
       }

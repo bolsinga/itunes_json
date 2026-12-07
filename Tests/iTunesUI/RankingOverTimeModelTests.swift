@@ -130,6 +130,21 @@ struct OverTimeContentTests {
     #expect(OverTimeContent.lowestPlace(for: 20) == 40)
   }
 
+  @Test func theLegendSaysTheLowestPlaceOnlyWhenItIsBelowTheChart() {
+    func item(_ ranks: [Int?]) -> RankedOverTime {
+      RankedOverTime(
+        id: 1, title: "A", artist: nil, totalPlays: 9,
+        ranks: ranks.enumerated().map {
+          YearRank(year: 2020 + $0.offset, rank: $0.element, plays: 1)
+        })
+    }
+    // Five lines end at the tenth place.
+    #expect(OverTimeContent.lowestPlaceBelowChart(of: item([1, 87, nil, 3]), limit: 5) == 87)
+    #expect(OverTimeContent.lowestPlaceBelowChart(of: item([1, 10, nil]), limit: 5) == nil)
+    #expect(OverTimeContent.lowestPlaceBelowChart(of: item([nil, nil]), limit: 5) == nil)
+    #expect(OverTimeContent.lowestPlaceBelowChart(of: item([12, 3]), limit: 10) == nil)
+  }
+
   @Test func theAxisHasEveryPlaceUpToTwentyAndThenEveryFifth() {
     #expect(OverTimeContent.axisPlaces(for: 5) == Array(1...10))
     #expect(OverTimeContent.axisPlaces(for: 10) == Array(1...20))
