@@ -103,6 +103,8 @@ struct PlaysByMonthModelTests {
     #expect(model.years == [2024, 2025])
     #expect(model.year?.months[1].plays == 2)
     #expect(model.year?.undated == 2)
+    // The axis is of the busiest month of any year: February 2024 has 2, and July 2025 has 1.
+    #expect(model.busiestMonth == 2)
     #expect(model.failure == nil)
   }
 
@@ -126,6 +128,8 @@ struct PlaysByMonthModelTests {
     // Another year is worked out from the history that is there.
     await model.load(policy: first, counts: nil, year: 2025, now: now)
     #expect(model.year?.year == 2025)
+    // The axis does not change with the year.
+    #expect(model.busiestMonth == 2)
     #expect(await reader.asked == [first])
     // Another archive or another policy is read again.
     let counts = ArchiveCounts(artists: 1, songs: 1, albums: 1, plays: 1)
@@ -176,5 +180,16 @@ struct PlaysByMonthModelTests {
     let february = try #require("2024-02-20T00:00:00Z".iso8601Date)
     await model.load(policy: first, counts: nil, year: 2024, now: february)
     #expect(model.year?.partialMonth == 2)
+  }
+}
+
+@MainActor
+struct PlaysByMonthAxisTests {
+  @Test func theAxisEndsAboveTheBusiestMonth() {
+    #expect(PlaysByMonthContent.axisTop(for: 778) == 800)
+    #expect(PlaysByMonthContent.axisTop(for: 800) == 800)
+    #expect(PlaysByMonthContent.axisTop(for: 9) == 9)
+    #expect(PlaysByMonthContent.axisTop(for: 1234) == 2000)
+    #expect(PlaysByMonthContent.axisTop(for: 0) == 1)
   }
 }

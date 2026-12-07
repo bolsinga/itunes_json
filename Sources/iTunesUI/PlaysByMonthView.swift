@@ -38,7 +38,8 @@ public struct PlaysByMonthView: View {
 
   public var body: some View {
     PlaysByMonthContent(
-      year: model.year, years: model.years, failure: model.failure, timeZone: policy.timeZone,
+      year: model.year, years: model.years, busiestMonth: model.busiestMonth,
+      failure: model.failure, timeZone: policy.timeZone,
       selectedYear: $year.showing { [years = model.years] in
         years.contains($0) ? $0 : (years.last ?? 0)
       },
@@ -59,6 +60,8 @@ public struct PlaysByMonthView: View {
 struct PlaysByMonthContent: View {
   let year: YearMonths?
   let years: [Int]
+  /// The top of the axis, which is the same for every year.
+  let busiestMonth: Int
   let failure: String?
   let timeZone: TimeZone
   @Binding var selectedYear: Int
@@ -114,6 +117,9 @@ struct PlaysByMonthContent: View {
         }
         // Reduce Motion is respected by the system.
         .animation(.smooth, value: year)
+        // The axis is the same for every year, so it does not change while the bars animate to
+        // another year, and the years can be compared.
+        .chartYScale(domain: 0...Self.axisTop(for: busiestMonth))
         .chartYAxisLabel("Plays")
         .frame(minHeight: 200)
         caption(of: year)
@@ -123,6 +129,14 @@ struct PlaysByMonthContent: View {
           description: Text("There are no plays with a time in the history that is shown."))
       }
     }
+  }
+
+  /// The top of the axis: the most plays of a month, rounded up to a multiple of its magnitude,
+  /// so that the tallest bar does not touch the top.
+  static func axisTop(for busiest: Int) -> Double {
+    guard busiest > 0 else { return 1 }
+    let magnitude = pow(10, Double(String(busiest).count - 1))
+    return (Double(busiest) / magnitude).rounded(.up) * magnitude
   }
 
   /// How many plays the chart does not have, and why, in text so that it is read too.
@@ -156,7 +170,7 @@ private func months(_ plays: [Int], year: Int = 2016) -> YearMonths {
 #Preview("A year") {
   PlaysByMonthContent(
     year: months([210, 180, 240, 300, 260, 190, 150, 170, 230, 280, 310, 120]),
-    years: [2015, 2016], failure: nil, timeZone: .gmt,
+    years: [2015, 2016], busiestMonth: 310, failure: nil, timeZone: .gmt,
     selectedYear: .constant(2016), copy: {}, export: {})
 }
 
@@ -164,18 +178,19 @@ private func months(_ plays: [Int], year: Int = 2016) -> YearMonths {
   var year = months([210, 180, 240, 300, 260, 190, 150, 170, 230, 280, 310, 120], year: 2026)
   year.partialMonth = 12
   return PlaysByMonthContent(
-    year: year, years: [2025, 2026], failure: nil, timeZone: .gmt,
+    year: year, years: [2025, 2026], busiestMonth: 310, failure: nil, timeZone: .gmt,
     selectedYear: .constant(2026), copy: nil, export: nil)
 }
 
 #Preview("No plays") {
   PlaysByMonthContent(
-    year: nil, years: [], failure: nil, timeZone: .gmt,
+    year: nil, years: [], busiestMonth: 0, failure: nil, timeZone: .gmt,
     selectedYear: .constant(0), copy: nil, export: nil)
 }
 
 #Preview("Failed") {
   PlaysByMonthContent(
-    year: nil, years: [], failure: "The archive was left in the middle of an update.",
+    year: nil, years: [], busiestMonth: 0,
+    failure: "The archive was left in the middle of an update.",
     timeZone: .gmt, selectedYear: .constant(0), copy: nil, export: nil)
 }

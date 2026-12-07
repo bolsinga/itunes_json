@@ -60,6 +60,12 @@ extension ListeningHistory {
     return years
   }
 
+  /// The most dated plays that any month of any year has. A chart of the months of a year can use
+  /// it for the top of its axis, so that the axis is the same for every year.
+  public var busiestMonth: Int {
+    years.map { year in playsByMonth(in: year).months.map(\.plays).max() ?? 0 }.max() ?? 0
+  }
+
   /// The dated plays of each month of a year, and the plays of the year that have no time. A play
   /// is in the month and the year that its time is in, in the time zone of the policy.
   /// - Parameter now: The time that is not over yet. Its month is `partialMonth`.
