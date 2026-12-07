@@ -9,53 +9,43 @@ import Foundation
 import Observation
 import iTunesArchive
 
-/// What was played on one date in each year. It reads the listening history once for a policy and
-/// an archive, and works out a date from it when the date is asked for.
+/// What was played on one date in each year. It gets the listening history from the store, and
+/// works out a date from it when the date is asked for.
 @Observable
 @MainActor
 public final class OnThisDateModel {
-  /// What the history is of. A change of either reads it again.
-  private struct Source: Hashable {
-    let policy: ListeningPolicy
-    let counts: ArchiveCounts?
-  }
-
   /// The years of the history, oldest first.
   public private(set) var years: [DatePlays] = []
   public private(set) var failure: String?
 
-  private let reader: any ArchiveReading
-  @ObservationIgnored private var history: (source: Source, history: ListeningHistory)?
+  private let store: ListeningHistoryStore
+  /// What the years shown are of. Years of another source are not shown.
+  @ObservationIgnored private var shownSource: ListeningHistoryStore.Source?
   /// The number of the last call of `load`. A call that is not the last does not show its result.
   @ObservationIgnored private var latest = 0
 
-  public init(reader: any ArchiveReading) {
-    self.reader = reader
+  public init(store: ListeningHistoryStore) {
+    self.store = store
   }
 
   /// How many artists, albums or songs a year has.
   public nonisolated static let limit = 5
 
-  /// Reads the history if the policy or the archive is not the one it has, and shows what was
-  /// played on the date.
-  /// - Parameter counts: What the archive had when the plays were asked for. A change of it reads
-  ///   the history again.
+  /// Shows what was played on the date, in the history of the policy and the archive.
+  /// - Parameter counts: What the archive had when the plays were asked for.
   public func load(
     policy: ListeningPolicy, counts: ArchiveCounts?, month: Int, day: Int, subject: RankingSubject
   ) async {
     latest += 1
     let call = latest
-    let source = Source(policy: policy, counts: counts)
+    let source = ListeningHistoryStore.Source(policy: policy, counts: counts)
     do {
-      if history?.source != source {
+      if shownSource != source {
         // What was played under another policy is not shown while this one is read.
         years = []
-        history = nil
-        let read = try await reader.listeningHistory(policy: policy)
-        guard call == latest else { return }
-        history = (source, read)
+        shownSource = source
       }
-      guard let history = history?.history else { return }
+      let history = try await store.history(policy: policy, counts: counts)
       let shown = await Self.years(of: history, month: month, day: day, subject: subject)
       guard call == latest else { return }
       years = shown

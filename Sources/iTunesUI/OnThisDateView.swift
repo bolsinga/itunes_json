@@ -34,8 +34,8 @@ public struct OnThisDateView: View {
   @State private var model: OnThisDateModel
   private let counts: ArchiveCounts?
 
-  public init(reader: any ArchiveReading, counts: ArchiveCounts? = nil) {
-    _model = State(initialValue: OnThisDateModel(reader: reader))
+  public init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
+    _model = State(initialValue: OnThisDateModel(store: history))
     self.counts = counts
   }
 

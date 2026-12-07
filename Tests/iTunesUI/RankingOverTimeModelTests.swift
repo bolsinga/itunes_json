@@ -48,7 +48,7 @@ struct RankingOverTimeModelTests {
   }
 
   @Test func showsTheRankingOfTheMostPlayed() async throws {
-    let model = RankingOverTimeModel(reader: try await reader())
+    let model = RankingOverTimeModel(store: ListeningHistoryStore(reader: try await reader()))
     await model.load(policy: first, counts: nil, subject: .artist, limit: 5, now: now)
     let ranking = try #require(model.ranking)
     // Both have 2 plays, so the title orders them.
@@ -59,7 +59,7 @@ struct RankingOverTimeModelTests {
 
   @Test func anotherSubjectOrLimitIsWorkedOutFromTheHistoryThatIsThere() async throws {
     let reader = try await reader()
-    let model = RankingOverTimeModel(reader: reader)
+    let model = RankingOverTimeModel(store: ListeningHistoryStore(reader: reader))
     await model.load(policy: first, counts: nil, subject: .artist, limit: 5, now: now)
     await model.load(policy: first, counts: nil, subject: .album, limit: 1, now: now)
     #expect(model.ranking?.subject == .album && model.ranking?.items.count == 1)
@@ -70,7 +70,7 @@ struct RankingOverTimeModelTests {
 
   @Test func theRankingOfAnotherPolicyIsNotShownWhileItIsRead() async throws {
     let reader = try await reader()
-    let model = RankingOverTimeModel(reader: reader)
+    let model = RankingOverTimeModel(store: ListeningHistoryStore(reader: reader))
     await model.load(policy: first, counts: nil, subject: .artist, limit: 5, now: now)
     let gate = Gate()
     await reader.hold(second, at: gate)
@@ -88,7 +88,7 @@ struct RankingOverTimeModelTests {
     await reader.set(try history(second, [("2021-12-06T10:00:00Z", 0)]), for: second)
     let gate = Gate()
     await reader.hold(first, at: gate)
-    let model = RankingOverTimeModel(reader: reader)
+    let model = RankingOverTimeModel(store: ListeningHistoryStore(reader: reader))
     let stale = Task {
       await model.load(policy: first, counts: nil, subject: .artist, limit: 5, now: now)
     }
@@ -103,7 +103,7 @@ struct RankingOverTimeModelTests {
   @Test func aFailureIsShown() async throws {
     let reader = StubReader()
     await reader.fail(with: DatabaseError.cannotPrepare("no"))
-    let model = RankingOverTimeModel(reader: reader)
+    let model = RankingOverTimeModel(store: ListeningHistoryStore(reader: reader))
     await model.load(policy: first, counts: nil, subject: .artist, limit: 5, now: now)
     #expect(model.failure != nil && model.ranking == nil)
   }

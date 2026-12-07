@@ -42,7 +42,7 @@ struct PlaysByMonthModelTests {
   ]
 
   @Test func showsTheMonthsOfTheYear() async throws {
-    let model = PlaysByMonthModel(reader: try await reader(rows))
+    let model = PlaysByMonthModel(store: ListeningHistoryStore(reader: try await reader(rows)))
     let shown = await model.load(policy: first, counts: nil, year: 2024, now: now)
     #expect(shown == 2024)
     #expect(model.years == [2024, 2025])
@@ -54,21 +54,21 @@ struct PlaysByMonthModelTests {
   }
 
   @Test func aYearWithNoPlaysIsTheNewestYearThatHasThem() async throws {
-    let model = PlaysByMonthModel(reader: try await reader(rows))
+    let model = PlaysByMonthModel(store: ListeningHistoryStore(reader: try await reader(rows)))
     #expect(await model.load(policy: first, counts: nil, year: 1999, now: now) == 2025)
     #expect(model.year?.year == 2025)
     #expect(await model.load(policy: first, counts: nil, year: 0, now: now) == 2025)
   }
 
   @Test func noPlaysShowNothing() async throws {
-    let model = PlaysByMonthModel(reader: StubReader())
+    let model = PlaysByMonthModel(store: ListeningHistoryStore(reader: StubReader()))
     #expect(await model.load(policy: first, counts: nil, year: 2024, now: now) == 0)
     #expect(model.year == nil && model.years.isEmpty && model.failure == nil)
   }
 
   @Test func theHistoryIsReadOncePerPolicyAndArchive() async throws {
     let reader = try await reader(rows)
-    let model = PlaysByMonthModel(reader: reader)
+    let model = PlaysByMonthModel(store: ListeningHistoryStore(reader: reader))
     await model.load(policy: first, counts: nil, year: 2024, now: now)
     // Another year is worked out from the history that is there.
     await model.load(policy: first, counts: nil, year: 2025, now: now)
@@ -85,7 +85,7 @@ struct PlaysByMonthModelTests {
 
   @Test func theMonthsOfAnotherPolicyAreNotShownWhileItIsRead() async throws {
     let reader = try await reader(rows)
-    let model = PlaysByMonthModel(reader: reader)
+    let model = PlaysByMonthModel(store: ListeningHistoryStore(reader: reader))
     await model.load(policy: first, counts: nil, year: 2024, now: now)
     let gate = Gate()
     await reader.hold(second, at: gate)
@@ -101,7 +101,7 @@ struct PlaysByMonthModelTests {
     await reader.set(try history(second, [("2021-05-01T10:00:00Z", 1)]), for: second)
     let gate = Gate()
     await reader.hold(first, at: gate)
-    let model = PlaysByMonthModel(reader: reader)
+    let model = PlaysByMonthModel(store: ListeningHistoryStore(reader: reader))
     let stale = Task { await model.load(policy: first, counts: nil, year: 2024, now: now) }
     await gate.waitForArrival()
     await model.load(policy: second, counts: nil, year: 2021, now: now)
@@ -115,13 +115,13 @@ struct PlaysByMonthModelTests {
   @Test func aFailureIsShown() async throws {
     let reader = StubReader()
     await reader.fail(with: DatabaseError.cannotPrepare("no"))
-    let model = PlaysByMonthModel(reader: reader)
+    let model = PlaysByMonthModel(store: ListeningHistoryStore(reader: reader))
     await model.load(policy: first, counts: nil, year: 2024, now: now)
     #expect(model.failure != nil && model.year == nil)
   }
 
   @Test func theMonthThatIsNotOverIsMarked() async throws {
-    let model = PlaysByMonthModel(reader: try await reader(rows))
+    let model = PlaysByMonthModel(store: ListeningHistoryStore(reader: try await reader(rows)))
     let february = try #require("2024-02-20T00:00:00Z".iso8601Date)
     await model.load(policy: first, counts: nil, year: 2024, now: february)
     #expect(model.year?.partialMonth == 2)

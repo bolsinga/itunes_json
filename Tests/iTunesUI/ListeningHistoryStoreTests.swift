@@ -1,0 +1,79 @@
+//
+//  ListeningHistoryStoreTests.swift
+//  itunes_json
+//
+//  Created by Greg Bolsinga on 12/7/26.
+//
+
+import Foundation
+import Testing
+
+@testable import iTunesArchive
+@testable import iTunesUI
+
+@MainActor
+struct ListeningHistoryStoreTests {
+  private let first = ListeningPolicy(timeZone: .gmt, sinceYear: 2015)
+  private let second = ListeningPolicy(timeZone: .gmt, sinceYear: 2020)
+
+  @Test func theHistoryIsReadOnceForTheSamePolicyAndArchive() async throws {
+    let reader = StubReader()
+    let store = ListeningHistoryStore(reader: reader)
+    _ = try await store.history(policy: first, counts: nil)
+    _ = try await store.history(policy: first, counts: nil)
+    #expect(await reader.asked == [first])
+  }
+
+  @Test func anotherPolicyOrArchiveIsReadAgain() async throws {
+    let reader = StubReader()
+    let store = ListeningHistoryStore(reader: reader)
+    let counts = ArchiveCounts(artists: 1, songs: 1, albums: 1, plays: 1)
+    _ = try await store.history(policy: first, counts: nil)
+    _ = try await store.history(policy: first, counts: counts)
+    _ = try await store.history(policy: second, counts: counts)
+    #expect(await reader.asked == [first, first, second])
+  }
+
+  @Test func callersThatAskWhileItIsReadWaitForTheSameRead() async throws {
+    let reader = StubReader()
+    let gate = Gate()
+    await reader.hold(first, at: gate)
+    let store = ListeningHistoryStore(reader: reader)
+    let one = Task { try await store.history(policy: first, counts: nil) }
+    let other = Task { try await store.history(policy: first, counts: nil) }
+    await gate.waitForArrival()
+    await gate.open()
+    _ = try await one.value
+    _ = try await other.value
+    #expect(await reader.asked == [first])
+  }
+
+  @Test func aCallerThatIsCancelledDoesNotStopTheReadForTheOthers() async throws {
+    let reader = StubReader()
+    let gate = Gate()
+    await reader.hold(first, at: gate)
+    let store = ListeningHistoryStore(reader: reader)
+    let cancelled = Task { try await store.history(policy: first, counts: nil) }
+    let kept = Task { try await store.history(policy: first, counts: nil) }
+    await gate.waitForArrival()
+    cancelled.cancel()
+    await gate.open()
+    _ = try await kept.value
+    await #expect(throws: CancellationError.self) { try await cancelled.value }
+    // The history that was read is kept.
+    _ = try await store.history(policy: first, counts: nil)
+    #expect(await reader.asked == [first])
+  }
+
+  @Test func aReadThatFailsIsNotKept() async throws {
+    let reader = StubReader()
+    await reader.fail(with: DatabaseError.cannotPrepare("no"))
+    let store = ListeningHistoryStore(reader: reader)
+    await #expect(throws: DatabaseError.self) {
+      try await store.history(policy: first, counts: nil)
+    }
+    await reader.succeed()
+    _ = try await store.history(policy: first, counts: nil)
+    #expect(await reader.asked == [first, first])
+  }
+}
