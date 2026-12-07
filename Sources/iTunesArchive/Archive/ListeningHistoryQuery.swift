@@ -105,8 +105,8 @@ package struct ListeningHistoryQuery: Sendable {
 
     var builder = ListeningHistory.Builder(
       policy: policy, songs: songs, albums: albums, artists: artists, snapshotDates: snapshotDates)
-    for (position, row) in plays.enumerated() {
-      if position % 4096 == 0 { try Task.checkCancellation() }
+    for row in plays {
+      try Task.checkCancellation()
       guard let date = try row.string("date").iso8601Date,
         let song = songIndices[try row.string("itunesid")]
       else {
