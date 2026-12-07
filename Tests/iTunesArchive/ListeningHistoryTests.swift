@@ -68,4 +68,17 @@ struct ListeningHistoryTests {
     // The first has none before it, and the other two touch the snapshot with no date.
     #expect((0..<4).map { history.gapDays(at: $0) } == [nil, 31, nil, nil])
   }
+
+  @Test func snapshotsOfOneDayAreNoDaysApart() throws {
+    let day = try date("2026-02-01T00:00:00Z")
+    var builder = ListeningHistory.Builder(
+      policy: ListeningPolicy.all(timeZone: .gmt), songs: [], albums: [], artists: [],
+      snapshotDates: [try date("2026-01-01T00:00:00Z"), day, day])
+    for snapshot in 1..<3 {
+      builder.append(date: day, song: 0, plays: 2, snapshot: snapshot)
+    }
+    let history = builder.finish()
+    #expect(history.gapDays(at: 0) == 31)
+    #expect(history.gapDays(at: 1) == 0)
+  }
 }

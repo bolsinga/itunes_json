@@ -51,8 +51,10 @@ public struct ListeningHistory: Sendable, Equatable {
   public let songs: [Song]
   public let albums: [Album]
   public let artists: [String]
-  /// The dates of all the snapshots, oldest first, and nil for one that has no date. A row's gap
-  /// is the time since the snapshot before its own.
+  /// The days of all the snapshots, oldest first, as the start of the day in UTC, and nil for one
+  /// that has no date. The archive keeps the day of a snapshot and not the time of day, and a day
+  /// can have more than one snapshot. A row's gap is the days since the snapshot before its own,
+  /// which is 0 when both are of one day.
   public let snapshotDates: [Date?]
 
   /// The number of rows.
@@ -89,7 +91,7 @@ public struct ListeningHistory: Sendable, Equatable {
   }()
 
   /// The days between the snapshot of a row and the one before it, which is how wide the time is
-  /// that its undated plays were played in. nil for the first snapshot, and for a snapshot that
+  /// that its undated plays were played in, to the day. It is 0 for two snapshots of one day. nil for the first snapshot, and for a snapshot that
   /// has no date or follows one that has none.
   public func gapDays(at row: Int) -> Int? {
     let index = snapshotIndices[row]

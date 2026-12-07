@@ -122,8 +122,8 @@ package struct ListeningHistoryQuery: Sendable {
 }
 
 extension String {
-  /// The date of a snapshot, `YYYY-MM-DD`, as the start of that day in UTC. nil for '' and for
-  /// anything else.
+  /// The day of a snapshot, `YYYY-MM-DD`, as the start of that day in UTC. The archive has no time
+  /// of day for a snapshot. nil for '' and for anything else.
   fileprivate var iso8601Day: Date? {
     guard utf8.count == 10 else { return nil }
     return "\(self)T00:00:00Z".iso8601Date
