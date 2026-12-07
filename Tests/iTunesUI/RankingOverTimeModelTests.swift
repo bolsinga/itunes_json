@@ -1,0 +1,196 @@
+//
+//  RankingOverTimeModelTests.swift
+//  itunes_json
+//
+//  Created by Greg Bolsinga on 12/9/26.
+//
+
+import Foundation
+import Testing
+
+@testable import iTunesArchive
+@testable import iTunesUI
+
+@MainActor
+struct RankingOverTimeModelTests {
+  private let first = ListeningPolicy(timeZone: .gmt, sinceYear: 2015)
+  private let second = ListeningPolicy(timeZone: .gmt, sinceYear: 2020)
+  private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+  private func history(_ policy: ListeningPolicy, _ rows: [(String, Int)]) throws
+    -> ListeningHistory
+  {
+    var builder = ListeningHistory.Builder(
+      policy: policy,
+      songs: [
+        ListeningHistory.Song(id: "1", name: "S", duration: 1000, artist: 0, album: 0),
+        ListeningHistory.Song(id: "2", name: "T", duration: 1000, artist: 1, album: 1),
+      ],
+      albums: [
+        ListeningHistory.Album(name: "A", owner: 0, compilation: false),
+        ListeningHistory.Album(name: "B", owner: 1, compilation: false),
+      ], artists: ["Artist", "Other"], snapshotDates: [nil])
+    for (time, song) in rows {
+      builder.append(date: try #require(time.iso8601Date), song: song, plays: 1, snapshot: 0)
+    }
+    return builder.finish()
+  }
+
+  private let rows = [
+    ("2023-12-06T10:00:00Z", 0), ("2023-12-06T11:00:00Z", 0), ("2023-12-07T11:00:00Z", 1),
+    ("2025-12-06T10:00:00Z", 1),
+  ]
+
+  private func reader() async throws -> StubReader {
+    let reader = StubReader()
+    await reader.set(try history(first, rows), for: first)
+    return reader
+  }
+
+  @Test func showsTheRankingOfTheMostPlayed() async throws {
+    let model = RankingOverTimeModel(reader: try await reader())
+    await model.load(policy: first, counts: nil, subject: .artist, limit: 5, now: now)
+    let ranking = try #require(model.ranking)
+    // Both have 2 plays, so the title orders them.
+    #expect(ranking.items.map(\.title) == ["Artist", "Other"])
+    #expect(ranking.years.map(\.year) == [2023, 2024, 2025])
+    #expect(model.failure == nil)
+  }
+
+  @Test func anotherSubjectOrLimitIsWorkedOutFromTheHistoryThatIsThere() async throws {
+    let reader = try await reader()
+    let model = RankingOverTimeModel(reader: reader)
+    await model.load(policy: first, counts: nil, subject: .artist, limit: 5, now: now)
+    await model.load(policy: first, counts: nil, subject: .album, limit: 1, now: now)
+    #expect(model.ranking?.subject == .album && model.ranking?.items.count == 1)
+    #expect(await reader.asked == [first])
+    await model.load(policy: second, counts: nil, subject: .album, limit: 1, now: now)
+    #expect(await reader.asked == [first, second])
+  }
+
+  @Test func theRankingOfAnotherPolicyIsNotShownWhileItIsRead() async throws {
+    let reader = try await reader()
+    let model = RankingOverTimeModel(reader: reader)
+    await model.load(policy: first, counts: nil, subject: .artist, limit: 5, now: now)
+    let gate = Gate()
+    await reader.hold(second, at: gate)
+    let load = Task {
+      await model.load(policy: second, counts: nil, subject: .artist, limit: 5, now: now)
+    }
+    await gate.waitForArrival()
+    #expect(model.ranking == nil)
+    await gate.open()
+    await load.value
+  }
+
+  @Test func aLoadThatIsNotTheLastDoesNotShowItsResult() async throws {
+    let reader = try await reader()
+    await reader.set(try history(second, [("2021-12-06T10:00:00Z", 0)]), for: second)
+    let gate = Gate()
+    await reader.hold(first, at: gate)
+    let model = RankingOverTimeModel(reader: reader)
+    let stale = Task {
+      await model.load(policy: first, counts: nil, subject: .artist, limit: 5, now: now)
+    }
+    await gate.waitForArrival()
+    await model.load(policy: second, counts: nil, subject: .artist, limit: 5, now: now)
+    #expect(model.ranking?.years.map(\.year) == [2021])
+    await gate.open()
+    await stale.value
+    #expect(model.ranking?.years.map(\.year) == [2021])
+  }
+
+  @Test func aFailureIsShown() async throws {
+    let reader = StubReader()
+    await reader.fail(with: DatabaseError.cannotPrepare("no"))
+    let model = RankingOverTimeModel(reader: reader)
+    await model.load(policy: first, counts: nil, subject: .artist, limit: 5, now: now)
+    #expect(model.failure != nil && model.ranking == nil)
+  }
+}
+
+@MainActor
+struct OverTimeContentTests {
+  @Test func aStoredSubjectIsArtistsOrAlbums() {
+    #expect(OverTimeContent.validSubject("album") == .album)
+    #expect(OverTimeContent.validSubject("artist") == .artist)
+    #expect(OverTimeContent.validSubject("song") == .artist)
+    #expect(OverTimeContent.validSubject("") == .artist)
+  }
+
+  @Test func aStoredLimitIsOneThatIsOffered() {
+    #expect(OverTimeContent.validLimit(10) == 10)
+    #expect(OverTimeContent.validLimit(7) == 5)
+    #expect(OverTimeContent.validLimit(0) == 5)
+  }
+
+  @Test func theLowestPlaceIsTwiceTheLimitAndAtLeastTen() {
+    #expect(OverTimeContent.lowestPlace(for: 5) == 10)
+    #expect(OverTimeContent.lowestPlace(for: 10) == 20)
+    #expect(OverTimeContent.lowestPlace(for: 20) == 40)
+  }
+
+  @Test func theAxisHasEveryPlaceUpToTwentyAndThenEveryFifth() {
+    #expect(OverTimeContent.axisPlaces(for: 5) == Array(1...10))
+    #expect(OverTimeContent.axisPlaces(for: 10) == Array(1...20))
+    #expect(OverTimeContent.axisPlaces(for: 20) == [1, 5, 10, 15, 20, 25, 30, 35, 40])
+  }
+
+  private func ranking(shares: [Double], partial: Int?) -> RankingOverTime {
+    RankingOverTime(
+      subject: .artist,
+      years: shares.enumerated().map {
+        RankingYear(year: 2020 + $0.offset, undatedShare: $0.element)
+      },
+      items: [], partialYear: partial)
+  }
+
+  @Test func theNotesNameTheYearsThatAreNotReliableAndTheYearThatIsNotOver() {
+    let notes = OverTimeContent.notes(
+      of: ranking(shares: [0.14, 0.01, 0.06, 0.049], partial: 2023))
+    #expect(notes.count == 3)
+    #expect(notes[1].hasPrefix("In 2020 and 2022, 5% or more"))
+    #expect(notes[2] == "2023 is not over.")
+  }
+
+  @Test func aRangeWithNoUncertainYearAndNoPartialYearHasOnlyTheFirstNote() {
+    #expect(OverTimeContent.notes(of: ranking(shares: [0.01, 0.02], partial: nil)).count == 1)
+  }
+
+  @Test func theTitleNamesTheSubjectTheLimitAndTheRange() {
+    let title = OverTimeContent.title(of: ranking(shares: [0, 0, 0], partial: nil), limit: 10)
+    #expect(title == "The 10 most played artists, 2020 to 2022, and where each stood in each year")
+  }
+}
+
+struct RankingMarkdownTests {
+  @Test func eachItemIsARowWithItsPlaceAndPlaysInEachYear() {
+    let ranking = RankingOverTime(
+      subject: .artist,
+      years: [RankingYear(year: 2020, undatedShare: 0), RankingYear(year: 2021, undatedShare: 0)],
+      items: [
+        RankedOverTime(
+          id: 1, title: "Band", artist: nil, totalPlays: 12,
+          ranks: [
+            YearRank(year: 2020, rank: 1, plays: 9), YearRank(year: 2021, rank: nil, plays: 0),
+          ]
+        ),
+        RankedOverTime(
+          id: 2, title: "Album", artist: "Band", totalPlays: 3,
+          ranks: [YearRank(year: 2020, rank: 4, plays: 1), YearRank(year: 2021, rank: 2, plays: 2)]
+        ),
+      ], partialYear: nil)
+    let lines = RankingMarkdown(title: "Most played").format(ranking)
+      .split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+    #expect(lines[0] == "# Most played")
+    #expect(lines[2] == "| Name | 2020 | 2021 | Plays |")
+    #expect(lines[3] == "|---|---:|---:|---:|")
+    #expect(lines[4] == "| Band | 1 (9) | – | 12 |")
+    #expect(lines[5] == "| Album (Band) | 4 (1) | 2 (2) | 3 |")
+  }
+
+  @Test func noItemsIsOnlyTheHeading() {
+    let empty = RankingOverTime(subject: .artist, years: [], items: [], partialYear: nil)
+    #expect(RankingMarkdown(title: "T").format(empty) == "# T")
+  }
+}
