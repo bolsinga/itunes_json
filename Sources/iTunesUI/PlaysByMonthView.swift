@@ -66,8 +66,8 @@ struct PlaysByMonthContent: View {
   let export: (() -> Void)?
 
   /// The names and the axis are of the zone of the policy, not of the system.
-  private var monthStyle: Date.FormatStyle {
-    Date.FormatStyle(timeZone: timeZone).month(.narrow)
+  private func narrowName(of month: MonthPlays) -> String {
+    month.start.formatted(Date.FormatStyle(timeZone: timeZone).month(.narrow))
   }
 
   private func name(of month: MonthPlays) -> String {
@@ -89,8 +89,12 @@ struct PlaysByMonthContent: View {
         Text(failure).foregroundStyle(.red)
       }
       if let year {
+        let narrowNames = Dictionary(
+          uniqueKeysWithValues: year.months.map { (name(of: $0), narrowName(of: $0)) })
+        // The bars are placed by the month and not by its date, so that a bar stays where it is
+        // when the year changes, and grows or shrinks to the plays of the other year.
         Chart(year.months) { month in
-          BarMark(x: .value("Month", month.start, unit: .month), y: .value("Plays", month.plays))
+          BarMark(x: .value("Month", name(of: month)), y: .value("Plays", month.plays))
             // The month that is not over has a lighter bar and says so, so it is not only a color.
             .opacity(month.month == year.partialMonth ? 0.5 : 1)
             .annotation(position: .top) {
@@ -100,10 +104,16 @@ struct PlaysByMonthContent: View {
             .accessibilityValue("\(month.plays.formatted()) plays")
         }
         .chartXAxis {
-          AxisMarks(values: .stride(by: .month)) {
-            AxisValueLabel(format: monthStyle)
+          AxisMarks(values: .automatic) { value in
+            AxisValueLabel {
+              if let name = value.as(String.self) {
+                Text(narrowNames[name] ?? name)
+              }
+            }
           }
         }
+        // Reduce Motion is respected by the system.
+        .animation(.smooth, value: year)
         .chartYAxisLabel("Plays")
         .frame(minHeight: 200)
         caption(of: year)
