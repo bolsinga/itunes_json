@@ -77,7 +77,23 @@ struct PlaysByMonthContent: View {
   }
 
   private func name(of month: MonthPlays) -> String {
+    Self.name(of: month, timeZone: timeZone)
+  }
+
+  static func name(of month: MonthPlays, timeZone: TimeZone) -> String {
     month.start.formatted(Date.FormatStyle(timeZone: timeZone).month(.wide))
+  }
+
+  /// What the pointer on the bar of a month says, from the name of the month.
+  static func tooltip(for key: String, in year: YearMonths, timeZone: TimeZone)
+    -> ChartTooltipContent?
+  {
+    guard let month = year.months.first(where: { name(of: $0, timeZone: timeZone) == key })
+    else { return nil }
+    let plays = "\(month.plays.formatted()) plays"
+    return ChartTooltipContent(
+      title: "\(key) \(String(year.year))",
+      lines: [month.month == year.partialMonth ? "\(plays), so far" : plays])
   }
 
   var body: some View {
@@ -118,6 +134,7 @@ struct PlaysByMonthContent: View {
             }
           }
         }
+        .barHover { Self.tooltip(for: $0, in: year, timeZone: timeZone) }
         // Reduce Motion is respected by the system.
         .animation(.smooth, value: year)
         // The axis is the same for every year, so it does not change while the bars animate to
