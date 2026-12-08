@@ -7,17 +7,17 @@
 
 import Foundation
 
-/// A day of a year that is not a leap day: February has 28 days, so that the days of the years
-/// that are compared are the same in all of them.
+/// A day of a year, without the year. February has 29 days, so that its last day can be chosen. A
+/// year that has no February 29 has the plays through it of February 28.
 public struct MonthDay: Sendable, Hashable {
   /// 1 for January to 12 for December.
   public var month: Int
   public var day: Int
 
-  /// The days of a month. February has 28, since February 29 is left out.
+  /// The days of a month in a leap year.
   public static func days(in month: Int) -> Int {
     switch month {
-    case 2: 28
+    case 2: 29
     case 4, 6, 9, 11: 30
     default: 31
     }
@@ -33,7 +33,7 @@ public struct MonthDay: Sendable, Hashable {
 /// The dated plays of one year from January 1 through a day.
 public struct YearToDate: Sendable, Hashable, Identifiable {
   public var year: Int
-  /// The dated plays in the window, with February 29 left out.
+  /// The dated plays in the window.
   public var plays: Int
   /// 0 to 1. The plays of the window that have no time, which are not in `plays`.
   public var undatedShare: Double
@@ -86,7 +86,8 @@ extension ListeningHistory {
   }
 
   /// The dated plays of each year from January 1 through a day, in the time zone of the policy.
-  /// February 29 is left out of every year, so that a window has the same days in all of them.
+  /// A leap year has February 29 in a window that is through it or after it, and so one more day
+  /// than the other years. Through February 29, a year that has none is through February 28.
   /// - Parameter through: The last day of the window. The default is the latest day that a
   ///   snapshot was made after, or today when no snapshot has a date.
   /// - Parameter now: Today, for the default.
@@ -104,32 +105,29 @@ extension ListeningHistory {
     }
     let years = (firstYear...lastYear).map { year -> YearToDate in
       let start = startOfYear(year, in: calendar)
-      let dayStart = calendar.date(from: DateComponents(year: year, month: day.month, day: day.day))
+      let dayStart = calendar.date(
+        from: DateComponents(
+          year: year, month: day.month,
+          day: day.month == 2 && day.day == 29 && !Self.isLeap(year) ? 28 : day.day))
       // A snapshot of a day is a time in that day, so only one of a later day is known to be after
       // this one.
       let end = dayStart.flatMap { calendar.date(byAdding: .day, value: 1, to: $0) }
       guard let end else {
         return YearToDate(year: year, plays: 0, undatedShare: 0, observed: false)
       }
-      var windows = [firstRow(notBefore: start)..<firstRow(notBefore: end)]
-      // The leap day is left out when the window has it.
-      if day.month >= 3,
-        let leap = calendar.date(from: DateComponents(year: year, month: 2, day: 29)),
-        calendar.component(.month, from: leap) == 2
-      {
-        let rows =
-          firstRow(notBefore: leap)..<firstRow(notBefore: startOfMonth(year, 3, in: calendar))
-        windows = [
-          windows[0].lowerBound..<rows.lowerBound, rows.upperBound..<windows[0].upperBound,
-        ]
-      }
-      let dated = windows.reduce(0) { $0 + $1.count }
-      let undated = windows.reduce(0) { $0 + plays[$1].reduce(0) { $0 + $1 - 1 } }
+      let rows = firstRow(notBefore: start)..<firstRow(notBefore: end)
+      let dated = rows.count
+      let undated = plays[rows].reduce(0) { $0 + $1 - 1 }
       let total = dated + undated
       return YearToDate(
         year: year, plays: dated, undatedShare: total == 0 ? 0 : Double(undated) / Double(total),
         observed: last.map { $0 >= end } ?? false)
     }
     return YearsToDate(through: day, years: years, lastSnapshot: last)
+  }
+
+  /// Whether a year has February 29.
+  public static func isLeap(_ year: Int) -> Bool {
+    year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
   }
 }

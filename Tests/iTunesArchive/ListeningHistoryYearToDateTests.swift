@@ -46,23 +46,39 @@ struct ListeningHistoryYearToDateTests {
     #expect(result.through == MonthDay(month: 3, day: 14))
   }
 
-  @Test func theLeapDayIsLeftOutOfAWindowThatHasIt() throws {
+  @Test func theLeapDayIsInTheWindowsThatGoThroughIt() throws {
     // 2024 is a leap year. One play on February 28, one on February 29 and one on March 1.
     let history = try make([
       ("2024-02-28T10:00:00Z", 1), ("2024-02-29T10:00:00Z", 1), ("2024-03-01T10:00:00Z", 1),
       ("2023-02-28T10:00:00Z", 1), ("2023-03-01T10:00:00Z", 1),
     ])
-    #expect(plays(history, through: MonthDay(month: 3, day: 1)) == [2, 2])
     #expect(plays(history, through: MonthDay(month: 2, day: 28)) == [1, 1])
-    // After the day, the leap day is in nothing either.
-    #expect(plays(history, through: MonthDay(month: 12, day: 31)) == [2, 2])
+    // Through February 29, a year that has none is through February 28.
+    #expect(plays(history, through: MonthDay(month: 2, day: 29)) == [1, 2])
+    #expect(plays(history, through: MonthDay(month: 3, day: 1)) == [2, 3])
+    #expect(plays(history, through: MonthDay(month: 12, day: 31)) == [2, 3])
+  }
+
+  @Test func aYearWithNoLeapDayIsObservedThroughFebruary29ByASnapshotOfMarch1() throws {
+    let history = try make(
+      [("2023-02-27T10:00:00Z", 1)], snapshots: ["2023-03-01T00:00:00Z"])
+    let result = history.yearsToDate(through: MonthDay(month: 2, day: 29))
+    #expect(result.years.map(\.observed) == [true])
+    #expect(
+      history.yearsToDate(through: MonthDay(month: 3, day: 1)).years.map(\.observed) == [false])
   }
 
   @Test func aDayThatIsNotADayIsTheNearestDay() {
-    #expect(MonthDay(month: 2, day: 29) == MonthDay(month: 2, day: 28))
+    #expect(MonthDay(month: 2, day: 29) == MonthDay(month: 2, day: 29))
+    #expect(MonthDay(month: 2, day: 30) == MonthDay(month: 2, day: 29))
     #expect(MonthDay(month: 13, day: 0) == MonthDay(month: 12, day: 1))
     #expect(MonthDay(month: 4, day: 31) == MonthDay(month: 4, day: 30))
-    #expect(MonthDay.days(in: 2) == 28)
+    #expect(MonthDay.days(in: 2) == 29)
+  }
+
+  @Test func theLeapYearsAreTheOnesThatHaveFebruary29() {
+    #expect(ListeningHistory.isLeap(2024) && ListeningHistory.isLeap(2000))
+    #expect(!ListeningHistory.isLeap(2023) && !ListeningHistory.isLeap(1900))
   }
 
   @Test func aWindowIsObservedOnlyWhenASnapshotIsOfALaterDay() throws {

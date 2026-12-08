@@ -41,9 +41,14 @@ extension YearsToDate {
   /// compares, and which windows are not complete.
   func notes(locale: Locale = .current) -> [String] {
     let day = dayName(locale: locale)
-    var notes = [
-      "Plays that have a time, from January 1 through \(day) of each year. February 29 is left out."
-    ]
+    var notes = ["Plays that have a time, from January 1 through \(day) of each year."]
+    // A leap year has a day more in a window that goes through February 29.
+    let leapYears = years.filter { ListeningHistory.isLeap($0.year) }.map { String($0.year) }
+    if through.month > 2 || (through.month == 2 && through.day == 29), !leapYears.isEmpty {
+      notes.append(
+        "\(leapYears.formatted(.list(type: .and))) \(leapYears.count == 1 ? "has" : "have") February 29, one more day than the other years."
+      )
+    }
     if let rank = newestObservedPlace {
       let plays = rank.year.plays.formatted()
       if rank.place == 1 {

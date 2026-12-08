@@ -103,12 +103,29 @@ struct YearsToDateNotesTests {
       YearToDate(year: 2024, plays: 900, undatedShare: 0, observed: true),
       YearToDate(year: 2025, plays: 1_200, undatedShare: 0, observed: true),
     ]).notes(locale: en)
-    #expect(notes[0].contains("through December 6") && notes[0].contains("February 29"))
+    #expect(notes[0] == "Plays that have a time, from January 1 through December 6 of each year.")
+    #expect(notes[1] == "2024 has February 29, one more day than the other years.")
     #expect(
-      notes[1]
+      notes[2]
         == "2025 is place 2 of 3 years by plays through December 6 (1,200 plays). The most is 2023 with 1,600."
     )
-    #expect(notes.count == 2)
+    #expect(notes.count == 3)
+  }
+
+  @Test func aWindowBeforeFebruary29HasNoNoteAboutIt() {
+    let before = YearsToDate(
+      through: MonthDay(month: 2, day: 28),
+      years: [YearToDate(year: 2024, plays: 5, undatedShare: 0, observed: true)], lastSnapshot: nil)
+    #expect(before.notes(locale: en).count == 1)
+    let through = YearsToDate(
+      through: MonthDay(month: 2, day: 29),
+      years: [
+        YearToDate(year: 2020, plays: 5, undatedShare: 0, observed: true),
+        YearToDate(year: 2024, plays: 5, undatedShare: 0, observed: true),
+      ], lastSnapshot: nil)
+    #expect(
+      through.notes(locale: en)[1]
+        == "2020 and 2024 have February 29, one more day than the other years.")
   }
 
   @Test func theNewestObservedYearCanHaveTheMost() {
@@ -116,7 +133,7 @@ struct YearsToDateNotesTests {
       YearToDate(year: 2024, plays: 900, undatedShare: 0, observed: true),
       YearToDate(year: 2025, plays: 1_200, undatedShare: 0, observed: true),
     ]).notes(locale: en)
-    #expect(notes[1] == "2025 has the most plays of 2 years through December 6: 1,200.")
+    #expect(notes.last == "2025 has the most plays of 2 years through December 6: 1,200.")
   }
 
   @Test func equalPlaysPlaceTheEarlierYearFirst() {
@@ -134,10 +151,10 @@ struct YearsToDateNotesTests {
       YearToDate(year: 2025, plays: 1_200, undatedShare: 0, observed: true),
       YearToDate(year: 2026, plays: 50, undatedShare: 0, observed: false),
     ]).notes(locale: en)
-    #expect(notes[1].hasPrefix("2025 has the most plays of 2 years"))
+    #expect(notes.contains { $0.hasPrefix("2025 has the most plays of 2 years") })
     #expect(
-      notes[2].hasPrefix(
-        "2026 is not observed through December 6: the last snapshot is of December 7")
+      notes.last?.hasPrefix(
+        "2026 is not observed through December 6: the last snapshot is of December 7") == true
     )
   }
 
