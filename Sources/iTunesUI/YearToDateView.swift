@@ -131,6 +131,17 @@ struct YearToDateContent: View {
     }
   }
 
+  /// What the pointer on the bar of a year says, from the year.
+  static func tooltip(for key: String, in result: YearsToDate, locale: Locale = .current)
+    -> ChartTooltipContent?
+  {
+    result.years.first { String($0.year) == key }.map {
+      var lines = ["\($0.plays.formatted()) plays through \(result.dayName(locale: locale))"]
+      if !$0.observed { lines.append("not observed") }
+      return ChartTooltipContent(title: key, lines: lines)
+    }
+  }
+
   private func chart(of result: YearsToDate) -> some View {
     let newest = result.years.last?.year
     let top = PlaysByMonthContent.axisTop(for: result.years.map(\.plays).max() ?? 0)
@@ -154,6 +165,7 @@ struct YearToDateContent: View {
     }
     .chartYScale(domain: 0...top)
     .chartYAxisLabel("Plays")
+    .barHover { Self.tooltip(for: $0, in: result) }
     // Nothing animates when the day changes, so the axis does not change while the bars do.
     .transaction { $0.animation = nil }
     .frame(minHeight: 240)

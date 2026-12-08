@@ -157,6 +157,30 @@ struct YearsToDateNotesTests {
   }
 }
 
+@MainActor
+struct YearToDateTooltipTests {
+  private let result = YearsToDate(
+    through: MonthDay(month: 12, day: 6),
+    years: [
+      YearToDate(year: 2025, plays: 1_200, undatedShare: 0, observed: true),
+      YearToDate(year: 2026, plays: 50, undatedShare: 0, observed: false),
+    ], lastSnapshot: nil)
+
+  @Test func aYearSaysItsPlaysThroughTheDay() {
+    let tooltip = YearToDateContent.tooltip(
+      for: "2025", in: result, locale: Locale(identifier: "en_US"))
+    #expect(
+      tooltip == ChartTooltipContent(title: "2025", lines: ["1,200 plays through December 6"]))
+  }
+
+  @Test func aYearThatIsNotObservedSaysSo() {
+    let tooltip = YearToDateContent.tooltip(
+      for: "2026", in: result, locale: Locale(identifier: "en_US"))
+    #expect(tooltip?.lines == ["50 plays through December 6", "not observed"])
+    #expect(YearToDateContent.tooltip(for: "1999", in: result) == nil)
+  }
+}
+
 struct YearsToDateMarkdownTests {
   @Test func theNewestYearIsFirstAndEachRowSaysIfItIsObserved() {
     let result = YearsToDate(
