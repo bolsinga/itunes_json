@@ -96,6 +96,10 @@ struct OverTimeContent: View {
   static let defaultLimit = 5
 
   @Environment(\.colorScheme) private var colorScheme
+  /// The dot that the pointer is on.
+  @State private var hovered: Hovered?
+  /// The size of the tooltip, which places it.
+  @State private var tooltipSize = CGSize(width: 160, height: 40)
 
   let ranking: RankingOverTime?
   /// The years that have plays, for the year of the months.
@@ -342,6 +346,115 @@ struct OverTimeContent: View {
     } ?? String(place.year)
   }
 
+  /// A dot of a line, and where it is in the chart.
+  private struct Hovered: Equatable {
+    let item: Int
+    let place: Int
+    let at: CGPoint
+  }
+
+  /// How close the pointer has to be to a dot to be on it.
+  static let hoverRadius: CGFloat = 14
+
+  /// The index of the nearest of some points that is within `radius` of a location, or nil. The
+  /// nearer of two that are as far is the first.
+  static func nearest(to location: CGPoint, among points: [CGPoint], within radius: CGFloat)
+    -> Int?
+  {
+    var best: (index: Int, distance: CGFloat)?
+    for (index, point) in points.enumerated() {
+      let distance = hypot(point.x - location.x, point.y - location.y)
+      if distance <= radius, distance < (best?.distance ?? .infinity) {
+        best = (index, distance)
+      }
+    }
+    return best?.index
+  }
+
+  /// The dot that the pointer is on. A dot below the chart is where its arrow is.
+  private func dot(
+    at location: CGPoint, in ranking: RankingOverTime, proxy: ChartProxy, frame: CGRect
+  )
+    -> Hovered?
+  {
+    let lowest = Self.lowestPlace(for: limit)
+    var found = [(item: Int, place: Int)]()
+    var points = [CGPoint]()
+    for (itemIndex, item) in ranking.items.enumerated() {
+      for (placeIndex, place) in item.ranks.enumerated() {
+        guard let rank = place.rank,
+          let position = proxy.position(
+            for: (x: Double(place.position), y: -Double(min(rank, lowest))))
+        else { continue }
+        found.append((itemIndex, placeIndex))
+        points.append(CGPoint(x: frame.minX + position.x, y: frame.minY + position.y))
+      }
+    }
+    guard let index = Self.nearest(to: location, among: points, within: Self.hoverRadius) else {
+      return nil
+    }
+    return Hovered(item: found[index].item, place: found[index].place, at: points[index])
+  }
+
+  /// What a dot is: the name of its item, and its place and plays in its period.
+  private func tooltip(for hovered: Hovered, in ranking: RankingOverTime) -> some View {
+    let item = ranking.items[hovered.item]
+    let place = item.ranks[hovered.place]
+    return VStack(alignment: .leading, spacing: 2) {
+      Text(item.artist.map { "\(item.title) (\($0))" } ?? item.title).bold()
+      Text(
+        "Place \(place.rank ?? 0) in \(label(of: place)), \(place.plays.formatted()) plays"
+      )
+      .foregroundStyle(.secondary)
+    }
+    .font(.caption)
+    .padding(6)
+    .background(.regularMaterial, in: .rect(cornerRadius: 6))
+    .shadow(radius: 2)
+    .fixedSize()
+  }
+
+  /// The pointer picks a dot, which gets a ring and says what it is.
+  private func hoverOverlay(of ranking: RankingOverTime, proxy: ChartProxy) -> some View {
+    GeometryReader { geometry in
+      if let plot = proxy.plotFrame {
+        let frame = geometry[plot]
+        ZStack(alignment: .topLeading) {
+          Color.clear.contentShape(Rectangle())
+            .onContinuousHover { phase in
+              switch phase {
+              case .active(let location):
+                let found = dot(at: location, in: ranking, proxy: proxy, frame: frame)
+                if found != hovered { hovered = found }
+              case .ended:
+                if hovered != nil { hovered = nil }
+              }
+            }
+          if let hovered, hovered.item < ranking.items.count,
+            hovered.place < ranking.items[hovered.item].ranks.count
+          {
+            Circle().stroke(color(at: hovered.item), lineWidth: 2)
+              .frame(width: 16, height: 16).position(hovered.at).allowsHitTesting(false)
+            // The text is above the dot, on its right, and on its left near the right of the
+            // chart. Its middle is placed from its measured size, and it stays in the chart.
+            let flip = hovered.at.x > geometry.size.width * 0.6
+            let size = tooltipSize
+            tooltip(for: hovered, in: ranking)
+              .onGeometryChange(for: CGSize.self, of: \.size) { tooltipSize = $0 }
+              .position(
+                x: min(
+                  max(
+                    flip ? hovered.at.x - 14 - size.width / 2 : hovered.at.x + 14 + size.width / 2,
+                    size.width / 2), max(geometry.size.width - size.width / 2, size.width / 2)),
+                y: max(hovered.at.y - 14 - size.height / 2, size.height / 2)
+              )
+              .allowsHitTesting(false)
+          }
+        }
+      }
+    }
+  }
+
   private func chart(of ranking: RankingOverTime) -> some View {
     let lowest = Self.lowestPlace(for: limit)
     let keys = ranking.items.map { Self.key(of: $0) }
@@ -413,6 +526,7 @@ struct OverTimeContent: View {
       }
     }
     .chartYAxisLabel("Place")
+    .chartOverlay { proxy in hoverOverlay(of: ranking, proxy: proxy) }
     // The scales do not change with the data, and nothing animates when a picker changes.
     .transaction { $0.animation = nil }
     .frame(minHeight: 260)

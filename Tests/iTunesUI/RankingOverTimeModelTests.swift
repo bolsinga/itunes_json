@@ -145,6 +145,15 @@ struct OverTimeContentTests {
     #expect(OverTimeContent.validLimit(0) == 5)
   }
 
+  @Test func thePointerIsOnTheNearestDotThatIsCloseEnough() {
+    let dots = [CGPoint(x: 10, y: 10), CGPoint(x: 40, y: 10), CGPoint(x: 42, y: 12)]
+    #expect(OverTimeContent.nearest(to: CGPoint(x: 12, y: 10), among: dots, within: 14) == 0)
+    #expect(OverTimeContent.nearest(to: CGPoint(x: 41, y: 11), among: dots, within: 14) == 1)
+    #expect(OverTimeContent.nearest(to: CGPoint(x: 43, y: 12), among: dots, within: 14) == 2)
+    #expect(OverTimeContent.nearest(to: CGPoint(x: 100, y: 100), among: dots, within: 14) == nil)
+    #expect(OverTimeContent.nearest(to: .zero, among: [], within: 14) == nil)
+  }
+
   @Test func noTwoOfTheFirstTwentyFourLinesLookAlike() {
     let looks = (0..<24).map { OverTimeContent.look(at: $0) }
     #expect(Set(looks.map { [$0.colorSlot, $0.shapeSlot] }).count == 24)
