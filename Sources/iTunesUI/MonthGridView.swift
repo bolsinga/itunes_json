@@ -5,7 +5,6 @@
 //  Created by Greg Bolsinga on 12/7/26.
 //
 
-import Charts
 import SwiftUI
 import iTunesArchive
 
@@ -165,82 +164,66 @@ struct MonthGridContent: View {
     }
   }
 
+  /// A cell of the grid: the plays as a number on a rounded rectangle that is bigger than the
+  /// number, in the color of the plays. A month with no plays is the background and has no number.
+  private func cell(plays: Int, busiest: Int, label: String) -> some View {
+    let shade = Self.shade(plays: plays, busiest: busiest)
+    return RoundedRectangle(cornerRadius: 4)
+      .fill(plays == 0 ? Color.secondary.opacity(0.08) : fill(shade))
+      .frame(maxWidth: .infinity, minHeight: 30)
+      .overlay {
+        if plays > 0 {
+          Text(plays.formatted()).font(.callout).monospacedDigit().foregroundStyle(
+            textColor(shade))
+        }
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(label)
+      .accessibilityValue("\(plays.formatted()) plays")
+  }
+
+  /// The names of the items and of the months, and a cell for each. The plays of the year of an
+  /// item are at the right, and the plays of all the items in a month are at the bottom. They are
+  /// text and not cells, so that they are not read as one.
   private func chart(of grid: MonthGrid) -> some View {
     let busiest = grid.busiestCell
-    let months = Array(1...12)
-    let columns = months.map { monthName($0) } + [Self.totalColumn]
-    let rowKeys = grid.rows.map { String($0.id) } + [Self.totalKey]
-    let titles = Dictionary(
-      grid.rows.map { (String($0.id), $0.title) }, uniquingKeysWith: { first, _ in first })
-    return Chart {
+    return Grid(horizontalSpacing: 3, verticalSpacing: 3) {
+      GridRow {
+        Color.clear.frame(width: 0, height: 0)
+        ForEach(1...12, id: \.self) { month in
+          VStack(spacing: 0) {
+            Text(monthName(month))
+            if month == grid.partialMonth { Text("so far").font(.caption2) }
+          }
+          .font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+        }
+        Text("Total").font(.caption).foregroundStyle(.secondary)
+      }
       ForEach(grid.rows) { row in
-        ForEach(months, id: \.self) { month in
-          let plays = row.months[month - 1]
-          let shade = Self.shade(plays: plays, busiest: busiest)
-          RectangleMark(
-            x: .value("Month", monthName(month)), y: .value("Name", String(row.id)),
-            width: .ratio(0.94), height: .ratio(0.9)
-          )
-          // A month without plays is the background with an outline, so it is not a pale cell.
-          .foregroundStyle(plays == 0 ? Color.secondary.opacity(0.08) : fill(shade))
-          .annotation(position: .overlay) {
-            if plays > 0 {
-              Text(plays.formatted()).font(.caption2).foregroundStyle(textColor(shade))
-            }
+        GridRow {
+          Text(row.title).lineLimit(1).truncationMode(.middle)
+            .frame(maxWidth: 180, alignment: .trailing).help(row.title)
+          ForEach(1...12, id: \.self) { month in
+            cell(
+              plays: row.months[month - 1], busiest: busiest,
+              label: "\(row.title), \(monthName(month))")
           }
-          .accessibilityLabel(row.title)
-          .accessibilityValue("\(monthName(month)), \(plays.formatted()) plays")
-        }
-        // The plays of the year are text and not a cell, so that they are not read as one.
-        RectangleMark(x: .value("Month", Self.totalColumn), y: .value("Name", String(row.id)))
-          .foregroundStyle(.clear)
-          .annotation(position: .overlay) {
-            Text(row.totalPlays.formatted()).font(.caption2.bold()).foregroundStyle(.secondary)
-          }
-          .accessibilityLabel(row.title)
-          .accessibilityValue("\(row.totalPlays.formatted()) plays in the year")
-      }
-      ForEach(months, id: \.self) { month in
-        RectangleMark(x: .value("Month", monthName(month)), y: .value("Name", Self.totalKey))
-          .foregroundStyle(.clear)
-          .annotation(position: .overlay) {
-            Text(grid.monthTotals[month - 1].formatted()).font(.caption2.bold())
-              .foregroundStyle(.secondary)
-          }
-          .accessibilityLabel("All plays")
-          .accessibilityValue(
-            "\(monthName(month)), \(grid.monthTotals[month - 1].formatted()) plays")
-      }
-    }
-    .chartXScale(domain: columns)
-    .chartYScale(domain: rowKeys)
-    .chartXAxis {
-      AxisMarks(position: .top) { value in
-        AxisValueLabel {
-          if let name = value.as(String.self) {
-            if let partial = grid.partialMonth, name == monthName(partial) {
-              VStack(spacing: 0) {
-                Text(name)
-                Text("so far").font(.caption2)
-              }
-            } else {
-              Text(name)
-            }
-          }
+          Text(row.totalPlays.formatted()).font(.callout.bold()).foregroundStyle(.secondary)
+            .gridColumnAlignment(.trailing)
         }
       }
-    }
-    .chartYAxis {
-      AxisMarks(position: .leading) { value in
-        AxisValueLabel {
-          if let key = value.as(String.self) {
-            Text(key == Self.totalKey ? "All plays that month" : (titles[key] ?? ""))
-              .lineLimit(1).truncationMode(.middle).frame(maxWidth: 160, alignment: .trailing)
-          }
+      GridRow {
+        Text("All plays that month").font(.callout).foregroundStyle(.secondary)
+          .frame(alignment: .trailing)
+        ForEach(1...12, id: \.self) { month in
+          Text(grid.monthTotals[month - 1].formatted()).font(.callout.bold())
+            .foregroundStyle(.secondary).frame(maxWidth: .infinity)
+            .accessibilityLabel("All plays, \(monthName(month))")
         }
+        Text(grid.datedPlays.formatted()).font(.callout.bold()).foregroundStyle(.secondary)
       }
     }
-    .frame(height: CGFloat(grid.rows.count + 1) * 24 + 40)
+    .padding(.horizontal, 8)
   }
 
   /// The colors, from the fewest plays that a cell has to the most.
