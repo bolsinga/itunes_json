@@ -87,23 +87,26 @@ private struct Message: View {
   }
 }
 
+/// The counts, in one line across the window.
 private struct CountsView: View {
   let counts: ArchiveCounts
 
   var body: some View {
-    Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 6) {
-      row("Artists", counts.artists)
-      row("Albums", counts.albums)
-      row("Songs", counts.songs)
-      row("Plays", counts.plays)
+    HStack(spacing: 24) {
+      item("Artists", counts.artists)
+      item("Albums", counts.albums)
+      item("Songs", counts.songs)
+      item("Plays", counts.plays)
     }
+    .frame(maxWidth: .infinity)
   }
 
-  private func row(_ title: String, _ value: Int) -> some View {
-    GridRow {
+  private func item(_ title: String, _ value: Int) -> some View {
+    HStack(spacing: 6) {
       Text(title).foregroundStyle(.secondary)
-      Text(value.formatted()).monospacedDigit().gridColumnAlignment(.trailing)
+      Text(value.formatted()).monospacedDigit()
     }
+    .accessibilityElement(children: .combine)
   }
 }
 

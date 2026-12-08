@@ -65,6 +65,22 @@ struct PlaysPerYearContent: View {
     }
   }
 
+  /// What the pointer on the bar of a year says in the chart of plays, from the year.
+  static func playsTooltip(for key: String, in years: [YearPlays]) -> ChartTooltipContent? {
+    years.first { String($0.year) == key }.map {
+      ChartTooltipContent(
+        title: key,
+        lines: ["\($0.plays.formatted()) plays", "Play time: \($0.formattedPlayTime())"])
+    }
+  }
+
+  /// What the pointer on the bar of a year says in the chart of snapshots, from the year.
+  static func snapshotsTooltip(for key: String, in years: [YearPlays]) -> ChartTooltipContent? {
+    years.first { String($0.year) == key }.map {
+      ChartTooltipContent(title: key, lines: ["\($0.snapshots.formatted()) snapshots"])
+    }
+  }
+
   /// The height of a bar. Time is in hours, so the axis reads in units that fit.
   private func value(of year: YearPlays) -> Double {
     switch selectedMeasure {
@@ -121,6 +137,7 @@ struct PlaysPerYearContent: View {
       .chartXAxis { AxisMarks(values: labelledYears) }
       .chartYAxis { yAxis }
       .chartYAxisLabel(selectedMeasure == .plays ? "Plays" : "Hours")
+      .barHover { Self.playsTooltip(for: $0, in: years) }
       .frame(minHeight: 160, maxHeight: 280)
       // How often the archive was read in each year, to compare with the plays above. A year
       // with few snapshots has its plays dated by few readings.
@@ -135,6 +152,7 @@ struct PlaysPerYearContent: View {
       .chartXAxis { AxisMarks(values: labelledYears) }
       .chartYAxis { yAxis }
       .chartYAxisLabel("Snapshots")
+      .barHover { Self.snapshotsTooltip(for: $0, in: years) }
       .frame(height: 100)
       List(years.reversed()) { year in
         HStack {

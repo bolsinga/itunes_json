@@ -177,6 +177,7 @@ struct MonthGridContent: View {
             textColor(shade))
         }
       }
+      .help("\(label): \(plays.formatted()) plays")
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(label)
       .accessibilityValue("\(plays.formatted()) plays")

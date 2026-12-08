@@ -98,8 +98,6 @@ struct OverTimeContent: View {
   @Environment(\.colorScheme) private var colorScheme
   /// The dot that the pointer is on.
   @State private var hovered: Hovered?
-  /// The size of the tooltip, which places it.
-  @State private var tooltipSize = CGSize(width: 160, height: 40)
 
   let ranking: RankingOverTime?
   /// The years that have plays, for the year of the months.
@@ -397,21 +395,12 @@ struct OverTimeContent: View {
   }
 
   /// What a dot is: the name of its item, and its place and plays in its period.
-  private func tooltip(for hovered: Hovered, in ranking: RankingOverTime) -> some View {
+  private func tooltip(for hovered: Hovered, in ranking: RankingOverTime) -> ChartTooltipContent {
     let item = ranking.items[hovered.item]
     let place = item.ranks[hovered.place]
-    return VStack(alignment: .leading, spacing: 2) {
-      Text(item.artist.map { "\(item.title) (\($0))" } ?? item.title).bold()
-      Text(
-        "Place \(place.rank ?? 0) in \(label(of: place)), \(place.plays.formatted()) plays"
-      )
-      .foregroundStyle(.secondary)
-    }
-    .font(.caption)
-    .padding(6)
-    .background(.regularMaterial, in: .rect(cornerRadius: 6))
-    .shadow(radius: 2)
-    .fixedSize()
+    return ChartTooltipContent(
+      title: item.artist.map { "\(item.title) (\($0))" } ?? item.title,
+      lines: ["Place \(place.rank ?? 0) in \(label(of: place)), \(place.plays.formatted()) plays"])
   }
 
   /// The pointer picks a dot, which gets a ring and says what it is.
@@ -435,20 +424,9 @@ struct OverTimeContent: View {
           {
             Circle().stroke(color(at: hovered.item), lineWidth: 2)
               .frame(width: 16, height: 16).position(hovered.at).allowsHitTesting(false)
-            // The text is above the dot, on its right, and on its left near the right of the
-            // chart. Its middle is placed from its measured size, and it stays in the chart.
-            let flip = hovered.at.x > geometry.size.width * 0.6
-            let size = tooltipSize
-            tooltip(for: hovered, in: ranking)
-              .onGeometryChange(for: CGSize.self, of: \.size) { tooltipSize = $0 }
-              .position(
-                x: min(
-                  max(
-                    flip ? hovered.at.x - 14 - size.width / 2 : hovered.at.x + 14 + size.width / 2,
-                    size.width / 2), max(geometry.size.width - size.width / 2, size.width / 2)),
-                y: max(hovered.at.y - 14 - size.height / 2, size.height / 2)
-              )
-              .allowsHitTesting(false)
+            PlacedTooltip(
+              content: tooltip(for: hovered, in: ranking), anchor: hovered.at,
+              container: geometry.size)
           }
         }
       }
