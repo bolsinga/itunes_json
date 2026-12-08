@@ -128,19 +128,15 @@ extension ListeningHistory {
       }
       range = 0..<count
     case .months(let year):
-      var row = firstRow(notBefore: startOfYear(year, in: calendar))
-      let yearStart = row
-      for month in 1...12 {
-        let start = startOfMonth(year, month, in: calendar)
-        let end =
-          month == 12
-          ? startOfYear(year + 1, in: calendar) : startOfMonth(year, month + 1, in: calendar)
-        let next = firstRow(notBefore: end, from: row)
+      let months = monthRanges(of: year, in: calendar)
+      for (offset, month) in months.enumerated() {
         periods.append(
-          (RankingPeriod(year: year, month: month, undatedShare: 0), row..<next, start, end))
-        row = next
+          (
+            RankingPeriod(year: year, month: offset + 1, undatedShare: 0), month.rows, month.start,
+            month.end
+          ))
       }
-      range = yearStart..<row
+      range = months[0].rows.lowerBound..<months[11].rows.upperBound
     }
     guard limit > 0, !range.isEmpty else {
       return RankingOverTime(
@@ -193,7 +189,7 @@ extension ListeningHistory {
       subject: subject, scope: scope, periods: shown, items: items, partialPeriod: partial)
   }
 
-  private func itemCount(of subject: RankingSubject) -> Int {
+  func itemCount(of subject: RankingSubject) -> Int {
     switch subject {
     case .artist: artists.count
     case .album: albums.count
@@ -201,7 +197,7 @@ extension ListeningHistory {
     }
   }
 
-  private func key(of song: Int, by subject: RankingSubject) -> Int {
+  func key(of song: Int, by subject: RankingSubject) -> Int {
     switch subject {
     case .artist: songs[song].artist
     case .album: songs[song].album
@@ -218,7 +214,7 @@ extension ListeningHistory {
   }
 
   /// Whether one item comes before another: more plays first, then the title, then the index.
-  private func isBefore(
+  func isBefore(
     _ lhs: Int, plays lhsPlays: Int, _ rhs: Int, plays rhsPlays: Int, by subject: RankingSubject
   ) -> Bool {
     if lhsPlays != rhsPlays { return lhsPlays > rhsPlays }

@@ -17,6 +17,7 @@ public struct ReportsView: View {
     case months
     case onThisDate
     case overTime
+    case monthGrid
   }
 
   /// This is per window, so it is `@SceneStorage`, and it is stored as its raw value.
@@ -41,6 +42,7 @@ public struct ReportsView: View {
         Text("By Month").tag(Report.months.rawValue)
         Text("On This Date").tag(Report.onThisDate.rawValue)
         Text("Over Time").tag(Report.overTime.rawValue)
+        Text("Grid").tag(Report.monthGrid.rawValue)
       }
       .pickerStyle(.segmented)
       .labelsHidden()
@@ -50,6 +52,7 @@ public struct ReportsView: View {
       case .months: PlaysByMonthView(history: history, counts: counts)
       case .onThisDate: OnThisDateView(history: history, counts: counts)
       case .overTime: OverTimeView(history: history, counts: counts)
+      case .monthGrid: MonthGridView(history: history, counts: counts)
       }
     }
   }

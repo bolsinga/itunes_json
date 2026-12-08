@@ -86,6 +86,23 @@ extension ListeningHistory {
     return YearMonths(year: year, months: months, undated: undated, partialMonth: partial)
   }
 
+  /// The rows, the start and the end of each month of a year, January first. The rows of a month
+  /// are the ones between its start and its end, since the rows are in order of time.
+  func monthRanges(of year: Int, in calendar: Calendar) -> [(
+    rows: Range<Int>, start: Date, end: Date
+  )] {
+    var row = firstRow(notBefore: startOfYear(year, in: calendar))
+    return (1...12).map { month in
+      let start = startOfMonth(year, month, in: calendar)
+      let end =
+        month == 12
+        ? startOfYear(year + 1, in: calendar) : startOfMonth(year, month + 1, in: calendar)
+      let next = firstRow(notBefore: end, from: row)
+      defer { row = next }
+      return (row..<next, start, end)
+    }
+  }
+
   var calendar: Calendar {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = policy.timeZone
