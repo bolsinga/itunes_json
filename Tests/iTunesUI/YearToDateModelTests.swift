@@ -51,6 +51,12 @@ struct YearToDateModelTests {
     #expect(model.failure == nil)
   }
 
+  @Test func noPlaysShowNoYears() async throws {
+    let model = model(StubReader())
+    await model.load(policy: first, counts: nil, through: nil, now: now)
+    #expect(model.result?.years.isEmpty == true && model.failure == nil)
+  }
+
   @Test func noDayIsYesterday() async throws {
     let model = model(try await reader())
     // now is 2027-01-15 08:00 UTC.
