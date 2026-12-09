@@ -28,10 +28,9 @@ public final class YearToDateModel {
   }
 
   /// Shows the windows through a day in the history of the policy and the archive.
-  /// - Parameter through: The last day of the windows. nil is the latest day that a snapshot was
-  ///   made after.
+  /// - Parameter through: The last day of the windows. nil is yesterday.
   /// - Parameter counts: What the archive had when the plays were asked for.
-  /// - Parameter now: Today, for the day when no snapshot has a date.
+  /// - Parameter now: The time that is not over yet, which is today for the default.
   public func load(
     policy: ListeningPolicy, counts: ArchiveCounts?, through: MonthDay?, now: Date = .now
   ) async {

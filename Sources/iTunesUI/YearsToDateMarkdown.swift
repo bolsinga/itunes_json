@@ -9,7 +9,7 @@ import Foundation
 import iTunesArchive
 
 /// Formats the plays of each year from January 1 through a day as a Markdown heading and a table,
-/// the newest year first, with a note for each year that is not observed or counts fewer plays.
+/// the newest year first, with a note for each year that is not through the day yet or counts fewer plays.
 ///
 ///     years.formatted(.markdown())
 public struct YearsToDateMarkdown: FormatStyle, Sendable {
@@ -29,7 +29,7 @@ public struct YearsToDateMarkdown: FormatStyle, Sendable {
     for year in result.years.reversed() {
       let share = year.undatedShare.formatted(.percent.precision(.fractionLength(0)))
       lines.append(
-        "| \(year.year) | \(year.plays.formatted()) | \(share) | \(year.observed ? "observed" : "not observed") |"
+        "| \(year.year) | \(year.plays.formatted()) | \(share) | \(year.complete ? "complete" : "so far") |"
       )
     }
     lines.append("")
