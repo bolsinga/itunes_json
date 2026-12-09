@@ -78,6 +78,12 @@ struct RankingOverTimeModelTests {
     #expect(model.ranking?.scope == .months(year: 2025))
   }
 
+  @Test func noPlaysShowNoItems() async throws {
+    let model = RankingOverTimeModel(store: ListeningHistoryStore(reader: StubReader()))
+    await model.load(policy: first, counts: nil, subject: .artist, limit: 5, now: now)
+    #expect(model.ranking?.items.isEmpty == true && model.years.isEmpty && model.failure == nil)
+  }
+
   @Test func anotherSubjectOrLimitIsWorkedOutFromTheHistoryThatIsThere() async throws {
     let reader = try await reader()
     let model = RankingOverTimeModel(store: ListeningHistoryStore(reader: reader))
