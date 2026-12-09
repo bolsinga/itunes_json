@@ -13,6 +13,9 @@ import iTunesArchive
 public struct PlaysPerYearView: View {
   /// This is per window, so it is `@SceneStorage`, and it is stored as its raw value.
   @SceneStorage("playsPerYear.measure") private var measure = RankingMeasure.plays.rawValue
+  /// Whether the chart of the snapshots is shown, which the settings of the app choose.
+  @AppStorage(ListeningSettings.showSnapshotsKey) private var showSnapshots = ListeningSettings
+    .defaultShowSnapshots
 
   @Environment(\.copyMarkdown) private var copyMarkdown
   @Environment(\.exportMarkdown) private var exportMarkdown
@@ -32,7 +35,7 @@ public struct PlaysPerYearView: View {
 
   public var body: some View {
     PlaysPerYearContent(
-      years: model.years, failure: model.failure,
+      years: model.years, failure: model.failure, showSnapshots: showSnapshots,
       measure: $measure.showing { RankingMeasure.validRaw($0, fallback: .plays) },
       copy: copyMarkdown.map { action in { action.perform(markdown) } },
       export: exportMarkdown.map { action in { action.perform(markdown) } }
@@ -41,7 +44,9 @@ public struct PlaysPerYearView: View {
   }
 
   private var markdown: String {
-    model.years.formatted(.markdown(title: PlaysPerYearContent.title(of: selectedMeasure)))
+    model.years.formatted(
+      .markdown(
+        title: PlaysPerYearContent.title(of: selectedMeasure), showsSnapshots: showSnapshots))
   }
 }
 
@@ -49,6 +54,7 @@ public struct PlaysPerYearView: View {
 struct PlaysPerYearContent: View {
   let years: [YearPlays]
   let failure: String?
+  let showSnapshots: Bool
   @Binding var measure: String
   let copy: (() -> Void)?
   let export: (() -> Void)?
@@ -139,21 +145,23 @@ struct PlaysPerYearContent: View {
       .chartYAxisLabel(selectedMeasure == .plays ? "Plays" : "Hours")
       .barHover { Self.playsTooltip(for: $0, in: years) }
       .frame(minHeight: 160, maxHeight: 280)
-      // How often the archive was read in each year, to compare with the plays above. A year
-      // with few snapshots has its plays dated by few readings.
-      Chart(years) { year in
-        BarMark(
-          x: .value("Year", String(year.year)), y: .value("Snapshots", Double(year.snapshots))
-        )
-        .foregroundStyle(.secondary)
-        .accessibilityLabel(String(year.year))
-        .accessibilityValue("\(year.snapshots.formatted()) snapshots")
+      if showSnapshots {
+        // How often the archive was read in each year, to compare with the plays above. A year
+        // with few snapshots has its plays dated by few readings.
+        Chart(years) { year in
+          BarMark(
+            x: .value("Year", String(year.year)), y: .value("Snapshots", Double(year.snapshots))
+          )
+          .foregroundStyle(.secondary)
+          .accessibilityLabel(String(year.year))
+          .accessibilityValue("\(year.snapshots.formatted()) snapshots")
+        }
+        .chartXAxis { AxisMarks(values: labelledYears) }
+        .chartYAxis { yAxis }
+        .chartYAxisLabel("Snapshots")
+        .barHover { Self.snapshotsTooltip(for: $0, in: years) }
+        .frame(height: 100)
       }
-      .chartXAxis { AxisMarks(values: labelledYears) }
-      .chartYAxis { yAxis }
-      .chartYAxisLabel("Snapshots")
-      .barHover { Self.snapshotsTooltip(for: $0, in: years) }
-      .frame(height: 100)
       List(years.reversed()) { year in
         HStack {
           Text(String(year.year)).monospacedDigit()
@@ -168,8 +176,10 @@ struct PlaysPerYearContent: View {
               time
               plays.font(.caption).foregroundStyle(.secondary)
             }
-            Text("\(year.snapshots.formatted()) snapshots")
-              .font(.caption).foregroundStyle(.secondary)
+            if showSnapshots {
+              Text("\(year.snapshots.formatted()) snapshots")
+                .font(.caption).foregroundStyle(.secondary)
+            }
           }
           .monospacedDigit()
         }
@@ -184,11 +194,20 @@ struct PlaysPerYearContent: View {
       YearPlays(year: 2022, plays: 900, playTime: 216_000_000, snapshots: 12),
       YearPlays(year: 2023, plays: 0, playTime: 0, snapshots: 0),
       YearPlays(year: 2024, plays: 1500, playTime: 360_000_000, snapshots: 300),
-    ], failure: nil, measure: .constant("plays"), copy: {}, export: {})
+    ], failure: nil, showSnapshots: false, measure: .constant("plays"), copy: {}, export: {})
+}
+
+#Preview("With the snapshots") {
+  PlaysPerYearContent(
+    years: [
+      YearPlays(year: 2022, plays: 900, playTime: 216_000_000, snapshots: 12),
+      YearPlays(year: 2023, plays: 0, playTime: 0, snapshots: 0),
+      YearPlays(year: 2024, plays: 1500, playTime: 360_000_000, snapshots: 300),
+    ], failure: nil, showSnapshots: true, measure: .constant("plays"), copy: {}, export: {})
 }
 
 #Preview("Failed") {
   PlaysPerYearContent(
-    years: [], failure: "The archive was left in the middle of an update.",
+    years: [], failure: "The archive was left in the middle of an update.", showSnapshots: false,
     measure: .constant("time"), copy: nil, export: nil)
 }

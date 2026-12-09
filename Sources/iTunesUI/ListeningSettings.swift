@@ -16,6 +16,12 @@ public enum ListeningSettings {
   /// The year that the history starts in. 0 is all of the history.
   public static let defaultSinceYear = 2015
 
+  /// Where it is kept, for `@AppStorage`: whether By Year shows the snapshots of each year: a
+  /// chart, a count in each row of its list and a column of its Markdown. The snapshots are how the plays were found, which is for looking into the plays and not
+  /// for looking at the music, so it is off to begin with.
+  public static let showSnapshotsKey = "reports.showSnapshots"
+  public static let defaultShowSnapshots = false
+
   /// The policy for a year. A year that is not one, such as 0 or a negative number, is all of the
   /// history.
   public static func policy(sinceYear: Int, timeZone: TimeZone = .current) -> ListeningPolicy {
