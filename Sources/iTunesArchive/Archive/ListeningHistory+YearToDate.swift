@@ -16,8 +16,14 @@ public struct MonthDay: Sendable, Hashable {
 
   /// The days of a month in a leap year.
   public static func days(in month: Int) -> Int {
+    days(in: month, hasLeapYear: true)
+  }
+
+  /// The days of a month that a history can have, which has only 28 in February when none of its
+  /// years is a leap year.
+  public static func days(in month: Int, hasLeapYear: Bool) -> Int {
     switch month {
-    case 2: 29
+    case 2: hasLeapYear ? 29 : 28
     case 4, 6, 9, 11: 30
     default: 31
     }
@@ -93,7 +99,7 @@ extension ListeningHistory {
   /// - Parameter now: Today, for the default.
   public func yearsToDate(through: MonthDay? = nil, now: Date = .now) -> YearsToDate {
     let calendar = calendar
-    let day =
+    var day =
       through ?? latestCompleteDay
       ?? {
         let today = calendar.dateComponents([.month, .day], from: now)
@@ -102,6 +108,10 @@ extension ListeningHistory {
     let last = lastSnapshot
     guard let firstYear = years.first, let lastYear = years.last else {
       return YearsToDate(through: day, years: [], lastSnapshot: last)
+    }
+    // February 29 is a day of the years that have one, so with none it is February 28.
+    if day.month == 2, day.day == 29, !(firstYear...lastYear).contains(where: Self.isLeap) {
+      day = MonthDay(month: 2, day: 28)
     }
     let years = (firstYear...lastYear).map { year -> YearToDate in
       let start = startOfYear(year, in: calendar)

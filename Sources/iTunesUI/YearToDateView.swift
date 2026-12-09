@@ -48,14 +48,21 @@ public struct YearToDateView: View {
     month > 0 && day > 0 ? MonthDay(month: month, day: day) : nil
   }
 
-  /// The day that is shown: the chosen one, or the one the model worked out.
+  /// Whether a year that is shown has a February 29, which until the years are known is yes.
+  private var hasLeapYear: Bool {
+    model.result.map { $0.years.contains { ListeningHistory.isLeap($0.year) } } ?? true
+  }
+
+  /// The day that is shown: the chosen one, or the one the model worked out. February 29 is
+  /// February 28 when no year has one.
   private var shown: MonthDay {
-    chosen ?? model.result?.through ?? MonthDay(month: 1, day: 1)
+    let day = chosen ?? model.result?.through ?? MonthDay(month: 1, day: 1)
+    return day.month == 2 && day.day == 29 && !hasLeapYear ? MonthDay(month: 2, day: 28) : day
   }
 
   public var body: some View {
     YearToDateContent(
-      result: model.result, failure: model.failure, through: shown,
+      result: model.result, failure: model.failure, through: shown, hasLeapYear: hasLeapYear,
       month: Binding(
         get: { shown.month },
         set: { [shown] in
@@ -86,6 +93,8 @@ struct YearToDateContent: View {
   let result: YearsToDate?
   let failure: String?
   let through: MonthDay
+  /// Whether a year that is shown has February 29, which is then a day that can be chosen.
+  let hasLeapYear: Bool
   @Binding var month: Int
   @Binding var day: Int
   let copy: (() -> Void)?
@@ -104,7 +113,7 @@ struct YearToDateContent: View {
           ForEach(1...12, id: \.self) { Text(monthName($0)).tag($0) }
         }
         Picker("Day", selection: $day) {
-          ForEach(1...MonthDay.days(in: through.month), id: \.self) {
+          ForEach(1...MonthDay.days(in: through.month, hasLeapYear: hasLeapYear), id: \.self) {
             Text($0.formatted()).tag($0)
           }
         }
@@ -186,12 +195,14 @@ private func sample() -> YearsToDate {
 
 #Preview("Years") {
   YearToDateContent(
-    result: sample(), failure: nil, through: MonthDay(month: 12, day: 6), month: .constant(12),
+    result: sample(), failure: nil, through: MonthDay(month: 12, day: 6), hasLeapYear: true,
+    month: .constant(12),
     day: .constant(6), copy: {}, export: {})
 }
 
 #Preview("No plays") {
   YearToDateContent(
-    result: nil, failure: nil, through: MonthDay(month: 1, day: 1), month: .constant(1),
+    result: nil, failure: nil, through: MonthDay(month: 1, day: 1), hasLeapYear: true,
+    month: .constant(1),
     day: .constant(1), copy: nil, export: nil)
 }
