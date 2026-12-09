@@ -172,13 +172,7 @@ struct YearCalendarContent: View {
     .overlay { if index == calendar.partialDay { shape.stroke(Color.primary, lineWidth: 1.5) } }
     .aspectRatio(1, contentMode: .fit)
     .frame(maxWidth: Self.largestCell)
-    .onHover { inside in
-      if inside {
-        hovered = day.date
-      } else if hovered == day.date {
-        hovered = nil
-      }
-    }
+    .modifier(HoverModifier(hovered: $hovered, date: day.date))
     // The cell that the pointer is on says where it is, for the tooltip.
     .anchorPreference(key: HoveredDayKey.self, value: .bounds) { hovered == day.date ? $0 : nil }
     .accessibilityElement(children: .ignore)
@@ -261,6 +255,27 @@ struct YearCalendarContent: View {
     .font(.caption)
     .foregroundStyle(.secondary)
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+/// Sets the day that the pointer is on while it is on a view. tvOS has no pointer, so it does
+/// nothing there.
+private struct HoverModifier: ViewModifier {
+  @Binding var hovered: Date?
+  let date: Date
+
+  func body(content: Content) -> some View {
+    #if os(tvOS)
+      content
+    #else
+      content.onHover { inside in
+        if inside {
+          hovered = date
+        } else if hovered == date {
+          hovered = nil
+        }
+      }
+    #endif
   }
 }
 
