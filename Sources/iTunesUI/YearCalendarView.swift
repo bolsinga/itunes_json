@@ -115,6 +115,10 @@ struct YearCalendarContent: View {
     }
   }
 
+  /// The widest a day is, so that a calendar in a wide window is not made of huge squares. A day is
+  /// as wide as it is tall.
+  static let largestCell: CGFloat = 24
+
   private var firstWeekday: Int {
     var gregorian = Calendar(identifier: .gregorian)
     gregorian.locale = .current
@@ -166,7 +170,8 @@ struct YearCalendarContent: View {
       }
     }
     .overlay { if index == calendar.partialDay { shape.stroke(Color.primary, lineWidth: 1.5) } }
-    .frame(maxWidth: .infinity, minHeight: 14, maxHeight: 14)
+    .aspectRatio(1, contentMode: .fit)
+    .frame(maxWidth: Self.largestCell)
     .onHover { inside in
       if inside {
         hovered = day.date
@@ -201,12 +206,13 @@ struct YearCalendarContent: View {
             if let index = weeks[week][row] {
               cell(index, in: calendar)
             } else {
-              Color.clear.frame(maxWidth: .infinity, minHeight: 14, maxHeight: 14)
+              Color.clear.aspectRatio(1, contentMode: .fit).frame(maxWidth: Self.largestCell)
             }
           }
         }
       }
     }
+    .frame(maxWidth: .infinity)
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Calendar of \(String(calendar.year))")
     .overlayPreferenceValue(HoveredDayKey.self) { anchor in
