@@ -14,6 +14,8 @@ Look at the plays in the archive the way a time series is looked at, and answer 
 - **Sessions**: what is played one after the other, and which albums are played through.
 - **A prediction** of what will be listened to next, kept only if it beats the obvious guess.
 
+The same charts by the date that a song was added, which has none of the problems of a play date, are RFC 0009.
+
 The work is a library API in `iTunesArchive` that works on the plays and gives plain values, and charts for the window in `iTunesUI` (Swift Charts). Commands for `tunes` can use the same API later. No statistics package is added: the small set of methods that is needed is written in Swift, one step at a time, and tested against values worked out elsewhere.
 
 ## The data

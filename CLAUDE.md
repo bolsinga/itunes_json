@@ -37,6 +37,7 @@ Read the RFC for the area first. Each lists what the code does, its known proble
 - **The `iTunesArchive` target ([RFC 0006](docs/rfcs/0006-itunes-archive-target.md)).** Implemented. It moved the archive database code out of `iTunes` into a cross-platform target with one API (`ArchiveStore`, `ArchiveMaintaining`), which the commands and the UI use. Read it before changing how the archive is read or written.
 - **The `iTunesUI` target and the window ([RFC 0007](docs/rfcs/0007-itunes-ui-and-window.md)).** A draft. The SwiftUI target and the macOS app window that creates and shows the archive. Read it before changing the app.
 - **Listening analytics ([RFC 0008](docs/rfcs/0008-listening-analytics.md)).** A draft. Time series and statistics on the plays: trends, the life of an album, sessions and forecasts, with the estimate of plays that snapshots did not date. Read it before changing how plays are counted over time.
+- **Collection analytics ([RFC 0009](docs/rfcs/0009-collection-analytics.md)).** A draft. The charts of RFC 0008 by the date a song was added, as a second history of the same shape, with the imports that a library has. Read it before changing how the date added is read or shown.
 
 ## RFCs
 
@@ -50,5 +51,6 @@ Read the RFC for the area first. Each lists what the code does, its known proble
 | [0006](docs/rfcs/0006-itunes-archive-target.md) | The `iTunesArchive` target and its API (implemented) |
 | [0007](docs/rfcs/0007-itunes-ui-and-window.md) | The `iTunesUI` target and the iTunesJson window (draft) |
 | [0008](docs/rfcs/0008-listening-analytics.md) | Listening analytics: time series, statistics and charts of the plays (draft) |
+| [0009](docs/rfcs/0009-collection-analytics.md) | Collection analytics: the same charts by date added (draft) |
 
 RFCs 0001 and 0003 describe existing behavior (as of 2026-11-25), except `archive`, which RFC 0005 describes. `patch`, `repair`, `batch`, `query` and the database outputs of `backup` are removed, and RFCs 0002 and 0004 are kept for the record. Keep the RFCs in sync when changing the area they cover.
