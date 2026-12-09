@@ -76,6 +76,20 @@ struct ListeningHistoryYearToDateTests {
     #expect(MonthDay.days(in: 2) == 29)
   }
 
+  @Test func aHistoryWithNoLeapYearHasNoFebruary29() throws {
+    // Every year from the first to the last is shown, so 2023 to 2025 has 2024.
+    let history = try make([("2025-02-28T10:00:00Z", 1), ("2026-02-28T10:00:00Z", 1)])
+    #expect(
+      history.yearsToDate(through: MonthDay(month: 2, day: 29)).through
+        == MonthDay(month: 2, day: 28))
+    let leap = try make([("2023-02-28T10:00:00Z", 1), ("2024-02-28T10:00:00Z", 1)])
+    #expect(
+      leap.yearsToDate(through: MonthDay(month: 2, day: 29)).through == MonthDay(month: 2, day: 29))
+    #expect(MonthDay.days(in: 2, hasLeapYear: false) == 28)
+    #expect(MonthDay.days(in: 2, hasLeapYear: true) == 29)
+    #expect(MonthDay.days(in: 3, hasLeapYear: false) == 31)
+  }
+
   @Test func theLeapYearsAreTheOnesThatHaveFebruary29() {
     #expect(ListeningHistory.isLeap(2024) && ListeningHistory.isLeap(2000))
     #expect(!ListeningHistory.isLeap(2023) && !ListeningHistory.isLeap(1900))
