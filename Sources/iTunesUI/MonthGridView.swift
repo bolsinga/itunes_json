@@ -103,8 +103,7 @@ struct MonthGridContent: View {
   /// keeps the many small counts from all being the palest step, and the busiest cell of the grid
   /// is always the darkest, so it does not change with how many rows are shown.
   static func shade(plays: Int, busiest: Int) -> Double {
-    guard plays > 0, busiest > 0 else { return 0 }
-    return min((Double(plays) / Double(busiest)).squareRoot(), 1)
+    PlaysRamp.shade(plays: plays, busiest: busiest)
   }
 
   /// The key of the row of the plays of all the items in a month, which is no item's index.
@@ -112,21 +111,12 @@ struct MonthGridContent: View {
   /// The key of the column of the plays of an item in the year.
   private static let totalColumn = "Total"
 
-  /// The fill of a cell: one blue, from pale to dark on a light background and from dim to bright
-  /// on a dark one, so more plays is always more contrast with the background.
   private func fill(_ shade: Double) -> Color {
-    let (low, high): ((Double, Double, Double), (Double, Double, Double)) =
-      colorScheme == .dark
-      ? ((0.16, 0.22, 0.30), (0.40, 0.65, 0.95)) : ((0.86, 0.91, 0.98), (0.10, 0.31, 0.60))
-    return Color(
-      red: low.0 + (high.0 - low.0) * shade, green: low.1 + (high.1 - low.1) * shade,
-      blue: low.2 + (high.2 - low.2) * shade)
+    PlaysRamp.fill(shade, dark: colorScheme == .dark)
   }
 
-  /// The text on a cell, which is the color that has contrast with its fill.
   private func textColor(_ shade: Double) -> Color {
-    colorScheme == .dark
-      ? (shade > 0.6 ? .black : .white) : (shade > 0.5 ? .white : .black)
+    PlaysRamp.text(shade, dark: colorScheme == .dark)
   }
 
   private func monthName(_ month: Int) -> String {

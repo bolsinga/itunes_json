@@ -19,6 +19,7 @@ public struct ReportsView: View {
     case overTime
     case monthGrid
     case yearToDate
+    case calendar
   }
 
   /// This is per window, so it is `@SceneStorage`, and it is stored as its raw value.
@@ -45,6 +46,7 @@ public struct ReportsView: View {
         Text("Over Time").tag(Report.overTime.rawValue)
         Text("Grid").tag(Report.monthGrid.rawValue)
         Text("To Date").tag(Report.yearToDate.rawValue)
+        Text("Calendar").tag(Report.calendar.rawValue)
       }
       .pickerStyle(.segmented)
       .labelsHidden()
@@ -56,6 +58,7 @@ public struct ReportsView: View {
       case .overTime: OverTimeView(history: history, counts: counts)
       case .monthGrid: MonthGridView(history: history, counts: counts)
       case .yearToDate: YearToDateView(history: history, counts: counts)
+      case .calendar: YearCalendarView(history: history, counts: counts)
       }
     }
   }
