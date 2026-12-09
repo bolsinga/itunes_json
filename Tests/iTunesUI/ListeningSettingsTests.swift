@@ -45,4 +45,12 @@ struct ListeningSettingsTests {
     #expect(ListeningSettings.validSinceYear(-5) == 0)
     #expect(ListeningSettings.validSinceYear(2015) == 2015)
   }
+
+  @Test func theSnapshotsAreNotShownToBeginWith() {
+    #expect(ListeningSettings.defaultShowSnapshots == false)
+  }
+
+  @Test func theKeyOfTheSnapshotsDoesNotChange() {
+    #expect(ListeningSettings.showSnapshotsKey == "reports.showSnapshots")
+  }
 }

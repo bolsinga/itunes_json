@@ -11,6 +11,8 @@ import SwiftUI
 public struct ListeningSettingsView: View {
   @AppStorage(ListeningSettings.sinceYearKey) private var sinceYear = ListeningSettings
     .defaultSinceYear
+  @AppStorage(ListeningSettings.showSnapshotsKey) private var showSnapshots = ListeningSettings
+    .defaultShowSnapshots
 
   public init() {}
 
@@ -27,6 +29,12 @@ public struct ListeningSettingsView: View {
       Text("The reports of what was listened to over time start in this year.")
         .font(.caption)
         .foregroundStyle(.secondary)
+      Toggle("Show the snapshots in By Year", isOn: $showSnapshots)
+      Text(
+        "How many snapshots were made in each year, as a chart, in the list and in the Markdown, to see how the plays were found."
+      )
+      .font(.caption)
+      .foregroundStyle(.secondary)
     }
     .padding()
     .frame(width: 420)

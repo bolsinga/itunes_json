@@ -66,6 +66,19 @@ struct RankedItemsMarkdownTests {
         == "# Plays per year")
   }
 
+  @Test func theSnapshotsAreLeftOutWhenTheyAreNotShown() {
+    let years = [YearPlays(year: 2024, plays: 1500, playTime: 3_725_000, snapshots: 12)]
+    #expect(
+      years.formatted(.markdown(title: "Plays per year", locale: english, showsSnapshots: false))
+        == """
+        # Plays per year
+
+        | Year | Plays | Play time |
+        |---:|---:|---:|
+        | 2024 | 1500 | 1h 2m |
+        """)
+  }
+
   @Test func noItemsIsOnlyTheTitle() {
     #expect(
       [RankedItem]().formatted(.markdown(title: "Top 10 albums of 2020"))
