@@ -22,6 +22,12 @@ public enum ListeningSettings {
   public static let showSnapshotsKey = "reports.showSnapshots"
   public static let defaultShowSnapshots = false
 
+  /// Where it is kept, for `@AppStorage`: whether By Year spreads the plays that have no time over
+  /// the time that they were played in (RFC 0008, Step 2), and shows them beside the plays that
+  /// have one. It is a model, so it is off to begin with, and By Year has the plays of the archive.
+  public static let estimatePlaysKey = "reports.estimatePlays"
+  public static let defaultEstimatePlays = false
+
   /// The policy for a year. A year that is not one, such as 0 or a negative number, is all of the
   /// history.
   public static func policy(sinceYear: Int, timeZone: TimeZone = .current) -> ListeningPolicy {

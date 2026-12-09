@@ -1,0 +1,215 @@
+//
+//  ListeningEstimateBacktestTests.swift
+//  itunes_json
+//
+//  Created by Greg Bolsinga on 12/9/26.
+//
+
+import Foundation
+import Testing
+
+@testable import iTunesArchive
+
+/// A backtest of the estimate of undated plays (RFC 0008, Step 2). A history of plays that are all
+/// known is made from a seeded generator, then made coarse the way snapshots do it: a row for
+/// each song and each snapshot, with the number of plays since the snapshot before and the time
+/// of the last of them. The estimate of each year is compared with the true plays of the year, and
+/// with the plain guess that puts every play at the last one of its row, which is what the archive
+/// does without the estimate.
+struct ListeningEstimateBacktestTests {
+  /// A generator that gives the same numbers on every platform.
+  private struct SplitMix64 {
+    var state: UInt64
+
+    mutating func next() -> UInt64 {
+      state &+= 0x9E37_79B9_7F4A_7C15
+      var z = state
+      z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+      z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+      return z ^ (z >> 31)
+    }
+
+    /// A number from 0 up to, and not with, 1.
+    mutating func unit() -> Double { Double(next() >> 11) / Double(1 << 53) }
+  }
+
+  private static let day = 86_400.0
+  private static let epoch = "2018-01-01T00:00:00Z".iso8601Date ?? Date(timeIntervalSince1970: 0)
+  private static let years = 6
+  private static let days = 2191  // 2018 to 2023, which has one leap year
+  private static let songCount = 300
+  private static let playsPerDay = 40
+
+  /// How a song is played in the time after it is added.
+  private enum Shape {
+    /// At the same rate for as long as it has been added.
+    case steady
+    /// In a burst after it is added, which fades with a half-life of about two months, as a new
+    /// song is.
+    case burst
+  }
+
+  /// Every play, as seconds since the start, and the song.
+  private func plays(_ shape: Shape, seed: UInt64) -> (
+    events: [(time: Double, song: Int)], added: [Int]
+  ) {
+    var random = SplitMix64(state: seed)
+    // A song is added in the first three years, and some are played more than others.
+    let added = (0..<Self.songCount).map { _ in Int(pow(random.unit(), 1.5) * 1095) }
+    let weights = (0..<Self.songCount).map { _ in 0.2 + 3 * pow(random.unit(), 3) }
+    var events = [(time: Double, song: Int)]()
+    events.reserveCapacity(Self.days * Self.playsPerDay)
+    for day in 0..<Self.days {
+      var cumulative = [Double]()
+      var songs = [Int]()
+      var sum = 0.0
+      for song in 0..<Self.songCount where added[song] <= day {
+        let age = Double(day - added[song])
+        sum += weights[song] * (shape == .burst ? exp(-age / 90) + 0.02 : 1)
+        cumulative.append(sum)
+        songs.append(song)
+      }
+      guard sum > 0 else { continue }
+      for _ in 0..<Self.playsPerDay {
+        let target = random.unit() * sum
+        var low = 0
+        var high = cumulative.count - 1
+        while low < high {
+          let middle = (low + high) / 2
+          if cumulative[middle] < target { low = middle + 1 } else { high = middle }
+        }
+        let second = (random.unit() * Self.day).rounded(.down)
+        events.append((Double(day) * Self.day + second, songs[low]))
+      }
+    }
+    events.sort { $0.time < $1.time }
+    return (events, added)
+  }
+
+  private struct Errors {
+    var estimate: Double
+    var plain: Double
+    var massGap: Double
+  }
+
+  /// The error of the estimate and of the plain guess, each as the distance from the true plays of
+  /// the years as a share of all the plays, for snapshots `gap` days apart.
+  private func errors(
+    _ shape: Shape, gap: Int, seed: UInt64 = 20_261_209, useAdded: Bool = true
+  ) throws -> Errors {
+    let (events, added) = plays(shape, seed: seed)
+    // The snapshots are made in the middle of their days, and the last one is after every play.
+    var snapshotDays = Array(stride(from: gap, to: Self.days, by: gap))
+    snapshotDays.append(Self.days)
+    let times = snapshotDays.map { (Double($0) + 0.5) * Self.day }
+
+    var builder = ListeningHistory.Builder(
+      policy: .all(timeZone: .gmt),
+      songs: (0..<Self.songCount).map {
+        ListeningHistory.Song(
+          id: String($0), name: "s\($0)", duration: 1000, artist: 0, album: 0,
+          added: useAdded ? Self.epoch.addingTimeInterval(Double(added[$0]) * Self.day) : nil)
+      },
+      albums: [ListeningHistory.Album(name: "A", owner: 0, compilation: false)],
+      artists: ["Artist"],
+      snapshotDates: snapshotDays.map { Self.epoch.addingTimeInterval(Double($0) * Self.day) })
+
+    // A row for each song and snapshot: the plays since the snapshot before, and the last one.
+    var rows = [(time: Double, song: Int, plays: Int, snapshot: Int)]()
+    var next = 0
+    for (index, time) in times.enumerated() {
+      var counts = [Int: (plays: Int, last: Double)]()
+      while next < events.count, events[next].time <= time {
+        let event = events[next]
+        counts[event.song, default: (0, 0)].plays += 1
+        counts[event.song]?.last = event.time
+        next += 1
+      }
+      for (song, found) in counts { rows.append((found.last, song, found.plays, index)) }
+    }
+    rows.sort { ($0.time, $0.song) < ($1.time, $1.song) }
+    for row in rows {
+      builder.append(
+        date: Self.epoch.addingTimeInterval(row.time), song: row.song, plays: row.plays,
+        snapshot: row.snapshot)
+    }
+    let history = builder.finish()
+
+    // The true plays of each year, and what the plain guess has.
+    var gregorian = Calendar(identifier: .gregorian)
+    gregorian.timeZone = .gmt
+    func year(of seconds: Double) -> Int {
+      gregorian.component(.year, from: Self.epoch.addingTimeInterval(seconds))
+    }
+    var truth = [Int: Double]()
+    for event in events { truth[year(of: event.time), default: 0] += 1 }
+    var plain = [Int: Double]()
+    for row in rows { plain[year(of: row.time), default: 0] += Double(row.plays) }
+    let estimate = history.estimatedYears()
+    var estimated = [Int: Double]()
+    for entry in estimate { estimated[entry.year] = entry.totalPlays }
+
+    let all = Set(truth.keys).union(plain.keys).union(estimated.keys)
+    let total = Double(events.count)
+    func distance(_ values: [Int: Double]) -> Double {
+      all.reduce(0.0) { $0 + abs((values[$1] ?? 0) - (truth[$1] ?? 0)) } / total
+    }
+    return Errors(
+      estimate: distance(estimated), plain: distance(plain),
+      massGap: abs(estimated.values.reduce(0, +) - total))
+  }
+
+  @Test(arguments: [Shape.steady, Shape.burst])
+  private func theEstimateKeepsEveryPlay(_ shape: Shape) throws {
+    for gap in [30, 300, 1460] {
+      #expect(try errors(shape, gap: gap).massGap < 1e-6)
+    }
+  }
+
+  // The errors that these tests were written against, as a share of all the plays (estimate, then
+  // the plain guess):
+  //
+  //     gap in days     30            300           540           730           1460
+  //     steady          0.000 0.015   0.011 0.230   0.062 0.665   0.119 0.953   0.196 1.334
+  //     burst           0.001 0.015   0.043 0.232   0.112 0.662   0.230 0.952   0.330 1.334
+  //
+  // Without the date added the steady estimate at 730 days is 0.334. The limits are loose enough
+  // that a change of the seed does not fail them, and tight enough that an estimate that is no
+  // better than the plain guess does.
+
+  @Test func withSnapshotsFarApartTheEstimateIsMuchCloserThanPuttingPlaysAtTheLastOne() throws {
+    for gap in [300, 540, 730, 1460] {
+      let result = try errors(.steady, gap: gap)
+      #expect(
+        result.estimate <= 0.3 * result.plain,
+        "gap \(gap): estimate \(result.estimate), plain \(result.plain)")
+    }
+    #expect(try errors(.steady, gap: 730).estimate < 0.2)
+    #expect(try errors(.steady, gap: 1460).estimate < 0.3)
+  }
+
+  @Test func withSnapshotsEachMonthTheEstimateIsNoWorseThanThePlainGuess() throws {
+    for shape in [Shape.steady, Shape.burst] {
+      let result = try errors(shape, gap: 30)
+      #expect(
+        result.estimate <= result.plain + 0.005,
+        "\(shape): estimate \(result.estimate), plain \(result.plain)")
+    }
+  }
+
+  @Test func aSongPlayedInABurstIsEstimatedWorseButFarBetterThanThePlainGuess() throws {
+    for gap in [300, 540, 730, 1460] {
+      let result = try errors(.burst, gap: gap)
+      #expect(
+        result.estimate < 0.5 * result.plain,
+        "gap \(gap): estimate \(result.estimate), plain \(result.plain)")
+    }
+    #expect(try errors(.burst, gap: 730).estimate < 0.35)
+  }
+
+  @Test func withoutTheDateAddedTheEstimateIsMuchWorse() throws {
+    let with = try errors(.steady, gap: 730)
+    let without = try errors(.steady, gap: 730, useAdded: false)
+    #expect(2 * with.estimate < without.estimate)
+  }
+}
