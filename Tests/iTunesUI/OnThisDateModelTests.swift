@@ -109,6 +109,12 @@ struct OnThisDateModelTests {
     #expect(model.failure == nil)
   }
 
+  @Test func noPlaysShowNothing() async throws {
+    let model = OnThisDateModel(store: ListeningHistoryStore(reader: StubReader()))
+    await model.load(policy: first, counts: nil, month: 12, day: 6, subject: .artist)
+    #expect(model.years.isEmpty && model.failure == nil)
+  }
+
   @Test func anotherDateIsWorkedOutFromTheHistoryThatIsThere() async throws {
     let reader = try await reader()
     let model = OnThisDateModel(store: ListeningHistoryStore(reader: reader))
