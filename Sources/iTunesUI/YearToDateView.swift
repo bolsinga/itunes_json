@@ -23,8 +23,8 @@ public struct YearToDateView: View {
   /// The start of the history is for the whole app, and is chosen in its settings.
   @AppStorage(ListeningSettings.sinceYearKey) private var sinceYear = ListeningSettings
     .defaultSinceYear
-  /// These are per window, so they are `@SceneStorage`. 0 is the latest day that a snapshot was
-  /// made after, which is the day until one is chosen.
+  /// These are per window, so they are `@SceneStorage`. 0 is yesterday, which is the day until one
+  /// is chosen.
   @SceneStorage("yearToDate.month") private var month = 0
   @SceneStorage("yearToDate.day") private var day = 0
 
@@ -146,7 +146,7 @@ struct YearToDateContent: View {
   {
     result.years.first { String($0.year) == key }.map {
       var lines = ["\($0.plays.formatted()) plays through \(result.dayName(locale: locale))"]
-      if !$0.observed { lines.append("not observed") }
+      if !$0.complete { lines.append("so far") }
       return ChartTooltipContent(title: key, lines: lines)
     }
   }
@@ -156,21 +156,21 @@ struct YearToDateContent: View {
     let top = PlaysByMonthContent.axisTop(for: result.years.map(\.plays).max() ?? 0)
     return Chart(result.years) { year in
       BarMark(x: .value("Year", String(year.year)), y: .value("Plays", year.plays))
-        // The newest year is the one that is compared with the others. A year that is not
-        // observed is lighter and says so, so it is not only a color.
+        // The newest year is the one that is compared with the others. A year that is not through
+        // the day yet is lighter and says so, so it is not only a color.
         .foregroundStyle(Color.accentColor.opacity(year.year == newest ? 1 : 0.45))
-        .opacity(year.observed ? 1 : 0.5)
+        .opacity(year.complete ? 1 : 0.5)
         .annotation(position: .top) {
           VStack(spacing: 0) {
             Text(year.plays.formatted()).font(.caption2)
-            if !year.observed { Text("not observed").font(.caption2).foregroundStyle(.secondary) }
+            if !year.complete { Text("so far").font(.caption2).foregroundStyle(.secondary) }
           }
         }
         .accessibilityLabel(String(year.year))
         .accessibilityValue(
-          year.observed
+          year.complete
             ? "\(year.plays.formatted()) plays"
-            : "\(year.plays.formatted()) plays, not observed through \(result.dayName())")
+            : "\(year.plays.formatted()) plays so far, not through \(result.dayName()) yet")
     }
     .chartYScale(domain: 0...top)
     .chartYAxisLabel("Plays")
@@ -185,12 +185,12 @@ private func sample() -> YearsToDate {
   YearsToDate(
     through: MonthDay(month: 12, day: 6),
     years: [
-      YearToDate(year: 2022, plays: 900, undatedShare: 0.08, observed: true),
-      YearToDate(year: 2023, plays: 1_240, undatedShare: 0.01, observed: true),
-      YearToDate(year: 2024, plays: 1_610, undatedShare: 0.01, observed: true),
-      YearToDate(year: 2025, plays: 1_120, undatedShare: 0.01, observed: true),
-      YearToDate(year: 2026, plays: 340, undatedShare: 0.01, observed: false),
-    ], lastSnapshot: Date(timeIntervalSince1970: 1_796_601_600))
+      YearToDate(year: 2022, plays: 900, undatedShare: 0.08, complete: true),
+      YearToDate(year: 2023, plays: 1_240, undatedShare: 0.01, complete: true),
+      YearToDate(year: 2024, plays: 1_610, undatedShare: 0.01, complete: true),
+      YearToDate(year: 2025, plays: 1_120, undatedShare: 0.01, complete: true),
+      YearToDate(year: 2026, plays: 340, undatedShare: 0.01, complete: false),
+    ])
 }
 
 #Preview("Years") {
