@@ -210,7 +210,7 @@ Each cell is the whole library, then one artist. For gaps of up to three months,
 | **Calendar** | The days of a year colored by the songs added, with the import days marked. No day lacks data, since every day has it. |
 
 What is different, and what stays:
-- **No estimate and no start.** A play chart starts at a year, because the years before have snapshots that are far apart. The date added is as exact in 2003 as in 2026, so the twins use all of the history, and the setting of the start of the history is for the plays. Whether a person should be able to start them later is an open question.
+- **No estimate and no start.** A play chart starts at a year, because the years before have snapshots that are far apart. The date added is as exact in the first year as in the last, so the twins use all of the history, and the setting of the start of the history is for the plays. Whether a person should be able to start them later is an open question.
 - **The counts are small.** A year has hundreds of songs, and a day has a few, so a rank of a day is more tied than a rank of a play. The ties go to the title and the index as in Step 1.
 - **Imports.** The charts that add up a period (by year, by month, to date) stack the import days as above. The charts that rank (over time, the grid) count the songs of an import in the artist as any other, and say that a year had one. The calendar and a day show an import as an import.
 
