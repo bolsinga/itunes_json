@@ -36,7 +36,7 @@ Read the RFC for the area first. Each lists what the code does, its known proble
 - **The archive ([RFC 0005](docs/rfcs/0005-derived-archive.md)).** `archive` folds the history into a database with its own schema (`Sources/iTunesArchive/Archive/`). Read the RFC before changing its rules, and change the RFC when you change them.
 - **The `iTunesArchive` target ([RFC 0006](docs/rfcs/0006-itunes-archive-target.md)).** Implemented. It moved the archive database code out of `iTunes` into a cross-platform target with one API (`ArchiveStore`, `ArchiveMaintaining`), which the commands and the UI use. Read it before changing how the archive is read or written.
 - **The `iTunesUI` target and the window ([RFC 0007](docs/rfcs/0007-itunes-ui-and-window.md)).** A draft. The SwiftUI target and the macOS app window that creates and shows the archive. Read it before changing the app.
-- **Listening analytics ([RFC 0008](docs/rfcs/0008-listening-analytics.md)).** A draft. Time series and statistics on the plays: trends, the life of an album, sessions and forecasts, with the estimate of plays that snapshots did not date. Read it before changing how plays are counted over time.
+- **Listening analytics ([RFC 0008](docs/rfcs/0008-listening-analytics.md)).** A draft. Time series and statistics on the plays: trends, the life of an album, sessions and forecasts, with the estimate of plays that snapshots did not date. The same charts by the date a song was added. Read it before changing how plays are counted over time.
 
 ## RFCs
 
