@@ -13,8 +13,9 @@ Look at the plays in the archive the way a time series is looked at, and answer 
 - **The life of an album**: it is played a lot when it is added, and then less. How fast, which albums fall and do not come back, which persist, and which are gone back to again and again.
 - **Sessions**: what is played one after the other, and which albums are played through.
 - **A prediction** of what will be listened to next, kept only if it beats the obvious guess.
+- **When songs were added**: the same charts by the date added, which is complete for every song and needs no estimate (Step 7).
 
-The work is a library API in `iTunesArchive` that works on the plays and gives plain values, and charts for the window in `iTunesUI` (Swift Charts). Commands for `tunes` can use the same API later. No statistics package is added: the small set of methods that is needed is written in Swift, one step at a time, and tested against values worked out elsewhere.
+The work is a library API in `iTunesArchive` that works on the plays (and, in Step 7, on the dates songs were added) and gives plain values, and charts for the window in `iTunesUI` (Swift Charts). Commands for `tunes` can use the same API later. No statistics package is added: the small set of methods that is needed is written in Swift, one step at a time, and tested against values worked out elsewhere.
 
 ## The data
 
@@ -61,6 +62,22 @@ Every analysis is given a policy, and the window has a setting for it:
 - **The day.** A day is midnight to midnight in a time zone, which is the machine's as in RFC 0007's plays per year. Plays are stored as UTC times, so a day is worked out in Swift from the time with one fixed `Calendar`, by the first analysis that needs it (the calendar chart), as the start of the day, a `Date`. A day on a change to daylight saving has 23 or 25 hours, and nothing assumes 24. A later refinement is a listening day that starts with the first song played after a midnight, unless music was playing past midnight the night before, in which case those plays belong to the day before. That needs sessions (Step 6), so it waits for them.
 
 An analysis that counts days (Step 4) or sessions (Step 6) can only be given plays that are dated to the second. The type says so, and it does not take a history with estimated plays.
+
+### The date added
+
+`added` has a row for each song: its `itunesid` and the date added, a time to the second (`2013-01-01T00:00:00Z`). RFC 0005 says what the date is: the first non-empty date added that the song had, except for a purchased track, which keeps its latest. It is what Step 7 charts, and unlike a play it has no resolution problem.
+
+**A date added is complete.** A play has a time only when a snapshot caught it before the song was played again, and Step 2 estimates the rest. The first snapshot has the date added of every song that was in the library, however long before, and a song that arrives later has it in the first snapshot that has the song. So every song has a date added, in every year, whatever the snapshots around it were like. Nothing is dated to a gap, so nothing is estimated and nothing is shown as not placed.
+
+**Imports.** A library does not grow evenly. A large part of it can come in on a few days, such as the day a collection is imported, and a chart of days or months is set by them. Without a rule, the bar of that year flattens every other year, and the calendar of that year has one dark cell. So an import day is a day with at least `importSize` songs (100 to begin with), and a chart says it: each bar is split into the songs of the import days and the others, with the first in stripes as the estimate is, so that it is not only a color. The scale is set by the others, and a bar that goes past it is cut with its number.
+
+**Dates that are not what they seem.**
+- **A date added that changed.** Music moves dates, and the archive writes a `dateAddedChanged` finding for each (RFC 0005): most are a few seconds, some are about an hour (daylight saving), and some are a day or more (a file added again, or a bulk import). `added` keeps the first date, so a song that was re-added is where it first was. The shifts of an hour put a song on the wrong day only at midnight, and that is left.
+- **A play before the date added** (RFC 0005, `playBeforeAdded`) means that the date was reset. Such a song is rare. Its date added is not the real one, and is used as it is.
+- **A song that a successor replaced.** The same track under another ID has its own, later, date added, and counting both is counting the track twice. The history of additions has the songs that are not replaced (as the history of plays does) and gives each the earliest date added of the chain that ends in it, which is the date that the track first came in.
+- **A song that was removed from the library** still has its row. A chart of what was added counts it, since it is a history of additions. A later option shows only what is still there.
+
+**Albums and artists.** A song has one date added. An album has the date of its earliest song, and an artist has the date of the earliest song of the artist. What is counted in a year is usually a number of songs, since an album arrives with all of its songs on one day and counts as one album on that day. The charts can count songs, albums or artists, and a ranking of artists or albums is by the songs that were added. A day is midnight to midnight in the time zone of the policy, as above, and a date added is a UTC time, so the day is worked out in Swift.
 
 ## The things that are analyzed
 
@@ -192,6 +209,42 @@ Not built: the estimate in the other reports (months, days), the half-life optio
 - **What follows what** is a count of how often an artist is followed by each other artist.
 - Only the years where plays are dated one by one are used.
 
+### Step 7: the collection, by date added
+
+**Goal.** The charts of Step 1, and By Year of RFC 0007, by the date that songs were added, one for one: when the collection grew, what was added on a date, who was added the most, and a calendar of additions that shows an import as what it is. The data is in "The date added" above, and it needs no estimate.
+
+**The idea: a history of additions.** The history of the plays is a value in columns with a row for each row of `plays`: its time, its song, how many plays, and tables of songs, albums and artists. Every analysis of Step 1 is a function of those columns. A history of additions is the same value with a row for each song, at the time it was added, and one play in each. Then the months, the ranking, the grid, the year to date, the calendar and the day all work on it as they are, and the only new code is how it is read and what the charts say.
+
+- **The reader.** `ArchiveReading` has `additionsHistory()`. It has no policy of its own: the songs are the same whatever the start of the history is, and the reports cut the range as they cut the plays. `ArchiveStore` reads the songs that are not replaced and their earliest date added, with the albums and artists, in one transaction, as `listeningHistory(policy:)` does. A reader that has none gets an empty history from a default. The date added to the second is kept, and the rows are in the order of their dates.
+- **The value.** It is a `ListeningHistory` made from the rows of `added`, so there is one value and one set of tests. `datedPlays` is the number of songs, and nothing is undated, so `undatedPlays` is 0. A function that says "plays" says what it counts through a measure, which is what the charts need to name.
+- **The store.** `ListeningHistoryStore` keeps the history of additions as one more entry beside the histories of the plays, with the same sharing of reads and the same failure rules.
+
+**The twins.** Each chart of Step 1, and By Year, has a twin. The twin is the same view with the wording and the history changed, so that a fix to one is a fix to the other.
+
+| Of the plays | Of the additions |
+|---|---|
+| **By Year** (plays, play time) | Songs added by year, and the hours of music that they are (their duration). The import days are striped in each bar. |
+| **By Month** | Songs added in each month of a year. |
+| **On This Date** | For a month and day, a section for each year with the artists, albums or songs added on that date. A day with an import says so. |
+| **Over Time** (the most played, by year and by month) | The artists or albums with the most songs added, by year, and by month of a year, with the place of each among all of the period. |
+| **Grid** (a year by month) | Rows of the artists or albums with the most songs added in a year, and a column for each month. |
+| **To Date** | The songs added from January 1 through a day, in each year, to see this year against the others. |
+| **Calendar** | The days of a year colored by the songs added, with the import days marked. No day lacks data, since every day has it. |
+
+What is different, and what stays:
+- **No estimate and no start.** A play chart starts at a year, because the years before have snapshots that are far apart. The date added is as exact in the first year as in the last, so the twins use all of the history, and the setting of the start of the history is for the plays. Whether a person should be able to start them later is an open question.
+- **The counts are small.** A year has hundreds of songs, and a day has a few, so a rank of a day is more tied than a rank of a play. The ties go to the title and the index as in Step 1.
+- **Imports.** The charts that add up a period (by year, by month, to date) stack the import days as above. The charts that rank (over time, the grid) count the songs of an import in the artist as any other, and say that a year had one. The calendar and a day show an import as an import.
+
+**The window.** The reports of RFC 0007 and Step 1 are in one picker of eight. The twins would make it sixteen, so they do not get a segment each. The window has a second control, **Played** and **Added**, above the picker of the report, which changes the history that every report shows. A report that has no twin (Top) stays as it is. It is a `@SceneStorage` value for the window, with its own key, and the wording of a chart (`plays`, `songs added`) comes from it, as does what a tooltip, a note and the Markdown say.
+
+**Pull requests.** Each is its own, as the steps above are.
+1. **The history of additions.** `ArchiveReading.additionsHistory()`, the query, the history made from the rows, the earliest date of a chain of replaced songs, and tests on a fixture and on the real schema. No chart.
+2. **The switch, and By Month.** The Played and Added control, the measure for the wording, and By Month as the first twin, since it is the smallest.
+3. **Imports.** The import day, the split of a bar into the import and the rest, the cut of a bar that goes past the scale, and the mark in the calendar and on a day.
+4. **The other twins**, one pull request each: By Year with its hours, On This Date, Over Time, the Grid, To Date and the Calendar.
+5. **Added beside played.** The plays of a year by the year that the song was added in (the songs that are new, the year before, and the older ones), which is the discovery and comfort of "Not planned yet", and the plays before and after a song's first play. This needs both histories at once, and is the first thing that does.
+
 ### Not planned yet
 
 These stay in the document until an earlier step has shown that the data supports them.
@@ -208,6 +261,7 @@ These stay in the document until an earlier step has shown that the data support
 - **Known answers.** A generator makes a listening history from a known model (a decay with a given half-life, an artist with a given chance per day, a given trend) with a seeded generator, and the test checks that the fit gives the number back, within the error it should have, and that it says "not known" when the history is too short.
 - **Properties.** The weights of a row add up to its `delta`, a spread play is inside its interval, the dated plays are not moved, the order of the plays does not change a ranking, and a result does not change when the history is given in another order.
 - **Backtests.** The estimate and each forecast are scored by taking the dated plays away, as in the table of Step 2, with a seed and a synthetic history in the test target, since the real history is not in the repository. A test compares the score with the plain guess, so a change that loses to it fails. The scores for one artist, album or song are kept as well as those of the whole library.
+- **Additions.** A fixture library with songs added on known days, a day of an import, a replaced song and a removed one, and the counts of each twin worked out by hand. A test that the history of additions gives the same result through the functions of Step 1 as a fixture of plays with the same rows does, so that a twin is not a second implementation. The query is run on an archive that the engine wrote, and its counts are those of SQL.
 - **No sleeping.** Tests of cancellation and progress wait on a gate (`ArchiveEngineTestSupport.swift`), not on `Task.sleep`.
 - **Empty states.** An archive with no dated plays, an album with too few plays, and a policy that leaves nothing each have a view and a test.
 - **Views.** A `#Preview` for each chart with a fixture, as in RFC 0007. A color is never the only difference (dated or estimated).
@@ -222,6 +276,7 @@ Throwaway programs for trying a method are kept out of the repository, and what 
 4. **Step 5**, which needs the curve fit and the Kaplan–Meier estimate.
 5. **Step 6**, sessions, which only needs the order of plays.
 6. What is not planned yet, if a step shows it is worth it.
+7. **Step 7**, the collection by date added, which needs only Step 1 and can go before or beside the steps above, since it has no estimate and no statistics.
 
 RFCs 0006 and 0007 are changed when the reader gets its method and the window its setting.
 
@@ -234,3 +289,8 @@ RFCs 0006 and 0007 are changed when the reader gets its method and the window it
 
 - **A rebuilt archive that has the same counts.** The window keeps the history for the policy and the counts of the archive, so an archive that is made again with the same counts, such as after a change of a rule that does not change them, is not noticed until the counts or the policy change. `ArchiveStore` has the identity of the file (it changes when a create renames a new file over the old one), which is private today. Exposing it would make the key exact.
 - **The decay of the estimate.** Whether the estimate for the years without snapshots should use the half-life option by default, once it wins on years it was not fitted on.
+- **The import size.** A fixed number of songs a day may need to be a share of the library, or a setting, for a library that is smaller or that grows by albums.
+- **Removed songs.** Counting them is right for a history of additions and wrong for "what is in my library". Whether one chart should have a switch, or all of them, or none.
+- **The start of the history for additions.** Whether the twins follow the setting of the app, which begins at 2015, or have all of it and a setting of their own.
+- **An album added over days.** An album whose songs arrived on different days counts at its earliest. The median is another choice, and which is better depends on how the albums were bought.
+- **Purchased tracks.** They keep their latest date (RFC 0005). If that date is a re-download and not a correction, it puts an old song in a recent year. The archive cannot tell the two apart yet.
