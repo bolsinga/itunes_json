@@ -70,8 +70,6 @@ public struct PlaysPerYearView: View {
 
 /// The controls and the chart, from values only.
 struct PlaysPerYearContent: View {
-  @Environment(\.colorScheme) private var colorScheme
-
   let years: [YearPlays]
   /// The estimate of each year, which is empty when the plays that have no time are not estimated.
   let estimates: [Int: YearEstimate]
@@ -113,12 +111,9 @@ struct PlaysPerYearContent: View {
     }
   }
 
-  /// The fill of the bars of estimated plays: diagonal stripes of the color of the others, so that
-  /// they are not told apart by a color alone. The stripes are a tile that repeats, so they have
-  /// the same slope and the same distance in a bar of any size.
-  func estimatedStyle() -> ImagePaint {
-    StripePaint.paint(for: colorScheme)
-  }
+  /// How wide a bar is when the estimate is on, as a share of the width of its year. The stripes
+  /// are drawn over the bar, so they need the width.
+  private static let barWidth = 0.8
 
   /// What the pointer on the bar of a year says in the chart of snapshots, from the year.
   static func snapshotsTooltip(for key: String, in years: [YearPlays]) -> ChartTooltipContent? {
@@ -164,11 +159,38 @@ struct PlaysPerYearContent: View {
     }
   }
 
+  /// The stripes of the estimated plays, drawn as lines over the part of each bar that is estimated.
+  /// They are at one slope and one distance in every bar, whatever its size, and are sharp at any
+  /// scale, since they are not a picture.
+  private func stripes(over proxy: ChartProxy) -> some View {
+    GeometryReader { geometry in
+      if let plot = proxy.plotFrame {
+        let frame = geometry[plot]
+        let rects: [CGRect] = years.compactMap { year in
+          guard let estimate = estimates[year.year],
+            let band = proxy.positionRange(forX: String(year.year))
+          else { return nil }
+          let parts = values(of: estimate)
+          guard let top = proxy.position(forY: parts.dated + parts.estimated),
+            let bottom = proxy.position(forY: parts.dated)
+          else { return nil }
+          let width = (band.upperBound - band.lowerBound) * Self.barWidth
+          return CGRect(
+            x: frame.minX + (band.lowerBound + band.upperBound) / 2 - width / 2,
+            y: frame.minY + min(top, bottom), width: width, height: abs(bottom - top))
+        }
+        Canvas { context, _ in
+          for rect in rects { StripedFill.draw(stripes: rect, in: context) }
+        }
+      }
+    }
+    .allowsHitTesting(false)
+  }
+
   /// What the stripes are, and that they are a model.
   private var estimateNote: some View {
     HStack(alignment: .top, spacing: 8) {
-      Rectangle().fill(estimatedStyle()).frame(width: 14, height: 14)
-        .accessibilityHidden(true)
+      StripedSwatch().frame(width: 14, height: 14).accessibilityHidden(true)
       Text(
         "Striped plays are an estimate. Music did not date them, so they are spread over the time since the snapshot before them or since the song was added. A year that has snapshots far apart is less sure."
       )
@@ -198,15 +220,19 @@ struct PlaysPerYearContent: View {
             let parts = values(of: estimate)
             BarMark(
               x: .value("Year", String(year.year)), yStart: .value("From", 0),
-              yEnd: .value("Dated", parts.dated)
+              yEnd: .value("Dated", parts.dated), width: .ratio(Self.barWidth)
             )
+            .cornerRadius(0)
             .accessibilityLabel(String(year.year))
             .accessibilityValue("\(estimate.datedPlays.formatted()) plays that have a date")
+            // The light fill under the stripes, which are drawn over it by the chart.
             BarMark(
               x: .value("Year", String(year.year)), yStart: .value("Dated", parts.dated),
-              yEnd: .value("Estimated", parts.dated + parts.estimated)
+              yEnd: .value("Estimated", parts.dated + parts.estimated),
+              width: .ratio(Self.barWidth)
             )
-            .foregroundStyle(estimatedStyle())
+            .cornerRadius(0)
+            .foregroundStyle(StripedFill.base)
             .accessibilityLabel(String(year.year))
             .accessibilityValue(
               "\(Int(estimate.estimatedPlays.rounded()).formatted()) plays estimated")
@@ -222,11 +248,13 @@ struct PlaysPerYearContent: View {
           }
         }
       }
-      // The bars grow or shrink to the other measure. Reduce Motion is respected by the system.
-      .animation(.smooth, value: measure)
+      // The bars grow or shrink to the other measure, which Reduce Motion respects. With the
+      // estimate the stripes are drawn over the bars and would not move with them, so it does not.
+      .animation(estimates.isEmpty ? .smooth : nil, value: measure)
       .chartXAxis { AxisMarks(values: labelledYears) }
       .chartYAxis { yAxis }
       .chartYAxisLabel(selectedMeasure == .plays ? "Plays" : "Hours")
+      .chartOverlay { proxy in stripes(over: proxy) }
       .barHover { Self.playsTooltip(for: $0, in: years, estimates: estimates) }
       .frame(minHeight: 160, maxHeight: 280)
       if !estimates.isEmpty { estimateNote }
@@ -330,42 +358,36 @@ struct PlaysPerYearContent: View {
     showSnapshots: false, measure: .constant("time"), copy: nil, export: nil)
 }
 
-/// A tile of diagonal stripes, for the fill of what is estimated.
-private struct StripeTile: View {
-  static let side: CGFloat = 8
+/// What an estimate is filled with: a light fill with diagonal stripes of the accent color over it.
+private enum StripedFill {
+  /// The fill under the stripes.
+  static let base = Color.accentColor.opacity(0.15)
+  static let spacing: CGFloat = 5
 
-  var body: some View {
-    Canvas { context, size in
-      let side = size.width
-      context.fill(
-        Path(CGRect(origin: .zero, size: size)), with: .color(.accentColor.opacity(0.15)))
-      // Lines that go up to the right: one through the middle of the tile and one through each of
-      // the two corners that it does not touch. They go past the tile at both ends, so that no
-      // stripe has an end in it, and the stripes continue from tile to tile with no gap.
-      var lines = Path()
-      for offset in [0, side, 2 * side] {
-        lines.move(to: CGPoint(x: offset - 2 * side, y: 2 * side))
-        lines.addLine(to: CGPoint(x: offset + side, y: -side))
-      }
-      context.stroke(lines, with: .color(.accentColor.opacity(0.65)), lineWidth: 2.5)
+  /// The stripes in a rectangle, going up to the right at 45 degrees. They are on one grid, so a
+  /// stripe goes on from one bar to the next at the same place, and they are clipped to the
+  /// rectangle.
+  static func draw(stripes rect: CGRect, in context: GraphicsContext) {
+    var inside = context
+    inside.clip(to: Path(rect))
+    var lines = Path()
+    var x = ((rect.minX - rect.height) / spacing).rounded(.down) * spacing
+    while x < rect.maxX {
+      lines.move(to: CGPoint(x: x, y: rect.maxY))
+      lines.addLine(to: CGPoint(x: x + rect.height, y: rect.minY))
+      x += spacing
     }
-    .frame(width: Self.side, height: Self.side)
+    inside.stroke(lines, with: .color(.accentColor.opacity(0.65)), lineWidth: 1.5)
   }
 }
 
-/// The tile as a paint that repeats, made once for each appearance.
-@MainActor
-private enum StripePaint {
-  private static var paints = [ColorScheme: ImagePaint]()
-
-  static func paint(for scheme: ColorScheme) -> ImagePaint {
-    if let paint = paints[scheme] { return paint }
-    let renderer = ImageRenderer(content: StripeTile().environment(\.colorScheme, scheme))
-    renderer.scale = 2
-    let image =
-      renderer.cgImage.map { Image(decorative: $0, scale: 2) } ?? Image(systemName: "square")
-    let paint = ImagePaint(image: image)
-    paints[scheme] = paint
-    return paint
+/// A small square of the fill, for the note that says what the stripes are.
+private struct StripedSwatch: View {
+  var body: some View {
+    Canvas { context, size in
+      let rect = CGRect(origin: .zero, size: size)
+      context.fill(Path(rect), with: .color(StripedFill.base))
+      StripedFill.draw(stripes: rect, in: context)
+    }
   }
 }
