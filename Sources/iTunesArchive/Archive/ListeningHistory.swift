@@ -27,6 +27,9 @@ public struct ListeningHistory: Sendable, Equatable {
     public var artist: Int
     /// The index into `ListeningHistory.albums` of the album of the song.
     public var album: Int
+    /// The date the song was added, which is where the undated plays of its first snapshot start
+    /// (RFC 0008, Step 2). nil when the archive has none.
+    public var added: Date? = nil
   }
 
   public struct Album: Sendable, Hashable {
@@ -47,6 +50,10 @@ public struct ListeningHistory: Sendable, Equatable {
   public private(set) var plays: [Int] = []
   /// The index into `ListeningHistory.snapshotDates` of the snapshot that found each row.
   public private(set) var snapshotIndices: [Int] = []
+  /// Whether each row is plays that the archive carried from a song that a successor replaced
+  /// (RFC 0005). Its plays are of the whole history of the old song, and not of the time since the
+  /// snapshot before, so they are not spread.
+  public private(set) var carried: [Bool] = []
 
   public let songs: [Song]
   public let albums: [Album]
@@ -114,11 +121,14 @@ public struct ListeningHistory: Sendable, Equatable {
         snapshotDates: snapshotDates)
     }
 
-    package mutating func append(date: Date, song: Int, plays: Int, snapshot: Int) {
+    package mutating func append(
+      date: Date, song: Int, plays: Int, snapshot: Int, carried: Bool = false
+    ) {
       history.dates.append(date)
       history.songIndices.append(song)
       history.plays.append(max(plays, 1))
       history.snapshotIndices.append(snapshot)
+      history.carried.append(carried)
     }
 
     package func finish() -> ListeningHistory { history }

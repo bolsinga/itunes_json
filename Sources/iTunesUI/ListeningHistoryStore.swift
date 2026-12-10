@@ -9,8 +9,9 @@ import Foundation
 import iTunesArchive
 
 /// The listening history of an archive, read once for the reports that share it. It keeps the
-/// history of one policy and one archive, so a change of either reads it again and the history of
-/// the one before is let go.
+/// histories of the last two policies and archives that were asked for, so that a report that
+/// uses all of the history and the others that use the history from a year can be shown one after
+/// another without a read each time. A third one lets go of the one asked for longest ago.
 @MainActor
 public final class ListeningHistoryStore {
   /// What the history is of.
@@ -28,8 +29,11 @@ public final class ListeningHistoryStore {
   }
 
   private let reader: any ArchiveReading
-  private var entry: Entry?
+  /// The newest first.
+  private var entries = [Entry]()
   private var generations = 0
+  /// How many histories are kept.
+  static let capacity = 2
 
   public init(reader: any ArchiveReading) {
     self.reader = reader
@@ -47,7 +51,7 @@ public final class ListeningHistoryStore {
     do {
       history = try await entry.read.value
     } catch {
-      if self.entry?.generation == entry.generation { self.entry = nil }
+      entries.removeAll { $0.generation == entry.generation }
       throw error
     }
     try Task.checkCancellation()
@@ -55,13 +59,19 @@ public final class ListeningHistoryStore {
   }
 
   private func entry(for source: Source) -> Entry {
-    if let entry, entry.source == source { return entry }
+    if let index = entries.firstIndex(where: { $0.source == source }) {
+      // The one that is asked for is the newest.
+      let found = entries.remove(at: index)
+      entries.insert(found, at: 0)
+      return found
+    }
     generations += 1
     let policy = source.policy
     let made = Entry(
       source: source, generation: generations,
       read: Task { [reader] in try await reader.listeningHistory(policy: policy) })
-    entry = made
+    entries.insert(made, at: 0)
+    if entries.count > Self.capacity { entries.removeLast(entries.count - Self.capacity) }
     return made
   }
 }

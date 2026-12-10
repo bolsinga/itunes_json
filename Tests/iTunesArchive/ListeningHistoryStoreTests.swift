@@ -101,6 +101,8 @@ struct ListeningHistoryStoreTests {
     #expect(history.songs.map(\.name) == ["One", "Two"])
     let first = history.songs[history.songIndices[0]]
     #expect(first.duration == 2000)
+    // The date added is the one that the archive has for the song.
+    #expect(first.added == "2013-01-01T00:00:00Z".iso8601Date)
     #expect(history.artists[first.artist] == "A")
     #expect(history.albums[first.album].name == "Album")
     #expect(history.songIndices == [0, 1, 0])
@@ -163,6 +165,9 @@ struct ListeningHistoryStoreTests {
 
     let history = try await store.listeningHistory(policy: .all(timeZone: .gmt))
     #expect(history.songs.map(\.id) == ["21"])
+    // The plays that the archive carried to the successor are a row of their own that is marked,
+    // and the plays of the song itself are not.
+    #expect(history.carried == [true, false])
     // The counts of the archive have every play once.
     #expect(history.plays.reduce(0, +) == (try await store.counts()).plays)
     await store.close()
@@ -225,7 +230,7 @@ struct ListeningHistoryStoreTests {
       [
         columns([
           "itunesid": .string("1"), "name": .string("S"), "duration": .integer(1000),
-          "artistid": .integer(1), "albumid": .integer(1),
+          "artistid": .integer(1), "albumid": .integer(1), "added": .null,
         ])
       ],
       [
@@ -246,6 +251,7 @@ struct ListeningHistoryStoreTests {
   {
     columns([
       "date": .string(date), "itunesid": .string(id), "delta": .integer(1), "tag": .string(tag),
+      "carried": .integer(0),
     ])
   }
 

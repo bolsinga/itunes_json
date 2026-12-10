@@ -30,7 +30,11 @@ package struct ListeningHistoryQuery: Sendable {
     return [
       (
         """
-        SELECT date, itunesid, delta, tag
+        SELECT date, itunesid, delta, tag,
+          EXISTS (
+            SELECT 1 FROM successors s
+            WHERE s.successor = plays.itunesid AND s.tag = plays.tag
+              AND s.carried > 0 AND s.carried = plays.delta) AS carried
         FROM plays
         WHERE date >= :since AND \(current)
         ORDER BY date, id
@@ -38,7 +42,8 @@ package struct ListeningHistoryQuery: Sendable {
       ),
       (
         """
-        SELECT itunesid, name, duration, artistid, albumid
+        SELECT itunesid, name, duration, artistid, albumid,
+          (SELECT a.date FROM added a WHERE a.itunesid = songs.itunesid) AS added
         FROM songs
         WHERE itunesid IN (SELECT itunesid FROM plays WHERE date >= :since AND \(current))
         ORDER BY itunesid
@@ -113,7 +118,8 @@ package struct ListeningHistoryQuery: Sendable {
         ListeningHistory.Song(
           id: id, name: try row.string("name"), duration: try row.int("duration"),
           artist: artistIndices[try row.int("artistid")] ?? 0,
-          album: albumIndices[try row.int("albumid")] ?? 0))
+          album: albumIndices[try row.int("albumid")] ?? 0,
+          added: try row.optionalString("added")?.iso8601Date))
     }
 
     var snapshotIndices = [String: Int](minimumCapacity: snapshotRows.count)
@@ -138,7 +144,9 @@ package struct ListeningHistoryQuery: Sendable {
       guard let snapshot = snapshotIndices[try row.string("tag")] else {
         throw DatabaseError.unexpectedValue(column: "tag", expected: "the tag of a snapshot")
       }
-      builder.append(date: date, song: song, plays: try row.int("delta"), snapshot: snapshot)
+      builder.append(
+        date: date, song: song, plays: try row.int("delta"), snapshot: snapshot,
+        carried: try row.int("carried") == 1)
     }
     return builder.finish()
   }

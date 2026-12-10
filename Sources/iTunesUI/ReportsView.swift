@@ -52,7 +52,7 @@ public struct ReportsView: View {
       .labelsHidden()
       switch Report(rawValue: selected) ?? .top {
       case .top: TopListView(reader: reader, counts: counts)
-      case .years: PlaysPerYearView(reader: reader, counts: counts)
+      case .years: PlaysPerYearView(reader: reader, history: history, counts: counts)
       case .months: PlaysByMonthView(history: history, counts: counts)
       case .onThisDate: OnThisDateView(history: history, counts: counts)
       case .overTime: OverTimeView(history: history, counts: counts)
