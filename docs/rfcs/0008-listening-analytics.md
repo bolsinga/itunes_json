@@ -67,31 +67,15 @@ An analysis that counts days (Step 4) or sessions (Step 6) can only be given pla
 
 `added` has a row for each song: its `itunesid` and the date added, a time to the second (`2013-01-01T00:00:00Z`). RFC 0005 says what the date is: the first non-empty date added that the song had, except for a purchased track, which keeps its latest. It is what Step 7 charts, and unlike a play it has no resolution problem.
 
-**A date added is complete.** A play has a time only when a snapshot caught it before the song was played again, and Step 2 estimates the rest. The first snapshot has the date added of every song that was in the library, however long before, and a song that arrives later has it in the first snapshot that has the song. So every song has a date added, in every year, whatever the snapshots around it were like. On the author's archive 15,981 songs have a row in `added`, and 15,981 songs are in the archive. Nothing is dated to a gap, so nothing is estimated and nothing is shown as not placed.
+**A date added is complete.** A play has a time only when a snapshot caught it before the song was played again, and Step 2 estimates the rest. The first snapshot has the date added of every song that was in the library, however long before, and a song that arrives later has it in the first snapshot that has the song. So every song has a date added, in every year, whatever the snapshots around it were like. Nothing is dated to a gap, so nothing is estimated and nothing is shown as not placed.
 
-**What the author's archive has.** Songs by the year they were added:
-
-| Year | Songs | Year | Songs | Year | Songs |
-|---|---|---|---|---|---|
-| 2003 | 4,129 | 2012 | 208 | 2021 | 204 |
-| 2004 | 2,731 | 2013 | 406 | 2022 | 308 |
-| 2005 | 721 | 2014 | 401 | 2023 | 415 |
-| 2006 | 563 | 2015 | 503 | 2024 | 454 |
-| 2007 | 432 | 2016 | 144 | 2025 | 704 |
-| 2008 | 506 | 2017 | 359 | 2026 | 470 |
-| 2009 | 1,171 | 2018 | 152 | | |
-| 2010 | 342 | 2019 | 158 | | |
-| 2011 | 166 | 2020 | 334 | | |
-
-Albums have a first added year too (the year of the earliest song of the album), and so do artists. Albums, first added: 361 in 2003, 222 in 2004, 119 in 2009, 64 in 2025, and between 12 and 65 in the other years. Artists, first added: 178 in 2003, 244 in 2004, 109 in 2009, 45 in 2024, and between 3 and 42 in the other years.
-
-**Imports.** A big part of a library comes in on a few days, and a chart of days or months is set by them. 2003-12-15 has 3,710 songs, which is the library as it was imported, almost a quarter of all of it. 24 days have more than 100 songs each, and have 7,540 songs between them, close to half (2004-08-21 has 318, 2009-12-25 has 209, 2014-07-28 has 157). A month can be one day: in 2024, 235 of the 454 songs were added in July. Without a rule, the bar of 2003 flattens every other year, and the calendar of 2003 has one dark cell. So an import day is a day with at least `importSize` songs (100 to begin with), and a chart says it: each bar is split into the songs of the import days and the others, with the first in stripes as the estimate is, so that it is not only a color. The scale is set by the others, and a bar that goes past it is cut with its number.
+**Imports.** A library does not grow evenly. A large part of it can come in on a few days, such as the day a collection is imported, and a chart of days or months is set by them. Without a rule, the bar of that year flattens every other year, and the calendar of that year has one dark cell. So an import day is a day with at least `importSize` songs (100 to begin with), and a chart says it: each bar is split into the songs of the import days and the others, with the first in stripes as the estimate is, so that it is not only a color. The scale is set by the others, and a bar that goes past it is cut with its number.
 
 **Dates that are not what they seem.**
-- **A date added that changed.** Music moves dates: the archive has 650 `dateAddedChanged` findings. In the first full run (648), 506 differed by a few seconds, 56 by about an hour (daylight saving) and 86 by a day or more (a file added again, or a bulk import). `added` keeps the first date, so a song that was re-added is where it first was. The shifts of an hour put a song on the wrong day only at midnight, and that is left.
-- **A play before the date added** (RFC 0005, `playBeforeAdded`) means that the date was reset. The archive has 6 such songs. Their date added is not the real one, and is used as it is.
-- **A song that a successor replaced.** The same track under another ID has its own, later, date added, and counting both is counting the track twice. The history of additions has the songs that are not replaced (as the history of plays does) and gives each the earliest date added of the chain that ends in it, which is the date that the track first came in. The archive has 93 replaced songs.
-- **A song that was removed from the library** still has its row. 97 songs are not in the latest snapshot. A chart of what was added counts them, since it is a history of additions. A later option shows only what is still there.
+- **A date added that changed.** Music moves dates, and the archive writes a `dateAddedChanged` finding for each (RFC 0005): most are a few seconds, some are about an hour (daylight saving), and some are a day or more (a file added again, or a bulk import). `added` keeps the first date, so a song that was re-added is where it first was. The shifts of an hour put a song on the wrong day only at midnight, and that is left.
+- **A play before the date added** (RFC 0005, `playBeforeAdded`) means that the date was reset. Such a song is rare. Its date added is not the real one, and is used as it is.
+- **A song that a successor replaced.** The same track under another ID has its own, later, date added, and counting both is counting the track twice. The history of additions has the songs that are not replaced (as the history of plays does) and gives each the earliest date added of the chain that ends in it, which is the date that the track first came in.
+- **A song that was removed from the library** still has its row. A chart of what was added counts it, since it is a history of additions. A later option shows only what is still there.
 
 **Albums and artists.** A song has one date added. An album has the date of its earliest song, and an artist has the date of the earliest song of the artist. What is counted in a year is usually a number of songs, since an album arrives with all of its songs on one day and counts as one album on that day. The charts can count songs, albums or artists, and a ranking of artists or albums is by the songs that were added. A day is midnight to midnight in the time zone of the policy, as above, and a date added is a UTC time, so the day is worked out in Swift.
 
@@ -283,7 +267,7 @@ RFCs 0006 and 0007 are changed when the reader gets its method and the window it
 
 - **A rebuilt archive that has the same counts.** The window keeps the history for the policy and the counts of the archive, so an archive that is made again with the same counts, such as after a change of a rule that does not change them, is not noticed until the counts or the policy change. `ArchiveStore` has the identity of the file (it changes when a create renames a new file over the old one), which is private today. Exposing it would make the key exact.
 - **The decay of the estimate.** Whether the estimate for the years without snapshots should use the half-life option by default, once it wins on years it was not fitted on.
-- **The import size.** 100 songs a day finds 24 days on the author's archive. It may need to be a share of the library, or a setting, for a library that is smaller or that grows by albums.
+- **The import size.** A fixed number of songs a day may need to be a share of the library, or a setting, for a library that is smaller or that grows by albums.
 - **Removed songs.** Counting them is right for a history of additions and wrong for "what is in my library". Whether one chart should have a switch, or all of them, or none.
 - **The start of the history for additions.** Whether the twins follow the setting of the app, which begins at 2015, or have all of it and a setting of their own.
 - **An album added over days.** An album whose songs arrived on different days counts at its earliest. The median is another choice, and which is better depends on how the albums were bought.
