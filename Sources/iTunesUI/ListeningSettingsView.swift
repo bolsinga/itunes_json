@@ -31,9 +31,9 @@ public struct ListeningSettingsView: View {
         }
       }
       caption("The reports of what was listened to over time start in this year.")
-      Toggle("Estimate the plays that have no time in By Year", isOn: $estimatePlays)
+      Toggle("Estimate the plays that have no time in By Year and By Month", isOn: $estimatePlays)
       caption(
-        "A play that Music did not date is spread over the time it was played in, and is shown beside the plays that have a date. It is an estimate, and less sure for the years that have snapshots far apart."
+        "A play that Music did not date is spread over the time it was played in, and is shown beside the plays that have a date. It is an estimate, and less sure for the years that have snapshots far apart. By Month then shows every year, whatever the start of the history is."
       )
       Toggle("Show the snapshots in By Year", isOn: $showSnapshots)
       caption(

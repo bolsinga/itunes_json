@@ -90,6 +90,9 @@ struct ListeningEstimateBacktestTests {
     var estimate: Double
     var plain: Double
     var massGap: Double
+    /// The same as `estimate` and `plain`, for the months.
+    var monthlyEstimate: Double
+    var monthlyPlain: Double
   }
 
   /// The error of the estimate and of the plain guess, each as the distance from the true plays of
@@ -154,9 +157,28 @@ struct ListeningEstimateBacktestTests {
     func distance(_ values: [Int: Double]) -> Double {
       all.reduce(0.0) { $0 + abs((values[$1] ?? 0) - (truth[$1] ?? 0)) } / total
     }
+
+    // The same by month, as the year and the month number.
+    func month(of seconds: Double) -> Int {
+      let date = Self.epoch.addingTimeInterval(seconds)
+      return gregorian.component(.year, from: date) * 12 + gregorian.component(.month, from: date)
+    }
+    var monthTruth = [Int: Double]()
+    for event in events { monthTruth[month(of: event.time), default: 0] += 1 }
+    var monthPlain = [Int: Double]()
+    for row in rows { monthPlain[month(of: row.time), default: 0] += Double(row.plays) }
+    var monthEstimated = [Int: Double]()
+    for year in history.estimatedMonthsByYear() {
+      for entry in year.months { monthEstimated[year.year * 12 + entry.month] = entry.totalPlays }
+    }
+    let allMonths = Set(monthTruth.keys).union(monthPlain.keys).union(monthEstimated.keys)
+    func monthDistance(_ values: [Int: Double]) -> Double {
+      allMonths.reduce(0.0) { $0 + abs((values[$1] ?? 0) - (monthTruth[$1] ?? 0)) } / total
+    }
     return Errors(
       estimate: distance(estimated), plain: distance(plain),
-      massGap: abs(estimated.values.reduce(0, +) - total))
+      massGap: abs(estimated.values.reduce(0, +) - total),
+      monthlyEstimate: monthDistance(monthEstimated), monthlyPlain: monthDistance(monthPlain))
   }
 
   @Test(arguments: [Shape.steady, Shape.burst])
@@ -211,5 +233,34 @@ struct ListeningEstimateBacktestTests {
     let with = try errors(.steady, gap: 730)
     let without = try errors(.steady, gap: 730, useAdded: false)
     #expect(2 * with.estimate < without.estimate)
+  }
+
+  // The errors by month, as a share of all the plays (estimate, then the plain guess). A month has
+  // less to go on than a year, so the estimate is further from the truth than by year:
+  //
+  //     gap in days     30            300           540           730           1460
+  //     steady          0.005 0.046   0.065 1.602   0.102 1.746   0.124 1.792   0.204 1.871
+  //     burst           0.008 0.048   0.166 1.562   0.222 1.687   0.242 1.731   0.330 1.870
+  //
+  // The limits say that the estimate by month beats the plain guess by a wide margin.
+
+  @Test func theMonthsOfTheEstimateAreCloserThanPuttingPlaysAtTheLastOne() throws {
+    for shape in [Shape.steady, Shape.burst] {
+      for gap in [300, 730, 1460] {
+        let result = try errors(shape, gap: gap)
+        #expect(
+          result.monthlyEstimate < 0.6 * result.monthlyPlain,
+          "\(shape) gap \(gap): estimate \(result.monthlyEstimate), plain \(result.monthlyPlain)")
+      }
+    }
+  }
+
+  @Test func withSnapshotsEachMonthTheMonthsOfTheEstimateAreNoWorseThanThePlainGuess() throws {
+    for shape in [Shape.steady, Shape.burst] {
+      let result = try errors(shape, gap: 30)
+      #expect(
+        result.monthlyEstimate <= result.monthlyPlain + 0.005,
+        "\(shape): estimate \(result.monthlyEstimate), plain \(result.monthlyPlain)")
+    }
   }
 }

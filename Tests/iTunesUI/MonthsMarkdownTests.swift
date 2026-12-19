@@ -36,4 +36,16 @@ struct MonthsMarkdownTests {
     #expect(
       MonthsMarkdown(locale: Locale(identifier: "fr_FR")).format(year).contains("| février | 7 |"))
   }
+
+  @Test func anEstimatedYearHasTheDatedAndTheEstimatedPlays() {
+    var estimated = year
+    estimated.isEstimated = true
+    estimated.undated = 0
+    estimated.months[1].estimatedPlays = 2.6
+    let lines = MonthsMarkdown(locale: Locale(identifier: "en_US")).format(estimated)
+      .split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+    #expect(lines[2] == "| Month | Plays | Dated | Estimated |")
+    #expect(lines[5] == "| February | 10 | 7 | 3 |")
+    #expect(lines[17].hasPrefix("7 plays have a time. The others are an estimate of 3 plays"))
+  }
 }

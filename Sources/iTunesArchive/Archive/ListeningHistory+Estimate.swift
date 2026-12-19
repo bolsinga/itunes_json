@@ -38,6 +38,43 @@ public struct YearEstimate: Sendable, Hashable, Identifiable, Codable {
   }
 }
 
+/// Consecutive periods of time, such as the years or the months of a history, that a time or the
+/// span of an undated play is placed in.
+struct EstimateBuckets {
+  /// The start of each bucket, and the end of the last.
+  let starts: [Date]
+
+  var count: Int { starts.count - 1 }
+
+  /// The index of the bucket that a time is in. A time before the first is in the first, and one
+  /// after the last is in the last.
+  func index(of date: Date) -> Int {
+    var low = 0
+    var high = count
+    while low < high {
+      let middle = (low + high) / 2
+      if starts[middle + 1] <= date { low = middle + 1 } else { high = middle }
+    }
+    return min(low, count - 1)
+  }
+
+  /// Calls `body` with each bucket that a span overlaps, and the part of `plays` that falls in it,
+  /// since the plays are spread evenly over the span.
+  func spread(
+    _ plays: Double, over span: Range<Date>, _ body: (_ bucket: Int, _ share: Double) -> Void
+  ) {
+    let length = span.upperBound.timeIntervalSince(span.lowerBound)
+    var bucket = index(of: span.lowerBound)
+    while bucket < count, starts[bucket] < span.upperBound {
+      let overlap =
+        min(starts[bucket + 1], span.upperBound).timeIntervalSince(
+          max(starts[bucket], span.lowerBound))
+      if overlap > 0 { body(bucket, plays * overlap / length) }
+      bucket += 1
+    }
+  }
+}
+
 extension ListeningHistory {
   /// The time that a row's undated plays were played in: from the later of the middle of the day of
   /// the snapshot before the row's and the date its song was added, to the time of its dated play.
@@ -103,27 +140,17 @@ extension ListeningHistory {
       firstYear = min(firstYear, calendar.component(.year, from: span.lowerBound))
     }
     // The start of each year, and of the year after the last.
-    let starts = (firstYear...(lastYear + 1)).map { startOfYear($0, in: calendar) }
-    let count = starts.count - 1
+    let buckets = EstimateBuckets(
+      starts: (firstYear...(lastYear + 1)).map { startOfYear($0, in: calendar) })
+    let count = buckets.count
     var datedPlays = [Int](repeating: 0, count: count)
     var datedTime = [Int](repeating: 0, count: count)
     var estimatedPlays = [Double](repeating: 0, count: count)
     var estimatedTime = [Double](repeating: 0, count: count)
 
-    /// The index of the year that a time is in.
-    func year(of date: Date) -> Int {
-      var low = 0
-      var high = count
-      while low < high {
-        let middle = (low + high) / 2
-        if starts[middle + 1] <= date { low = middle + 1 } else { high = middle }
-      }
-      return min(low, count - 1)
-    }
-
     for row in 0..<self.count {
       let duration = Double(songs[songIndices[row]].duration)
-      let datedYear = year(of: dates[row])
+      let datedYear = buckets.index(of: dates[row])
       datedPlays[datedYear] += 1
       datedTime[datedYear] += songs[songIndices[row]].duration
       let others = Double(plays[row] - 1)
@@ -133,24 +160,67 @@ extension ListeningHistory {
         estimatedTime[datedYear] += others * duration
         continue
       }
-      let length = span.upperBound.timeIntervalSince(span.lowerBound)
-      var index = year(of: span.lowerBound)
-      while index < count, starts[index] < span.upperBound {
-        let overlap =
-          min(starts[index + 1], span.upperBound).timeIntervalSince(
-            max(starts[index], span.lowerBound))
-        if overlap > 0 {
-          let share = others * overlap / length
-          estimatedPlays[index] += share
-          estimatedTime[index] += share * duration
-        }
-        index += 1
+      buckets.spread(others, over: span) { index, share in
+        estimatedPlays[index] += share
+        estimatedTime[index] += share * duration
       }
     }
     return (0..<count).map {
       YearEstimate(
         year: firstYear + $0, datedPlays: datedPlays[$0], estimatedPlays: estimatedPlays[$0],
         datedPlayTime: datedTime[$0], estimatedPlayTime: estimatedTime[$0])
+    }
+  }
+}
+
+extension ListeningHistory {
+  /// The months of every year that has a play, dated or estimated, oldest first, in the time zone of
+  /// the policy. The plays that have no time are spread over the months of their span as the
+  /// years are in `estimatedYears()`, so the months of a year add up to what the year has, and a
+  /// row that has no span puts its plays in the month of its dated play. The months have the
+  /// plays that have no time and so `undated` is 0.
+  /// - Parameter now: The time that is not over yet. Its month is `partialMonth`.
+  public func estimatedMonthsByYear(now: Date = .now) -> [YearMonths] {
+    guard let firstDate = dates.first, let lastDate = dates.last else { return [] }
+    let calendar = calendar
+    let spans = spans(in: calendar)
+    let lastYear = calendar.component(.year, from: lastDate)
+    var firstYear = calendar.component(.year, from: firstDate)
+    for case let span? in spans {
+      firstYear = min(firstYear, calendar.component(.year, from: span.lowerBound))
+    }
+    let yearCount = lastYear - firstYear + 1
+    // The start of each month of every year, and of the month after the last.
+    let buckets = EstimateBuckets(
+      starts: (0..<(12 * yearCount)).map {
+        startOfMonth(firstYear + $0 / 12, $0 % 12 + 1, in: calendar)
+      } + [startOfYear(lastYear + 1, in: calendar)])
+    var dated = [Int](repeating: 0, count: buckets.count)
+    var estimated = [Double](repeating: 0, count: buckets.count)
+    for row in 0..<count {
+      let month = buckets.index(of: dates[row])
+      dated[month] += 1
+      let others = Double(plays[row] - 1)
+      guard others > 0 else { continue }
+      guard let span = spans[row] else {
+        estimated[month] += others
+        continue
+      }
+      buckets.spread(others, over: span) { estimated[$0] += $1 }
+    }
+    return (0..<yearCount).compactMap { offset in
+      let range = (12 * offset)..<(12 * offset + 12)
+      guard range.contains(where: { dated[$0] > 0 || estimated[$0] > 0 }) else { return nil }
+      let months = range.map {
+        MonthPlays(
+          month: $0 - range.lowerBound + 1, start: buckets.starts[$0], plays: dated[$0],
+          estimatedPlays: estimated[$0])
+      }
+      let partial = range.first { buckets.starts[$0] <= now && now < buckets.starts[$0 + 1] }
+        .map { $0 - range.lowerBound + 1 }
+      return YearMonths(
+        year: firstYear + offset, months: months, undated: 0, partialMonth: partial,
+        isEstimated: true)
     }
   }
 }
