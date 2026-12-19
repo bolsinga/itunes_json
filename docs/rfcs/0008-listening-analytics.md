@@ -187,21 +187,21 @@ Not built: the estimate in the days, the half-life option, and the error of one 
 - **The windows** are the last N complete days and the N days before, N being 30, 90 or 180. Both end at the start of today in the time zone of the policy, so neither has a day that is not over.
 - **The plays of a window** are an item's dated plays in it and its undated plays spread over the time they were played in (Step 2), as far as that falls in the window, as fractions of a play. An item's rate is its share of the library's plays in the window, so playing more music overall does not make everything rise.
 - **Shrinkage.** A Gamma prior on the share, fitted by the method of moments on the window before, over the items with a play in either window: with `x` the plays of an item and `n` those of the library, `m = Σx / (K·n)`, `s²` the sample variance of `x / n`, `v = s² − m/n` (the Poisson noise taken out), and the prior is `Gamma(m²/v, m/v)`. When `v ≤ 0` the items differ no more than chance would make them, and the shape is 1000. Fitting only on the items with a play makes the prior a little narrower than one over every item, so it pulls a little harder, which is on the safe side for "rising".
-- **The range.** The share of each window is `Gamma(α + x, β + n)`, so the log of the ratio has the mean `ψ(a₁) − ψ(a₀) − ln b₁ + ln b₀` and the variance `ψ′(a₁) + ψ′(a₀)`, and the range is that mean plus and minus 1.645 standard deviations: a 90% range. It is within 0.06 of the exact range (from the Beta quantile) on the log scale from 3 plays, and with fewer the end that decides is further from 1 than the exact one.
-- **Rising and falling.** An item is rising when even the low end of its range is above 1, ranked by that end, and falling when even the high end is below 1, ranked by that end. The ones in between are counted, so the report can say how many might have changed but have too few plays to be sure. The wording says "a 90% range", not "90% sure".
+- **The range.** The share of each window is `Gamma(α + x, β + n)`, so `b₁λ₁ / (b₁λ₁ + b₀λ₀)` is `Beta(a₁, a₀)`, with `a = α + x` and `b = β + n`, and a quantile `q` of it is the ratio `(b₀/b₁) · q/(1 − q)`. The range is from the 0.5% quantile to the 99.5%: a 99% range, which is exact. The ratio shown is the median. The normal on the log of the ratio, from ψ and ψ′, was tried first, and at 99% it is up to 0.23 from the exact range on the log scale with a few plays, on the side that calls a change.
+- **Rising and falling.** An item is rising when even the low end of its range is above 1, ranked by that end, and falling when even the high end is below 1, ranked by that end. The ones in between are counted, so the report can say how many might have changed but have too few plays to be sure. The wording says "a 99% range", not "99% sure".
 - **Dropped.** The Benjamini–Hochberg correction, the Mann–Kendall test and its seasonal form, STL and "the same number of observed days". Plays are missing per snapshot gap, not per day, and the shares already cancel how much was listened to. Mann–Kendall's p-values are too small for months that follow each other. There are too few monthly points for STL, and the seasons are flattened inside the gaps.
 
-**Built.** `ListeningHistory.risingAndFalling(by:days:now:)` gives a `RisingAndFalling`: the two windows, the plays of the library in each, the share that is estimated, the prior, and the rising and falling `ItemChange`s (the plays before and lately, the ratio and its range). The statistics are internal, in `Statistics/` (ψ and ψ′ by the recurrence and the asymptotic series, the fit and the ratio), and are tested against scipy and numpy.
+**Built.** `ListeningHistory.risingAndFalling(by:days:now:)` gives a `RisingAndFalling`: the two windows, the plays of the library in each, the share that is estimated, the prior, and the rising and falling `ItemChange`s (the plays before and lately, the ratio and its range). The statistics are internal, in `Statistics/` (the incomplete beta function by its continued fraction and its inverse by bisection, the fit and the ratio, and ψ and ψ′ by the recurrence and the asymptotic series for the long run), and are tested against scipy and numpy.
 
 **The calibration.** A seeded history of 60 artists in which nothing changes, made coarse by snapshots 30 days apart as in the Step 2 backtest, has its windows ended on many days. The share of the artists that are called rising or falling:
 
 | Window in days | 30 | 90 |
 |---|---|---|
-| 90% range (built) | 1% to 3% | 6% to 8% |
+| 90% range | 1% to 3% | 6% to 8% |
 | 95% range | 0.1% | 3% |
-| 99% range | 0% | 0.4% |
+| 99% range (built) | 0% to 0.1% | 0.4% to 0.5% |
 
-A 90% range calls at most 10% by chance, and it does. The artists differ a lot, so the prior is wide and pulls a ratio in little: it is the range, and not the prior, that keeps false calls down. With hundreds of artists, a 90% range lists tens by chance. The report says so, and the level is an open question for it. The test fails a range that calls 10% or more, and a planted artist played three times as often is the first rising.
+A range calls at most its tails by chance, and it does. The artists differ a lot, so the prior is wide and pulls a ratio in little: it is the range, and not the prior, that keeps false calls down. With hundreds of artists a 90% range would list tens by chance, so the range is 99%, which lists a few and misses small changes. The test fails a range that calls 1% or more, and a planted artist played three times as often is the first rising.
 
 **Later.** The Changes report (two lists with a range bar and words such as "at least 1.8× as much"). The same days a year earlier as a second baseline, since Christmas albums would otherwise top "rising" in December, with windows of at least 28 days and the estimate only where the snapshots are 35 days apart or less. The long run: a Theil–Sen slope of the yearly posterior log shares from 2015, `ψ(α + x) − ln(β + n)`, with Sen's interval. Perhaps a classical decomposition of the library total (a 2×12 centred moving average and a mean ratio for each month of the year) as a toggle in By Month.
 
@@ -308,12 +308,12 @@ RFCs 0006 and 0007 are changed when the reader gets its method and the window it
 
 ## Decided
 
+- **The range of a change is 99%** (Step 3). A 90% range listed 6% to 8% of the artists that did not change, by chance, in a 90 day window.
 - **The day** is midnight to midnight to start with. A day that follows the listening is a later refinement (above).
 - **Only the dated play of a row is placed** (Step 1). The other plays of the row are counted and not placed until Step 2 estimates them. This is from the measure of the plays that are not dated (The data), where counting them at the last time makes a peak of a month of listening on one day.
 
 ## Open questions
 
-- **The level of the range of a change** (Step 3). A 90% range lists about 6% to 8% of unchanged artists by chance in a 90 day window, which is tens with hundreds of artists. A 95% or 99% range lists far fewer and misses small changes. The report decides, with the people who use it.
 - **A rebuilt archive that has the same counts.** The window keeps the history for the policy and the counts of the archive, so an archive that is made again with the same counts, such as after a change of a rule that does not change them, is not noticed until the counts or the policy change. `ArchiveStore` has the identity of the file (it changes when a create renames a new file over the old one), which is private today. Exposing it would make the key exact.
 - **The decay of the estimate.** Whether the estimate for the years without snapshots should use the half-life option by default, once it wins on years it was not fitted on.
 - **The import size.** A fixed number of songs a day may need to be a share of the library, or a setting, for a library that is smaller or that grows by albums.

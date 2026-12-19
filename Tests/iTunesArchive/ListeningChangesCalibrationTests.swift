@@ -104,22 +104,22 @@ struct ListeningChangesCalibrationTests {
   }
 
   // The share of artists called rising or falling when nothing changes, with snapshots 30 days
-  // apart. Each end of a 90% range is a 5% chance, so a range that is right calls 10% at most:
+  // apart. Each end of the 99% range is a 0.5% chance, so a range that is right calls 1% at most:
   //
   //     window in days     30       90
-  //     seed 1             0.012    0.082
-  //     seed 3             0.022    0.070
-  //     seed 4             0.026    0.064
+  //     seed 1             0.000    0.005
+  //     seed 3             0.001    0.005
+  //     seed 4             0.000    0.004
   //
-  // With a 95% range the seed 1 shares are 0.001 and 0.033, and with a 99% range 0 and 0.004. The
-  // artists differ a lot, so the prior is wide and pulls a ratio in little: the range, and not the
-  // prior, is what keeps the false calls down. The limit fails a range that is too narrow, or
-  // plays smeared across the edge of a window.
+  // With a 90% range they are 0.012 to 0.026 and 0.064 to 0.082. The artists differ a lot, so the
+  // prior is wide and pulls a ratio in little: the range, and not the prior, is what keeps the
+  // false calls down. The limit fails a range that is too narrow, or plays smeared across the edge
+  // of a window.
 
   @Test(arguments: [30, 90])
   func whenNothingChangesFewChangesAreCalled(days: Int) {
     let share = falseShare(of: history(seed: 1), days: days)
-    #expect(share < 0.1, "\(days) days: \(share)")
+    #expect(share < 0.01, "\(days) days: \(share)")
   }
 
   @Test func anArtistPlayedThreeTimesAsOftenIsRising() {
@@ -130,6 +130,6 @@ struct ListeningChangesCalibrationTests {
     // Its share is less than 3 times what it was, since the share of all the plays is what is
     // compared, and its own plays are a part of all of them.
     #expect(result.rising.first?.id == 0)
-    #expect(result.rising.first.map { $0.range.lowerBound > 1.5 } == true)
+    #expect(result.rising.first.map { $0.range.lowerBound > 1.2 } == true)
   }
 }

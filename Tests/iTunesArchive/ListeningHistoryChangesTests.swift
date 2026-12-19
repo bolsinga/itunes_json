@@ -59,7 +59,7 @@ struct ListeningHistoryChangesTests {
     #expect(result.lately.duration == 30 * Self.day)
     #expect(result.before.end == result.lately.start)
     #expect(result.before.duration == 30 * Self.day)
-    #expect(result.level == 0.9)
+    #expect(result.level == 0.99)
   }
 
   @Test func anArtistPlayedMuchMoreIsRisingAndTheOthersFall() throws {
@@ -141,8 +141,8 @@ struct ListeningHistoryChangesTests {
   @Test func theListsAreOrderedByTheEndThatDecides() {
     var plays = [(artist: Int, daysAgo: Double, plays: Int)]()
     for artist in 0..<20 { plays += even(artist, 100, over: 60) }
-    plays += even(1, 150, over: 30)
-    plays += even(2, 400, over: 30)
+    plays += even(1, 250, over: 30)
+    plays += even(2, 500, over: 30)
     let result = make(artists: 20, plays: plays).risingAndFalling(
       by: .artist, days: 30, now: Self.now)
     #expect(result.rising.map(\.id) == [2, 1])

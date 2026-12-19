@@ -84,10 +84,10 @@ public struct RisingAndFalling: Sendable, Hashable {
 }
 
 extension ListeningHistory {
-  /// The probability that the range of a change holds its ratio.
-  public static let changeLevel = 0.9
-  /// The normal quantile of the two ends of a 90% range.
-  static let changeZ = 1.6448536269514722
+  /// The probability that the range of a change holds its ratio. A 90% range lists several percent
+  /// of the items that did not change, which is tens of artists in a large library (RFC 0008,
+  /// Step 3).
+  public static let changeLevel = 0.99
 
   /// The artists or albums whose share of the plays is clearly higher, or clearly lower, in the
   /// last `days` days than in the `days` days before. Both windows end at the start of the day of
@@ -149,7 +149,7 @@ extension ListeningHistory {
       for index in items {
         let ratio = GammaPoisson.ratio(
           lately: lately[index], of: latelyPlays, before: before[index], of: beforePlays,
-          prior: prior, z: Self.changeZ)
+          prior: prior, level: Self.changeLevel)
         if ratio.lower > 1 || ratio.upper < 1 {
           let item = item(at: index, plays: 0, by: subject)
           let change = ItemChange(

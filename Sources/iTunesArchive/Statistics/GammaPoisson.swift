@@ -57,23 +57,21 @@ enum GammaPoisson {
   }
 
   /// The ratio of the share of an item lately to its share before, with a range that holds the
-  /// ratio with the probability that `z` is the normal quantile of. The share of each window is
-  /// Gamma(shape + plays, rate + library plays), so the log of the ratio has the mean
-  /// ψ(a₁) − ψ(a₀) − ln b₁ + ln b₀ and the variance ψ′(a₁) + ψ′(a₀), and the range is that mean
-  /// plus and minus `z` standard deviations.
+  /// ratio with the probability `level`. The share of each window is Gamma(a, b), with
+  /// a = shape + plays and b = rate + library plays, so b₁λ₁ / (b₁λ₁ + b₀λ₀) is Beta(a₁, a₀), and
+  /// a quantile q of it is the ratio (b₀ / b₁) · q / (1 − q). The ratio is its median.
   static func ratio(
     lately: Double, of latelyPlays: Double, before: Double, of beforePlays: Double,
-    prior: GammaPrior, z: Double
+    prior: GammaPrior, level: Double
   ) -> Ratio {
     let shapeLately = prior.shape + lately
     let shapeBefore = prior.shape + before
-    let mean =
-      SpecialFunctions.digamma(shapeLately) - SpecialFunctions.digamma(shapeBefore)
-      - log(prior.rate + latelyPlays) + log(prior.rate + beforePlays)
-    let deviation =
-      (SpecialFunctions.trigamma(shapeLately) + SpecialFunctions.trigamma(shapeBefore))
-      .squareRoot()
-    return Ratio(
-      estimate: exp(mean), lower: exp(mean - z * deviation), upper: exp(mean + z * deviation))
+    let scale = (prior.rate + beforePlays) / (prior.rate + latelyPlays)
+    func quantile(_ p: Double) -> Double {
+      let q = SpecialFunctions.inverseIncompleteBeta(p, shapeLately, shapeBefore)
+      return q >= 1 ? .infinity : scale * q / (1 - q)
+    }
+    let tail = (1 - level) / 2
+    return Ratio(estimate: quantile(0.5), lower: quantile(tail), upper: quantile(1 - tail))
   }
 }
