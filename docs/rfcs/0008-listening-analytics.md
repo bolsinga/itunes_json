@@ -1,6 +1,6 @@
 # RFC 0008: Listening Analytics
 
-Status: Draft (2026-12-08). Step 1 is built: `ListeningHistory`, the policy, the reader method, the shared store, and the charts (plays by month, on this date, most listened to over time by year and by month, a year by month, the year to date and the calendar). The estimate (Step 2) and the analyses (Steps 3 to 6) are not. It depends on RFC 0005 (the archive), RFC 0006 (the `iTunesArchive` API) and RFC 0007 (the window).
+Status: Draft (2026-12-08). Step 1 is built: `ListeningHistory`, the policy, the reader method, the shared store, and the charts (plays by month, on this date, most listened to over time by year and by month, a year by month, the year to date and the calendar). The estimate (Step 2) is built for the plays per year, and not for the months or days. The analyses (Steps 3 to 6) are not. It depends on RFC 0005 (the archive), RFC 0006 (the `iTunesArchive` API) and RFC 0007 (the window).
 
 ## Summary
 
@@ -143,6 +143,28 @@ Each cell is the whole library, then one artist. For gaps of up to three months,
 - **The test years are not the early years.** Since 2022 most plays are of songs that have been in the library for years. In 2004 to 2014 most were of new songs, which are played in bursts, so the real error there is probably higher. It is said so wherever the estimate is shown.
 - **On the real history** the estimate gives a smooth curve, about 13k plays in 2004, 18k in 2005, 16k in 2006, 8k to 15k from 2007 to 2011, and 5k to 6k from 2012 to 2014.
 
+**Built.** The estimate is in `ListeningHistory`, and By Year uses it when the setting asks for it. What was decided in building it:
+
+- **Where the plays start.** The undated plays of a row are spread evenly over the time from the later of the middle of the day of the snapshot before the row's and the date its song was added, to the time of its dated play (`undatedSpan(at:)`). A snapshot is a day and not a time, so the middle of the day is where the error is least, and the day is the date of the machine that made it, so it is that day in the zone of the policy. The first snapshot has none before it and starts at the date added. A row that has no start, or whose start is not before its dated play (a play before the date added, as in RFC 0005's `playBeforeAdded`, or a count that was reset), puts its undated plays at its dated play. The weights of a row add up to its plays, and a dated play is never moved.
+- **Carried plays.** A row that the archive carried from a song that a successor replaced (RFC 0005) has the plays of the whole history of the old song, and not of the time since the snapshot before, so it is not spread. The history marks it (`carried`), which the query finds from `successors`.
+- **The date added** is read with the songs (`Song.added`), from the `added` table.
+- **The years.** `estimatedYears()` gives the dated plays, the estimated plays and their play time for every year from the earliest year that an undated play starts in, so a year with no dated play can have an estimate.
+- **The setting** is `reports.estimatePlays`, in the settings of the app, and it is off to begin with, since it is a model and By Year has the numbers of the archive until a person chooses the estimate. By Year then reads all of the history, whatever the start of the other reports is, shows the dated plays and the estimated plays stacked, with the estimate in stripes so that it is not only a color, and says so in a note, the list, the tooltip and the Markdown. `ListeningHistoryStore` keeps the histories of the last two policies, so that By Year and the other reports can be shown one after another.
+- **The backtest** is a test with a seeded history (`ListeningEstimateBacktestTests`): 300 songs, 6 years and about 87,000 plays, steady or in a burst after a song is added, made coarse by snapshots 30 to 1460 days apart. The distance from the true plays of the years, as a share of all the plays, for the estimate and for putting every play at the last one of its row:
+
+| Gap in days | 30 | 300 | 540 | 730 | 1460 |
+|---|---|---|---|---|---|
+| Steady, estimate | 0.000 | 0.011 | 0.062 | 0.119 | 0.196 |
+| Steady, at the last play | 0.015 | 0.230 | 0.665 | 0.953 | 1.334 |
+| Burst, estimate | 0.001 | 0.043 | 0.112 | 0.230 | 0.330 |
+| Burst, at the last play | 0.015 | 0.232 | 0.662 | 0.952 | 1.334 |
+
+Without the date added the steady estimate at 730 days is 0.334. The tests fail if the estimate is not much closer than the last play, and if it is worse for snapshots a month apart. A burst is worse than a steady rate, as the table above says of new songs.
+
+Not built: the estimate in the other reports (months, days), the half-life option, and the error of one artist, album or song, which is about twice that of the library.
+
+**What the estimate does to a long gap.** On the author's archive the snapshots are monthly to October 2007, then there is one in August 2011 and one in December 2014. The snapshot of 2011 found about 36,000 undated plays, and the archive dates 22,000 of them in 2011. The estimate spreads each song's plays over its own span, so a song that is added during the gap has plays only after it was added. About 1,900 songs were added from 2008 to 2010, with 14,000 of the undated plays, which are more per song than the songs of 2003 to 2007 have (6 to 9 against 4). So the years of the gap are not flat: the songs from before the gap give about the same each year, and the new songs add more and more. That is what the dates added say, given a steady rate for each song. A total that is flat across the gap, or a song that is played mostly just after it is added, would give another shape. Both are later options, scored by the same backtest: a flat total per month across a gap (the rows are rebalanced to fit it), and weights toward the date added (the half-life option).
+
 `ListeningHistory` gets the estimated plays, the policy that chooses them, and the setting in the window. The plays per year of RFC 0007 can use them, with the dated plays shown beside. A fit of counts uses random draws of the unknown times (it guesses them many times over and fits each guess, which also gives a range) and not the weights, since a play that is 0.03 of a play on each of 700 days would make every one of those days look like a listen. The backtest is a test with a seeded synthetic history, and a script run by hand on a real archive.
 
 ### Step 3: rising and falling
@@ -249,7 +271,7 @@ Throwaway programs for trying a method are kept out of the repository, and what 
 ## Plan
 
 1. **Step 1.** First, `ListeningHistory`, the policy and the reader method (done). Then one chart per pull request, for the dated plays since the start of the window (2015 to begin with): plays by month (done), on this date (done), the most listened to over time by year (done) and by month (done), a year by month (done), the year to date (done), the calendar (done).
-2. **Step 2**, the estimate, its backtest and its setting, and the plays per year that use it.
+2. **Step 2**, the estimate, its backtest and its setting, and the plays per year that use it (done). The estimate for the months and days, and the half-life option, are later.
 3. **Steps 3 and 4**, each with the statistics it needs.
 4. **Step 5**, which needs the curve fit and the Kaplan–Meier estimate.
 5. **Step 6**, sessions, which only needs the order of plays.

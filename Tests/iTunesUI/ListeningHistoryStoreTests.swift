@@ -76,4 +76,22 @@ struct ListeningHistoryStoreTests {
     _ = try await store.history(policy: first, counts: nil)
     #expect(await reader.asked == [first, first])
   }
+
+  @Test func theHistoriesOfTheLastTwoPoliciesAreKept() async throws {
+    let reader = StubReader()
+    let third = ListeningPolicy(timeZone: .gmt, sinceYear: 2010)
+    let store = ListeningHistoryStore(reader: reader)
+    _ = try await store.history(policy: first, counts: nil)
+    _ = try await store.history(policy: second, counts: nil)
+    // Both are kept, so asking for the first again, and then the second, reads nothing.
+    _ = try await store.history(policy: first, counts: nil)
+    _ = try await store.history(policy: second, counts: nil)
+    #expect(await reader.asked == [first, second])
+    // A third lets go of the one asked for longest ago, which is the first.
+    _ = try await store.history(policy: third, counts: nil)
+    _ = try await store.history(policy: second, counts: nil)
+    #expect(await reader.asked == [first, second, third])
+    _ = try await store.history(policy: first, counts: nil)
+    #expect(await reader.asked == [first, second, third, first])
+  }
 }
