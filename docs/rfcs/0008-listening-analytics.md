@@ -1,6 +1,6 @@
 # RFC 0008: Listening Analytics
 
-Status: Draft (2026-12-08). Step 1 is built: `ListeningHistory`, the policy, the reader method, the shared store, and the charts (plays by month, on this date, most listened to over time by year and by month, a year by month, the year to date and the calendar). The estimate (Step 2) is built for the plays per year and the months, and not for the days. The analyses (Steps 3 to 6) are not. It depends on RFC 0005 (the archive), RFC 0006 (the `iTunesArchive` API) and RFC 0007 (the window).
+Status: Draft (2026-12-08). Step 1 is built: `ListeningHistory`, the policy, the reader method, the shared store, and the charts (plays by month, on this date, most listened to over time by year and by month, a year by month, the year to date and the calendar). The estimate (Step 2) is built for the plays per year and the months, and not for the days. Step 3 has its analysis (`risingAndFalling`) and not its report. Steps 4 to 6 are not built. It depends on RFC 0005 (the archive), RFC 0006 (the `iTunesArchive` API) and RFC 0007 (the window).
 
 ## Summary
 
@@ -176,19 +176,34 @@ Not built: the estimate in the days, the half-life option, and the error of one 
 
 **What the estimate does to a long gap.** On the author's archive the snapshots are monthly to October 2007, then there is one in August 2011 and one in December 2014. The snapshot of 2011 found about 36,000 undated plays, and the archive dates 22,000 of them in 2011. The estimate spreads each song's plays over its own span, so a song that is added during the gap has plays only after it was added. About 1,900 songs were added from 2008 to 2010, with 14,000 of the undated plays, which are more per song than the songs of 2003 to 2007 have (6 to 9 against 4). So the years of the gap are not flat: the songs from before the gap give about the same each year, and the new songs add more and more. That is what the dates added say, given a steady rate for each song. A total that is flat across the gap, or a song that is played mostly just after it is added, would give another shape. Both are later options, scored by the same backtest: a flat total per month across a gap (the rows are rebalanced to fit it), and weights toward the date added (the half-life option).
 
-`ListeningHistory` gets the estimated plays, the policy that chooses them, and the setting in the window. The plays per year of RFC 0007 can use them, with the dated plays shown beside. A fit of counts uses random draws of the unknown times (it guesses them many times over and fits each guess, which also gives a range) and not the weights, since a play that is 0.03 of a play on each of 700 days would make every one of those days look like a listen. The backtest is a test with a seeded synthetic history, and a script run by hand on a real archive.
+`ListeningHistory` gets the estimated plays, the policy that chooses them, and the setting in the window. The plays per year of RFC 0007 can use them, with the dated plays shown beside. A fit of counts by day (Step 4) uses random draws of the unknown times (it guesses them many times over and fits each guess, which also gives a range) and not the weights, since a play that is 0.03 of a play on each of 700 days would make every one of those days look like a listen. A rate over a window of 30 days or more (Step 3) can use the weights, as fractions of a play: since 2015 the snapshots are a month apart or closer, where the estimate is within about 0.5%. The backtest is a test with a seeded synthetic history, and a script run by hand on a real archive.
 
 ### Step 3: rising and falling
 
-**Goal.** Show what is being listened to more and less than before, without being fooled by small numbers: a song that goes from 2 plays to 4 is not news, and one that goes from 200 to 400 is. A rise also means nothing if the whole library is being played more, so a thing's rate is its share of all the plays.
+**Goal.** Show what is being listened to more and less than before, without being fooled by small numbers: a song that goes from 2 plays to 4 is not news, and one that goes from 200 to 400 is. A rise also means nothing if the whole library is being played more, so a thing's rate is its share of all the plays. The plan was agreed by a statistician, a designer and an architect, and is kept in issue #1078.
 
 **How.**
-- **Shrinkage.** Start from the guess that an artist or an album plays like a typical one, and let the plays move the estimate away from that. One with 3 plays stays near typical, and one with 300 moves a lot. (A negative binomial, or Gamma–Poisson, prior, fitted from all the artists or all the albums.)
-- **Safe end of the range.** Each change comes with a range of what it could be. "Rising" is ranked by the lowest value in the range, so a thing is only called rising when it clearly is.
-- **Same number of days.** The last window and the one before have the same number of days that were observed, since a day without a snapshot is not a day without plays.
-- **A long steady change.** The Theil–Sen slope is the middle of the slopes between every pair of months, so one odd month does not move it. The Mann–Kendall test asks whether the ups beat the downs by more than chance. Its seasonal form compares a month with the same month of other years, since listening has a yearly pattern.
-- **The busy months.** A decomposition splits the total into a trend, a yearly pattern and what is left.
-- **Many things at once.** With hundreds of artists some look like they are rising by luck. The Benjamini–Hochberg correction keeps the list honest.
+- **The unit** is an artist or an album. Songs are left out, since most have too few plays for the prior to say anything.
+- **The windows** are the last N complete days and the N days before, N being 30, 90 or 180. Both end at the start of today in the time zone of the policy, so neither has a day that is not over.
+- **The plays of a window** are an item's dated plays in it and its undated plays spread over the time they were played in (Step 2), as far as that falls in the window, as fractions of a play. An item's rate is its share of the library's plays in the window, so playing more music overall does not make everything rise.
+- **Shrinkage.** A Gamma prior on the share, fitted by the method of moments on the window before, over the items with a play in either window: with `x` the plays of an item and `n` those of the library, `m = Σx / (K·n)`, `s²` the sample variance of `x / n`, `v = s² − m/n` (the Poisson noise taken out), and the prior is `Gamma(m²/v, m/v)`. When `v ≤ 0` the items differ no more than chance would make them, and the shape is 1000. Fitting only on the items with a play makes the prior a little narrower than one over every item, so it pulls a little harder, which is on the safe side for "rising".
+- **The range.** The share of each window is `Gamma(α + x, β + n)`, so `b₁λ₁ / (b₁λ₁ + b₀λ₀)` is `Beta(a₁, a₀)`, with `a = α + x` and `b = β + n`, and a quantile `q` of it is the ratio `(b₀/b₁) · q/(1 − q)`. The range is from the 0.5% quantile to the 99.5%: a 99% range, which is exact. The ratio shown is the median. The normal on the log of the ratio, from ψ and ψ′, was tried first, and at 99% it is up to 0.23 from the exact range on the log scale with a few plays, on the side that calls a change.
+- **Rising and falling.** An item is rising when even the low end of its range is above 1, ranked by that end, and falling when even the high end is below 1, ranked by that end. The ones in between are counted, so the report can say how many might have changed but have too few plays to be sure. The wording says "a 99% range", not "99% sure".
+- **Dropped.** The Benjamini–Hochberg correction, the Mann–Kendall test and its seasonal form, STL and "the same number of observed days". Plays are missing per snapshot gap, not per day, and the shares already cancel how much was listened to. Mann–Kendall's p-values are too small for months that follow each other. There are too few monthly points for STL, and the seasons are flattened inside the gaps.
+
+**Built.** `ListeningHistory.risingAndFalling(by:days:now:)` gives a `RisingAndFalling`: the two windows, the plays of the library in each, the share that is estimated, the prior, and the rising and falling `ItemChange`s (the plays before and lately, the ratio and its range). The statistics are internal, in `Statistics/` (the incomplete beta function by its continued fraction and its inverse by bisection, the fit and the ratio, and ψ and ψ′ by the recurrence and the asymptotic series for the long run), and are tested against scipy and numpy.
+
+**The calibration.** A seeded history of 60 artists in which nothing changes, made coarse by snapshots 30 days apart as in the Step 2 backtest, has its windows ended on many days. The share of the artists that are called rising or falling:
+
+| Window in days | 30 | 90 |
+|---|---|---|
+| 90% range | 1% to 3% | 6% to 8% |
+| 95% range | 0.1% | 3% |
+| 99% range (built) | 0% to 0.1% | 0.4% to 0.5% |
+
+A range calls at most its tails by chance, and it does. The artists differ a lot, so the prior is wide and pulls a ratio in little: it is the range, and not the prior, that keeps false calls down. With hundreds of artists a 90% range would list tens by chance, so the range is 99%, which lists a few and misses small changes. The test fails a range that calls 1% or more, and a planted artist played three times as often is the first rising.
+
+**Later.** The Changes report (two lists with a range bar and words such as "at least 1.8× as much"). The same days a year earlier as a second baseline, since Christmas albums would otherwise top "rising" in December, with windows of at least 28 days and the estimate only where the snapshots are 35 days apart or less. The long run: a Theil–Sen slope of the yearly posterior log shares from 2015, `ψ(α + x) − ln(β + n)`, with Sen's interval. Perhaps a classical decomposition of the library total (a 2×12 centred moving average and a mean ratio for each month of the year) as a toggle in By Month.
 
 ### Step 4: how likely a day is
 
@@ -283,7 +298,7 @@ Throwaway programs for trying a method are kept out of the repository, and what 
 
 1. **Step 1.** First, `ListeningHistory`, the policy and the reader method (done). Then one chart per pull request, for the dated plays since the start of the window (2015 to begin with): plays by month (done), on this date (done), the most listened to over time by year (done) and by month (done), a year by month (done), the year to date (done), the calendar (done).
 2. **Step 2**, the estimate, its backtest and its setting, the plays per year and the months that use it (done). The estimate for the days, and the half-life option, are later.
-3. **Steps 3 and 4**, each with the statistics it needs.
+3. **Step 3**: `risingAndFalling` and its statistics (done), then the report, the year-ago baseline, the long run and perhaps the decomposition (issue #1078). Then **Step 4**, with the statistics it needs.
 4. **Step 5**, which needs the curve fit and the Kaplan–Meier estimate.
 5. **Step 6**, sessions, which only needs the order of plays.
 6. What is not planned yet, if a step shows it is worth it.
@@ -293,6 +308,7 @@ RFCs 0006 and 0007 are changed when the reader gets its method and the window it
 
 ## Decided
 
+- **The range of a change is 99%** (Step 3). A 90% range listed 6% to 8% of the artists that did not change, by chance, in a 90 day window.
 - **The day** is midnight to midnight to start with. A day that follows the listening is a later refinement (above).
 - **Only the dated play of a row is placed** (Step 1). The other plays of the row are counted and not placed until Step 2 estimates them. This is from the measure of the plays that are not dated (The data), where counting them at the last time makes a peak of a month of listening on one day.
 

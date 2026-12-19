@@ -17,22 +17,6 @@ import Testing
 /// with the plain guess that puts every play at the last one of its row, which is what the archive
 /// does without the estimate.
 struct ListeningEstimateBacktestTests {
-  /// A generator that gives the same numbers on every platform.
-  private struct SplitMix64 {
-    var state: UInt64
-
-    mutating func next() -> UInt64 {
-      state &+= 0x9E37_79B9_7F4A_7C15
-      var z = state
-      z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-      z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-      return z ^ (z >> 31)
-    }
-
-    /// A number from 0 up to, and not with, 1.
-    mutating func unit() -> Double { Double(next() >> 11) / Double(1 << 53) }
-  }
-
   private static let day = 86_400.0
   private static let epoch = "2018-01-01T00:00:00Z".iso8601Date ?? Date(timeIntervalSince1970: 0)
   private static let years = 6
