@@ -64,6 +64,14 @@ struct ChartHoverTests {
     #expect(tooltip?.lines == ["1,200 plays, so far"])
   }
 
+  @Test func anEstimatedMonthSaysItsDatedAndEstimatedPlays() {
+    var estimated = year(partial: 3)
+    estimated.isEstimated = true
+    estimated.months[2].estimatedPlays = 49.6
+    let tooltip = PlaysByMonthContent.tooltip(for: "March", in: estimated, timeZone: .gmt)
+    #expect(tooltip?.lines == ["350 plays, so far", "300 dated + 50 estimated"])
+  }
+
   @Test func aNameThatIsNotAMonthSaysNothing() {
     #expect(PlaysByMonthContent.tooltip(for: "Smarch", in: year(), timeZone: .gmt) == nil)
   }

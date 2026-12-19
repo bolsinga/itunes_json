@@ -22,9 +22,21 @@ public struct MonthsMarkdown: FormatStyle, Sendable {
   public func format(_ year: YearMonths) -> String {
     var calendar = Calendar(identifier: .gregorian)
     calendar.locale = locale
-    var lines = [
-      "# Plays by month, \(year.year)", "", "| Month | Plays |", "|---|---:|",
-    ]
+    var lines = ["# Plays by month, \(year.year)", ""]
+    if year.isEstimated {
+      lines += ["| Month | Plays | Dated | Estimated |", "|---|---:|---:|---:|"]
+      for month in year.months {
+        lines.append(
+          "| \(calendar.monthSymbols[month.month - 1]) | \(Int(month.totalPlays.rounded())) | \(month.plays) | \(Int(month.estimatedPlays.rounded())) |"
+        )
+      }
+      lines.append("")
+      lines.append(
+        "\(year.datedPlays) plays have a time. The others are an estimate of \(Int(year.estimatedPlays.rounded())) plays, spread evenly over the time since the snapshot before them or since the song was added, so a month of a year with snapshots far apart is the model and not what was played."
+      )
+      return lines.joined(separator: "\n")
+    }
+    lines += ["| Month | Plays |", "|---|---:|"]
     for month in year.months {
       lines.append("| \(calendar.monthSymbols[month.month - 1]) | \(month.plays) |")
     }

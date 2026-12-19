@@ -14,13 +14,21 @@ public struct MonthPlays: Sendable, Hashable, Identifiable {
   /// The start of the month in the time zone of the policy.
   public var start: Date
   public var plays: Int
+  /// The plays that have no time, spread over the time that they were played in, as far as it falls
+  /// in the month (RFC 0008, Step 2). It is a model and not a count, and 0 unless the months are
+  /// estimated.
+  public var estimatedPlays: Double
 
   public var id: Int { month }
 
-  public init(month: Int, start: Date, plays: Int) {
+  /// The dated and the estimated plays.
+  public var totalPlays: Double { Double(plays) + estimatedPlays }
+
+  public init(month: Int, start: Date, plays: Int, estimatedPlays: Double = 0) {
     self.month = month
     self.start = start
     self.plays = plays
+    self.estimatedPlays = estimatedPlays
   }
 }
 
@@ -34,13 +42,23 @@ public struct YearMonths: Sendable, Hashable {
   public var undated: Int
   /// The month, 1 to 12, that the time that was asked for is in, which is not over yet.
   public var partialMonth: Int?
+  /// Whether the months have an estimate of the plays that have no time. Then `undated` is 0, since
+  /// those plays are in the months that the estimate puts them in.
+  public var isEstimated: Bool
 
-  public init(year: Int, months: [MonthPlays], undated: Int, partialMonth: Int? = nil) {
+  public init(
+    year: Int, months: [MonthPlays], undated: Int, partialMonth: Int? = nil,
+    isEstimated: Bool = false
+  ) {
     self.year = year
     self.months = months
     self.undated = undated
     self.partialMonth = partialMonth
+    self.isEstimated = isEstimated
   }
+
+  /// The plays of the months that are estimated, which is 0 when they are not.
+  public var estimatedPlays: Double { months.reduce(0) { $0 + $1.estimatedPlays } }
 
   public var datedPlays: Int { months.reduce(0) { $0 + $1.plays } }
   public var totalPlays: Int { datedPlays + undated }
