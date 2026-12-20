@@ -150,14 +150,73 @@ struct AddedModelTests {
     let markdown = AddedMarkdown(locale: english).format(
       AddedMarkdown.Input(
         years: [
-          YearAdditions(year: 2003, songs: 10, albums: 2, newArtists: 1, duration: 3_600_000),
+          YearAdditions(
+            year: 2003, songs: 210, albums: 2, newArtists: 1, duration: 3_600_000,
+            bulkSongs: 200, bulkDays: 1),
           YearAdditions(year: 2004, songs: 5, albums: 1, newArtists: 0, duration: 0),
         ], soFar: AdditionsSoFar(year: 2004, songs: 5, lastYearSongs: 7)))
     let lines = markdown.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
     #expect(lines[0] == "# Songs added each year")
     #expect(lines[2] == "5 songs so far this year; 7 by this date last year")
-    #expect(lines[6] == "| 2004 | 5 | 1 | 0 | 0 hours |")
-    #expect(lines[7] == "| 2003 | 10 | 2 | 1 | 1 hour |")
+    #expect(lines[6] == "| 2004 | 5 | 0 | 1 | 0 | 0 hours |")
+    #expect(lines[7] == "| 2003 | 210 | 200 | 2 | 1 | 1 hour |")
+    #expect(lines[9].hasPrefix("- In Bulk: Added in bulk (100+ songs in a day"))
     #expect(!markdown.localizedCaseInsensitiveContains("play"))
+  }
+
+  // MARK: Bulk days
+
+  private func year(_ year: Int, songs: Int, bulk: Int = 0, days: Int = 0) -> YearAdditions {
+    YearAdditions(
+      year: year, songs: songs, albums: 0, newArtists: 0, duration: 0, bulkSongs: bulk,
+      bulkDays: days)
+  }
+
+  @Test func aYearThatTheBulkDaysMakeTowerOverTheOthersIsCut() throws {
+    let years = [
+      year(2003, songs: 4_000, bulk: 4_000, days: 2), year(2004, songs: 2_700, bulk: 2_000),
+      year(2005, songs: 1_000), year(2006, songs: 1_400, bulk: 300, days: 1),
+    ]
+    let scale = try #require(AddedScale(years))
+    // The scale is set by the most songs not added in bulk: 1,100 in 2006.
+    #expect(scale.songs == 1_100)
+    // 2006 is less than 1.5 times that, so it is drawn as it is.
+    #expect(scale.cut == [2003, 2004])
+    #expect(scale.height(of: years[0]) == 1_100 * AddedScale.cutHeight)
+    #expect(scale.height(of: years[3]) == 1_400)
+    #expect(scale.axisTop > scale.height(of: years[0]))
+  }
+
+  @Test func noYearIsCutWhenNoneTowers() {
+    #expect(
+      AddedScale([year(2010, songs: 900, bulk: 300, days: 1), year(2011, songs: 700)]) == nil)
+    // Nothing that is not in bulk leaves nothing to scale by.
+    #expect(AddedScale([year(2003, songs: 4_000, bulk: 4_000, days: 1)]) == nil)
+    #expect(AddedScale([]) == nil)
+  }
+
+  @Test func theBulkWordsSayHowManyAndOnHowManyDays() throws {
+    #expect(AddedWording.bulk(of: year(2004, songs: 10)) == nil)
+    #expect(
+      AddedWording.bulk(of: year(2004, songs: 2_731, bulk: 2_034, days: 12))
+        == "2,034 added in bulk, on 12 days")
+    #expect(
+      AddedWording.bulk(of: year(2005, songs: 721, bulk: 149, days: 1))
+        == "149 added in bulk, on 1 day")
+    let cut = [
+      year(2003, songs: 4_129, bulk: 4_129, days: 2),
+      year(2004, songs: 2_731, bulk: 2_034, days: 12),
+    ]
+    let note = try #require(AddedWording.cutNote(cut, first: 2003))
+    #expect(
+      note.hasPrefix(
+        "In 2003 and 2004, 6,163 songs were added in bulk, probably when the library was first set up."
+      ))
+    #expect(note.contains("their bars are cut"))
+    let later = try #require(AddedWording.cutNote([cut[1]], first: 2003))
+    #expect(!later.contains("first set up") && later.contains("its bar is cut"))
+    #expect(AddedWording.cutNote([], first: 2003) == nil)
+    let tooltip = try #require(AddedWording.tooltip(for: "2004", in: cut))
+    #expect(tooltip.lines.last == "2,034 added in bulk, on 12 days")
   }
 }

@@ -127,22 +127,128 @@ struct AddedContent: View {
     }
   }
 
+  /// How wide a bar is, as a share of the width of its year. The dots and the break mark are drawn
+  /// over the bar, so they need the width.
+  private static let barWidth = 0.8
+
+  private var scale: AddedScale? { AddedScale(years) }
+
+  /// The years whose bars are cut, oldest first.
+  private var cutYears: [YearAdditions] {
+    guard let scale else { return [] }
+    return years.filter { scale.cut.contains($0.year) }
+  }
+
+  /// A bar for each year: the songs not added in bulk, with the songs added in bulk on top of them
+  /// in a light fill that the dots are drawn over. A cut bar stops near the top and has its number.
+  private var chart: some View {
+    let scale = scale
+    return Chart(years) { year in
+      let key = String(year.year)
+      let height = scale?.height(of: year) ?? Double(year.songs)
+      let regular = Double(year.songs - year.bulkSongs)
+      BarMark(
+        x: .value("Year", key), yStart: .value("From", 0), yEnd: .value(words.unit, regular),
+        width: .ratio(Self.barWidth)
+      )
+      .cornerRadius(0)
+      .foregroundStyle(color)
+      .accessibilityLabel(key)
+      .accessibilityValue(AddedWording.summary(of: year))
+      if year.bulkSongs > 0 {
+        BarMark(
+          x: .value("Year", key), yStart: .value("Not in bulk", regular),
+          yEnd: .value("In bulk", height), width: .ratio(Self.barWidth)
+        )
+        .cornerRadius(0)
+        .foregroundStyle(DottedFill.base(color))
+        .accessibilityLabel(key)
+        .accessibilityValue(AddedWording.bulk(of: year) ?? "")
+        .annotation(position: .top) {
+          if scale?.cut.contains(year.year) == true {
+            Text(year.songs.formatted()).font(.caption).monospacedDigit()
+              .accessibilityHidden(true)
+          }
+        }
+      }
+    }
+    .chartXAxis { AxisMarks(values: Self.labelledYears(years)) }
+    .chartYScale(domain: 0...(scale?.axisTop ?? Double(years.map(\.songs).max() ?? 0)))
+    .chartYAxisLabel(words.unit)
+    .chartOverlay { proxy in marks(over: proxy, scale: scale) }
+    .barHover { AddedWording.tooltip(for: $0, in: years) }
+    .frame(minHeight: 160, maxHeight: 280)
+  }
+
+  /// The dots over the songs added in bulk, and the break mark across each cut bar. They are drawn
+  /// over the chart, as the stripes of an estimate are, so they are sharp at any size.
+  private func marks(over proxy: ChartProxy, scale: AddedScale?) -> some View {
+    GeometryReader { geometry in
+      if let plot = proxy.plotFrame {
+        let frame = geometry[plot]
+        let parts: [(dots: CGRect, cut: Bool)] = years.compactMap { year in
+          guard year.bulkSongs > 0,
+            let band = proxy.positionRange(forX: String(year.year)),
+            let top = proxy.position(forY: scale?.height(of: year) ?? Double(year.songs)),
+            let bottom = proxy.position(forY: Double(year.songs - year.bulkSongs))
+          else { return nil }
+          let width = (band.upperBound - band.lowerBound) * Self.barWidth
+          let rect = CGRect(
+            x: frame.minX + (band.lowerBound + band.upperBound) / 2 - width / 2,
+            y: frame.minY + min(top, bottom), width: width, height: abs(bottom - top))
+          return (rect, scale?.cut.contains(year.year) == true)
+        }
+        Canvas { context, _ in
+          for part in parts {
+            DottedFill.draw(dots: part.dots, color: color, in: context)
+            if part.cut { Self.drawBreak(across: part.dots, in: context) }
+          }
+        }
+      }
+    }
+    .allowsHitTesting(false)
+  }
+
+  /// Two zigzag lines across the top of a cut bar, with the background between them, so the bar
+  /// reads as broken.
+  static func drawBreak(across bar: CGRect, in context: GraphicsContext) {
+    let middle = bar.minY + min(12, bar.height / 3)
+    let gap: CGFloat = 4
+    let step: CGFloat = 4
+    func zigzag(at y: CGFloat) -> Path {
+      var path = Path()
+      var x = bar.minX - step
+      var up = true
+      path.move(to: CGPoint(x: x, y: y))
+      while x < bar.maxX + step {
+        x += step
+        path.addLine(to: CGPoint(x: x, y: y + (up ? -2 : 2)))
+        up.toggle()
+      }
+      return path
+    }
+    var inside = context
+    inside.clip(to: Path(bar.insetBy(dx: -1, dy: -1)))
+    var band = zigzag(at: middle - gap / 2)
+    band.addPath(zigzag(at: middle + gap / 2))
+    inside.stroke(zigzag(at: middle), with: .style(.background), lineWidth: gap)
+    inside.stroke(band, with: .color(.secondary), lineWidth: 1)
+  }
+
   private var report: some View {
     VStack(alignment: .leading, spacing: 8) {
       Text(words.eachYear).font(.headline)
       if let soFar {
         Text(AddedWording.soFar(soFar)).font(.callout)
       }
-      Chart(years) { year in
-        BarMark(x: .value("Year", String(year.year)), y: .value(words.unit, year.songs))
-          .foregroundStyle(color)
-          .accessibilityLabel(String(year.year))
-          .accessibilityValue(AddedWording.summary(of: year))
+      chart
+      if years.contains(where: { $0.bulkSongs > 0 }) {
+        HStack(spacing: 8) {
+          DottedSwatch(color: color).frame(width: 14, height: 14).accessibilityHidden(true)
+          Text(AddedWording.bulkLegend)
+        }
+        .font(.caption)
       }
-      .chartXAxis { AxisMarks(values: Self.labelledYears(years)) }
-      .chartYAxisLabel(words.unit)
-      .barHover { AddedWording.tooltip(for: $0, in: years) }
-      .frame(minHeight: 160, maxHeight: 280)
       List(years.reversed()) { year in
         HStack(alignment: .firstTextBaseline) {
           Text(String(year.year)).monospacedDigit()
@@ -156,12 +262,16 @@ struct AddedContent: View {
               ].joined(separator: ", ")
             )
             .font(.caption).foregroundStyle(.secondary)
+            if let bulk = AddedWording.bulk(of: year) {
+              Text(bulk).font(.caption).foregroundStyle(.secondary)
+            }
           }
           .monospacedDigit()
         }
         .accessibilityElement(children: .combine)
       }
       VStack(alignment: .leading, spacing: 2) {
+        if let note = AddedWording.cutNote(cutYears, first: years.first?.year) { Text(note) }
         ForEach(AddedWording.notes, id: \.self) { Text($0) }
       }
       .font(.caption)
@@ -171,8 +281,12 @@ struct AddedContent: View {
 }
 
 private let sampleYears = [
-  YearAdditions(year: 2003, songs: 4_129, albums: 352, newArtists: 210, duration: 1_000_000_000),
-  YearAdditions(year: 2004, songs: 2_731, albums: 230, newArtists: 120, duration: 640_000_000),
+  YearAdditions(
+    year: 2003, songs: 4_129, albums: 352, newArtists: 210, duration: 1_000_000_000,
+    bulkSongs: 4_129, bulkDays: 2),
+  YearAdditions(
+    year: 2004, songs: 2_731, albums: 230, newArtists: 120, duration: 640_000_000,
+    bulkSongs: 2_034, bulkDays: 12),
   YearAdditions(year: 2005, songs: 0, albums: 0, newArtists: 0, duration: 0),
   YearAdditions(year: 2006, songs: 812, albums: 70, newArtists: 31, duration: 190_000_000),
   YearAdditions(year: 2007, songs: 1_204, albums: 96, newArtists: 31, duration: 274_000_000),
@@ -196,6 +310,19 @@ private let sampleYears = [
   AddedContent(
     years: sampleYears, soFar: nil, measure: .additions, failure: nil, show: .constant("years"),
     copy: nil, export: nil, color: .teal
+  )
+  .padding()
+}
+
+#Preview("Bulk not cut") {
+  AddedContent(
+    years: [
+      YearAdditions(
+        year: 2010, songs: 900, albums: 70, newArtists: 20, duration: 200_000_000, bulkSongs: 300,
+        bulkDays: 1),
+      YearAdditions(year: 2011, songs: 700, albums: 60, newArtists: 15, duration: 150_000_000),
+    ], soFar: nil, measure: .additions, failure: nil, show: .constant("years"), copy: nil,
+    export: nil
   )
   .padding()
 }

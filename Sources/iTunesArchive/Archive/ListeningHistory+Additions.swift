@@ -17,15 +17,37 @@ public struct YearAdditions: Sendable, Hashable, Identifiable {
   public var newArtists: Int
   /// The length of the songs added, in milliseconds.
   public var duration: Int
+  /// The songs of `songs` that were added on a day in bulk.
+  public var bulkSongs: Int
+  /// The days of the year that songs were added in bulk on.
+  public var bulkDays: Int
 
   public var id: Int { year }
 
-  public init(year: Int, songs: Int, albums: Int, newArtists: Int, duration: Int) {
+  public init(
+    year: Int, songs: Int, albums: Int, newArtists: Int, duration: Int, bulkSongs: Int = 0,
+    bulkDays: Int = 0
+  ) {
     self.year = year
     self.songs = songs
     self.albums = albums
     self.newArtists = newArtists
     self.duration = duration
+    self.bulkSongs = bulkSongs
+    self.bulkDays = bulkDays
+  }
+}
+
+/// A day that songs were added in bulk on (RFC 0008, Step 7), such as the day a collection was
+/// imported.
+public struct BulkDay: Sendable, Hashable {
+  /// The start of the day, in the time zone of the history.
+  public var day: Date
+  public var songs: Int
+
+  public init(day: Date, songs: Int) {
+    self.day = day
+    self.songs = songs
   }
 }
 
@@ -46,12 +68,41 @@ public struct AdditionsSoFar: Sendable, Hashable {
 }
 
 extension ListeningHistory {
+  /// The fewest songs that a day added in bulk has.
+  public static let bulkSongs = 100
+  /// The share of the songs already added that a day added in bulk has at least.
+  public static let bulkShare = 0.02
+
+  /// The days that songs were added in bulk on, oldest first. A day is added in bulk when it has at
+  /// least `bulkSongs`, and at least `bulkShare` of the songs added before it. The first catches
+  /// the first day, when there are none before it, and the second leaves out a day of an ordinary
+  /// big purchase once the library is large. A day is in the time zone of the policy. Each row of a
+  /// history of `ListeningMeasure.additions` is a song.
+  public func bulkDays() -> [BulkDay] {
+    let calendar = calendar
+    var days = [BulkDay]()
+    var row = 0
+    while row < dates.count {
+      let day = calendar.startOfDay(for: dates[row])
+      let next = calendar.date(byAdding: .day, value: 1, to: day) ?? .distantFuture
+      let end = firstRow(notBefore: next, from: row)
+      let songs = end - row
+      if songs >= Self.bulkSongs, Double(songs) >= Self.bulkShare * Double(row) {
+        days.append(BulkDay(day: day, songs: songs))
+      }
+      row = end
+    }
+    return days
+  }
+
   /// The songs added in each year, from the year of the first to the year of the last, oldest
-  /// first. A year with none is 0. A year is in the time zone of the policy. Each row of a history
-  /// of `ListeningMeasure.additions` is a song.
+  /// first. A year with none is 0. A year is in the time zone of the policy, and has the songs of
+  /// its days added in bulk (`bulkDays()`). Each row of a history of `ListeningMeasure.additions`
+  /// is a song.
   public func yearsAdded() -> [YearAdditions] {
     guard let first = dates.first, let last = dates.last else { return [] }
     let calendar = calendar
+    let bulk = Dictionary(grouping: bulkDays()) { calendar.component(.year, from: $0.day) }
     let firstYear = calendar.component(.year, from: first)
     let lastYear = calendar.component(.year, from: last)
     var seenAlbums = Set<Int>()
@@ -69,8 +120,10 @@ extension ListeningHistory {
         if seenArtists.insert(song.artist).inserted { newArtists += 1 }
       }
       defer { row = end }
+      let days = bulk[year] ?? []
       return YearAdditions(
-        year: year, songs: end - row, albums: albums, newArtists: newArtists, duration: duration)
+        year: year, songs: end - row, albums: albums, newArtists: newArtists, duration: duration,
+        bulkSongs: days.reduce(0) { $0 + $1.songs }, bulkDays: days.count)
     }
   }
 

@@ -73,4 +73,77 @@ struct ListeningHistoryAdditionsTests {
     let history = try history([("2024-01-10T00:00:00Z", 0)])
     #expect(history.addedSoFar(now: try #require("2020-01-01T00:00:00Z".iso8601Date)) == nil)
   }
+
+  // MARK: Bulk days
+
+  /// A history of `counts[i]` songs added on day `i` after `start`, each at noon UTC. Every song is
+  /// its own, on one album, by one artist.
+  private func days(_ counts: [Int], from start: String = "2003-12-15T12:00:00Z") throws
+    -> ListeningHistory
+  {
+    let total = counts.reduce(0, +)
+    let songs = (0..<total).map {
+      ListeningHistory.Song(id: String($0), name: "S", duration: 1000, artist: 0, album: 0)
+    }
+    var builder = ListeningHistory.Builder(
+      additionsIn: .gmt, songs: songs,
+      albums: [ListeningHistory.Album(name: "A", owner: 0, compilation: false)], artists: ["X"])
+    let first = try #require(start.iso8601Date)
+    var song = 0
+    for (day, count) in counts.enumerated() {
+      for _ in 0..<count {
+        builder.appendAddition(date: first.addingTimeInterval(Double(day) * 86_400), song: song)
+        song += 1
+      }
+    }
+    return builder.finish()
+  }
+
+  @Test func theFirstImportIsInBulk() throws {
+    // The import, an album, then a run of ripping that is more than 2% of the library each day.
+    let history = try days([3_700, 12, 0, 150, 99])
+    #expect(history.bulkDays().map(\.songs) == [3_700, 150])
+    let day = try #require("2003-12-15T00:00:00Z".iso8601Date)
+    #expect(history.bulkDays().first?.day == day)
+  }
+
+  @Test func aBigDayInALargeLibraryIsNotInBulk() throws {
+    // 300 songs is at least 100, but less than 2% of the 20,000 before it (400). The next day has
+    // 20,300 before it, so it needs 406, and 500 is enough.
+    let history = try days([20_000, 300, 500])
+    #expect(history.bulkDays().map(\.songs) == [20_000, 500])
+  }
+
+  @Test func aDayOfFewerThanAHundredIsNeverInBulk() throws {
+    #expect(try days([99]).bulkDays().isEmpty)
+    #expect(try days([100]).bulkDays().map(\.songs) == [100])
+  }
+
+  @Test func aDayIsInTheTimeZoneOfTheHistory() throws {
+    // 120 songs, one a minute from 23:00 UTC: two days of 60 in UTC, and one day of 120 from 01:00
+    // in Paris, which is 2 hours ahead in May.
+    func history(in timeZone: TimeZone) throws -> ListeningHistory {
+      var builder = ListeningHistory.Builder(
+        additionsIn: timeZone,
+        songs: (0..<120).map {
+          ListeningHistory.Song(id: String($0), name: "S", duration: 1000, artist: 0, album: 0)
+        },
+        albums: [ListeningHistory.Album(name: "A", owner: 0, compilation: false)], artists: ["X"])
+      let start = try #require("2010-05-01T23:00:00Z".iso8601Date)
+      for song in 0..<120 {
+        builder.appendAddition(date: start.addingTimeInterval(Double(song) * 60), song: song)
+      }
+      return builder.finish()
+    }
+    #expect(try history(in: .gmt).bulkDays().isEmpty)
+    let paris = try #require(TimeZone(identifier: "Europe/Paris"))
+    #expect(try history(in: paris).bulkDays().map(\.songs) == [120])
+  }
+
+  @Test func eachYearHasTheSongsOfItsBulkDays() throws {
+    let years = try days([3_700, 12], from: "2003-12-31T12:00:00Z").yearsAdded()
+    #expect(years.map(\.bulkSongs) == [3_700, 0])
+    #expect(years.map(\.bulkDays) == [1, 0])
+    #expect(years.map(\.songs) == [3_700, 12])
+  }
 }
