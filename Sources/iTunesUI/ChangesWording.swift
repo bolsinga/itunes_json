@@ -86,13 +86,7 @@ enum ChangesWording {
 
   /// "Artists" or "Albums".
   static func name(of subject: RankingSubject, locale: Locale = .current) -> String {
-    subject == .album
-      ? String(
-        localized: LocalizedStringResource(
-          "Albums", locale: locale, bundle: #bundle, comment: "A choice to show albums."))
-      : String(
-        localized: LocalizedStringResource(
-          "Artists", locale: locale, bundle: #bundle, comment: "A choice to show artists."))
+    ReportWording.subjects(subject == .album ? .album : .artist, locale: locale)
   }
 
   /// The days of a window, as "Sep 20 – Dec 18, 2026".

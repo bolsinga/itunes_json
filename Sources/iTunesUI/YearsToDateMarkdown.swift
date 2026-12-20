@@ -21,20 +21,56 @@ public struct YearsToDateMarkdown: FormatStyle, Sendable {
   }
 
   public func format(_ result: YearsToDate) -> String {
-    var lines = ["# Plays from January 1 through \(result.dayName(locale: locale)), by year"]
+    var lines = ["# \(result.title(locale: locale))"]
     guard !result.years.isEmpty else { return lines[0] }
     lines.append("")
-    lines.append("| Year | Plays | Plays with no time | Status |")
-    lines.append("|---:|---:|---:|---|")
+    var table = MarkdownTable(columns: [
+      .init(
+        words(
+          LocalizedStringResource(
+            "Year", bundle: #bundle, comment: "The heading of the column of the years in a table.")
+        ), alignment: .trailing),
+      .init(
+        words(
+          LocalizedStringResource(
+            "Plays", bundle: #bundle,
+            comment: "The heading of the column of the plays in a table of years.")),
+        alignment: .trailing),
+      .init(
+        words(
+          LocalizedStringResource(
+            "Plays with no time", bundle: #bundle,
+            comment: "The heading of the column of the share of the plays of a year with no time.")),
+        alignment: .trailing),
+      .init(
+        words(
+          LocalizedStringResource(
+            "Status", bundle: #bundle,
+            comment: "The heading of the column of whether a year is through the day yet."))),
+    ])
     for year in result.years.reversed() {
-      let share = year.undatedShare.formatted(.percent.precision(.fractionLength(0)))
-      lines.append(
-        "| \(year.year) | \(year.plays.formatted()) | \(share) | \(year.complete ? "complete" : "so far") |"
-      )
+      table.append([
+        String(year.year), year.plays.formatted(.number.locale(locale)),
+        year.undatedShare.formatted(.percent.precision(.fractionLength(0)).locale(locale)),
+        year.complete
+          ? words(
+            LocalizedStringResource(
+              "complete", bundle: #bundle,
+              comment: "The status of a year that is through the day, in a table."))
+          : ReportWording.soFar(locale: locale),
+      ])
     }
+    lines += table.lines
     lines.append("")
     lines.append(contentsOf: result.notes(locale: locale).map { "- \($0)" })
     return lines.joined(separator: "\n")
+  }
+
+  /// The words of a resource in `locale`.
+  private func words(_ resource: LocalizedStringResource) -> String {
+    var resource = resource
+    resource.locale = locale
+    return String(localized: resource)
   }
 }
 

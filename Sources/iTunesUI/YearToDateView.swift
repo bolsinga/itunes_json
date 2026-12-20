@@ -30,6 +30,7 @@ public struct YearToDateView: View {
 
   @Environment(\.copyMarkdown) private var copyMarkdown
   @Environment(\.exportMarkdown) private var exportMarkdown
+  @Environment(\.locale) private var locale
 
   @State private var model: YearToDateModel
   private let counts: ArchiveCounts?
@@ -84,7 +85,7 @@ public struct YearToDateView: View {
   }
 
   private var markdown: String {
-    model.result.map { YearsToDateMarkdown().format($0) } ?? ""
+    model.result.map { YearsToDateMarkdown(locale: locale).format($0) } ?? ""
   }
 }
 
@@ -100,25 +101,31 @@ struct YearToDateContent: View {
   let copy: (() -> Void)?
   let export: (() -> Void)?
 
-  private func monthName(_ month: Int) -> String {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.locale = .current
-    return calendar.monthSymbols[month - 1]
-  }
+  @Environment(\.locale) private var locale
 
   var body: some View {
     VStack(spacing: 8) {
       HStack {
-        Picker("Month", selection: $month) {
-          ForEach(1...12, id: \.self) { Text(monthName($0)).tag($0) }
-        }
-        Picker("Day", selection: $day) {
-          ForEach(1...MonthDay.days(in: through.month, hasLeapYear: hasLeapYear), id: \.self) {
-            Text($0.formatted()).tag($0)
+        Picker(selection: $month) {
+          ForEach(1...12, id: \.self) {
+            Text(ReportWording.monthName($0, locale: locale)).tag($0)
           }
+        } label: {
+          Text(
+            "Month", bundle: #bundle,
+            comment:
+              "The label of the picker of the month of the day the years are compared through.")
         }
-        if let copy, result != nil { Button("Copy", action: copy) }
-        if let export, result != nil { Button("Export…", action: export) }
+        Picker(selection: $day) {
+          ForEach(1...MonthDay.days(in: through.month, hasLeapYear: hasLeapYear), id: \.self) {
+            Text($0.formatted(.number.locale(locale))).tag($0)
+          }
+        } label: {
+          Text(
+            "Day", bundle: #bundle,
+            comment: "The label of the picker of the day the years are compared through.")
+        }
+        MarkdownButtons(copy: result != nil ? copy : nil, export: result != nil ? export : nil)
       }
       if let failure {
         Text(failure).foregroundStyle(.red)
@@ -126,16 +133,14 @@ struct YearToDateContent: View {
       if let result, !result.years.isEmpty {
         chart(of: result)
         VStack(alignment: .leading, spacing: 2) {
-          Text("Plays from January 1 through \(result.dayName()), by year").bold()
-          ForEach(result.notes(), id: \.self) { Text($0) }
+          Text(result.title(locale: locale)).bold()
+          ForEach(result.notes(locale: locale), id: \.self) { Text($0) }
         }
         .font(.caption)
         .foregroundStyle(.secondary)
         .frame(maxWidth: .infinity, alignment: .leading)
       } else if failure == nil {
-        ContentUnavailableView(
-          "No Plays", systemImage: "calendar",
-          description: Text("There are no plays with a time in the history that is shown."))
+        NoPlaysView(systemImage: "calendar")
       }
     }
   }
@@ -145,36 +150,61 @@ struct YearToDateContent: View {
     -> ChartTooltipContent?
   {
     result.years.first { String($0.year) == key }.map {
-      var lines = ["\($0.plays.formatted()) plays through \(result.dayName(locale: locale))"]
-      if !$0.complete { lines.append("so far") }
+      let plays = $0.plays.formatted(.plays.locale(locale))
+      let day = result.dayName(locale: locale)
+      var lines = [
+        String(
+          localized: LocalizedStringResource(
+            "\(plays) through \(day)", locale: locale, bundle: #bundle,
+            comment:
+              "The plays of a year through a day. The first variable is a number of plays, such as 1,200 plays; the second is a month and a day."
+          ))
+      ]
+      if !$0.complete { lines.append(ReportWording.soFar(locale: locale)) }
       return ChartTooltipContent(title: key, lines: lines)
     }
+  }
+
+  /// What VoiceOver reads for the bar of a year.
+  static func accessibilityValue(of year: YearToDate, in result: YearsToDate, locale: Locale)
+    -> String
+  {
+    let plays = year.plays.formatted(.plays.locale(locale))
+    guard !year.complete else { return plays }
+    let day = result.dayName(locale: locale)
+    return String(
+      localized: LocalizedStringResource(
+        "\(plays) so far, not through \(day) yet", locale: locale, bundle: #bundle,
+        comment:
+          "What VoiceOver reads for the year that is not through the day. The first variable is a number of plays, such as 50 plays; the second is a month and a day."
+      ))
   }
 
   private func chart(of result: YearsToDate) -> some View {
     let newest = result.years.last?.year
     let top = PlaysByMonthContent.axisTop(for: result.years.map(\.plays).max() ?? 0)
     return Chart(result.years) { year in
-      BarMark(x: .value("Year", String(year.year)), y: .value("Plays", year.plays))
-        // The newest year is the one that is compared with the others. A year that is not through
-        // the day yet is lighter and says so, so it is not only a color.
-        .foregroundStyle(Color.accentColor.opacity(year.year == newest ? 1 : 0.45))
-        .opacity(year.complete ? 1 : 0.5)
-        .annotation(position: .top) {
-          VStack(spacing: 0) {
-            Text(year.plays.formatted()).font(.caption2)
-            if !year.complete { Text("so far").font(.caption2).foregroundStyle(.secondary) }
+      BarMark(
+        x: .value(ChartLabels.year, String(year.year)), y: .value(ChartLabels.plays, year.plays)
+      )
+      // The newest year is the one that is compared with the others. A year that is not through
+      // the day yet is lighter and says so, so it is not only a color.
+      .foregroundStyle(Color.accentColor.opacity(year.year == newest ? 1 : 0.45))
+      .opacity(year.complete ? 1 : 0.5)
+      .annotation(position: .top) {
+        VStack(spacing: 0) {
+          Text(year.plays.formatted(.number.locale(locale))).font(.caption2)
+          if !year.complete {
+            Text(ReportWording.soFar(locale: locale)).font(.caption2).foregroundStyle(.secondary)
           }
         }
-        .accessibilityLabel(String(year.year))
-        .accessibilityValue(
-          year.complete
-            ? "\(year.plays.formatted()) plays"
-            : "\(year.plays.formatted()) plays so far, not through \(result.dayName()) yet")
+      }
+      .accessibilityLabel(String(year.year))
+      .accessibilityValue(Self.accessibilityValue(of: year, in: result, locale: locale))
     }
     .chartYScale(domain: 0...top)
-    .chartYAxisLabel("Plays")
-    .barHover { Self.tooltip(for: $0, in: result) }
+    .chartYAxisLabel { Text(ChartLabels.plays) }
+    .barHover { Self.tooltip(for: $0, in: result, locale: locale) }
     // Nothing animates when the day changes, so the axis does not change while the bars do.
     .transaction { $0.animation = nil }
     .frame(minHeight: 240)

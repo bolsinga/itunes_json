@@ -30,6 +30,7 @@ public struct OnThisDateView: View {
 
   @Environment(\.copyMarkdown) private var copyMarkdown
   @Environment(\.exportMarkdown) private var exportMarkdown
+  @Environment(\.locale) private var locale
 
   @State private var model: OnThisDateModel
   private let counts: ArchiveCounts?
@@ -67,8 +68,7 @@ public struct OnThisDateView: View {
   }
 
   private var markdown: String {
-    model.years.formatted(
-      .markdown(title: "On this date, \(date.formatted(in: policy.timeZone))"))
+    model.years.formatted(.markdown(title: date.title(locale: locale), locale: locale))
   }
 }
 
@@ -99,11 +99,15 @@ struct OnThisDate: Hashable {
     }
   }
 
-  func formatted(in timeZone: TimeZone) -> String {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = timeZone
-    let date = calendar.date(from: DateComponents(year: 2024, month: month, day: day)) ?? .now
-    return date.formatted(Date.FormatStyle(timeZone: timeZone).month(.wide).day())
+  /// "On this date, December 6".
+  func title(locale: Locale = .current) -> String {
+    let date = ReportWording.monthAndDay(month: month, day: day, locale: locale)
+    return String(
+      localized: LocalizedStringResource(
+        "On this date, \(date)", locale: locale, bundle: #bundle,
+        comment:
+          "The title of what was played on a date in each year. The variable is a month and a day, such as December 6."
+      ))
   }
 }
 
@@ -119,13 +123,12 @@ struct OnThisDateContent: View {
   let copy: (() -> Void)?
   let export: (() -> Void)?
 
+  @Environment(\.locale) private var locale
+
   /// The name of a month in the language of the person. A calendar that has no locale names a
   /// month "M12".
   static func monthName(_ month: Int, timeZone: TimeZone, locale: Locale = .current) -> String {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = timeZone
-    calendar.locale = locale
-    return calendar.monthSymbols[month - 1]
+    ReportWording.monthName(month, locale: locale)
   }
 
   /// A row is of a year and of an artist, album or song. The same one is in the lists of more than
@@ -152,45 +155,60 @@ struct OnThisDateContent: View {
   var body: some View {
     VStack(spacing: 8) {
       HStack {
-        Picker("Month", selection: $month) {
-          ForEach(1...12, id: \.self) { Text(Self.monthName($0, timeZone: timeZone)).tag($0) }
+        Picker(selection: $month) {
+          ForEach(1...12, id: \.self) {
+            Text(Self.monthName($0, timeZone: timeZone, locale: locale)).tag($0)
+          }
+        } label: {
+          Text("Month", bundle: #bundle, comment: "The label of the picker of the month of a date.")
         }
-        Picker("Day", selection: $day) {
-          ForEach(1...OnThisDate.days(in: date.month), id: \.self) { Text($0.formatted()).tag($0) }
+        Picker(selection: $day) {
+          ForEach(1...OnThisDate.days(in: date.month), id: \.self) {
+            Text($0.formatted(.number.locale(locale))).tag($0)
+          }
+        } label: {
+          Text("Day", bundle: #bundle, comment: "The label of the picker of the day of a date.")
         }
-        Picker("Show", selection: $subject) {
-          Text("Artists").tag(RankingSubject.artist.rawValue)
-          Text("Albums").tag(RankingSubject.album.rawValue)
-          Text("Songs").tag(RankingSubject.song.rawValue)
+        Picker(selection: $subject) {
+          ForEach(RankingSubject.allCases, id: \.self) {
+            Text(ReportWording.subjects($0, locale: locale)).tag($0.rawValue)
+          }
+        } label: {
+          Text(
+            "Show", bundle: #bundle, comment: "The label of the picker of what the report shows.")
         }
-        if let copy, !years.isEmpty { Button("Copy", action: copy) }
-        if let export, !years.isEmpty { Button("Export…", action: export) }
+        MarkdownButtons(
+          copy: years.isEmpty ? nil : copy, export: years.isEmpty ? nil : export)
       }
       if let failure {
         Text(failure).foregroundStyle(.red)
       }
       if years.isEmpty && failure == nil {
-        ContentUnavailableView(
-          "No Plays", systemImage: "calendar",
-          description: Text("There are no plays with a time in the history that is shown."))
+        NoPlaysView(systemImage: "calendar")
       } else {
         List {
           ForEach(years.reversed()) { year in
             Section {
               if year.items.isEmpty {
-                Text("No plays").foregroundStyle(.secondary)
+                Text(
+                  "No plays", bundle: #bundle,
+                  comment: "What a year says when nothing was played on the date."
+                ).foregroundStyle(.secondary)
               }
               ForEach(Self.rows(of: year)) { row in
                 HStack {
-                  Text("\(row.rank)").monospacedDigit().foregroundStyle(.secondary)
+                  Text(row.rank.formatted(.number.locale(locale))).monospacedDigit()
+                    .foregroundStyle(.secondary)
                   VStack(alignment: .leading) {
                     Text(row.item.title)
-                    if let detail = Self.detail(of: row.item) {
+                    if let detail = ReportWording.detail(
+                      artist: row.item.artist, album: row.item.album, locale: locale)
+                    {
                       Text(detail).font(.caption).foregroundStyle(.secondary)
                     }
                   }
                   Spacer()
-                  Text(row.item.plays.formatted()).monospacedDigit()
+                  Text(row.item.plays.formatted(.number.locale(locale))).monospacedDigit()
                 }
               }
             } header: {
@@ -207,12 +225,18 @@ struct OnThisDateContent: View {
   private func header(of year: DatePlays) -> some View {
     HStack {
       Text(String(year.year)).font(.headline)
-      Text("\(year.plays.formatted()) plays").foregroundStyle(.secondary)
+      Text(year.plays.formatted(.plays.locale(locale))).foregroundStyle(.secondary)
       Spacer()
       if year.undatedShare >= 0.005 {
-        let share = year.undatedShare.formatted(.percent.precision(.fractionLength(0)))
-        let detail =
-          "\(share) of this year's plays have no time, because Music does not say when they were played. They are not in the counts of this date or of any other."
+        let share = year.undatedShare.formatted(
+          .percent.precision(.fractionLength(0)).locale(locale))
+        let detail = String(
+          localized: LocalizedStringResource(
+            "\(share) of this year’s plays have no time, because Music does not say when they were played. They are not in the counts of this date or of any other.",
+            locale: locale, bundle: #bundle,
+            comment:
+              "What the share of a year's plays with no time is, by the year of a date. The variable is a percentage."
+          ))
         Text(share)
           .font(.caption)
           .foregroundStyle(.secondary)
@@ -223,11 +247,6 @@ struct OnThisDateContent: View {
     }
   }
 
-  /// The artist of an album, and the artist and album of a song.
-  private static func detail(of item: DatePlay) -> String? {
-    let parts = [item.artist, item.album].compactMap { $0 }
-    return parts.isEmpty ? nil : parts.joined(separator: " — ")
-  }
 }
 
 private let sample = [

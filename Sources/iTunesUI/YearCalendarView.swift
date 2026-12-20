@@ -25,6 +25,7 @@ public struct YearCalendarView: View {
 
   @Environment(\.copyMarkdown) private var copyMarkdown
   @Environment(\.exportMarkdown) private var exportMarkdown
+  @Environment(\.locale) private var locale
 
   @State private var model: YearCalendarModel
   private let counts: ArchiveCounts?
@@ -54,13 +55,16 @@ public struct YearCalendarView: View {
   }
 
   private var markdown: String {
-    model.calendar.map { YearCalendarMarkdown(timeZone: policy.timeZone).format($0) } ?? ""
+    model.calendar.map {
+      YearCalendarMarkdown(timeZone: policy.timeZone, locale: locale).format($0)
+    } ?? ""
   }
 }
 
 /// The controls and the calendar, from values only.
 struct YearCalendarContent: View {
   @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.locale) private var locale
   /// The day that the pointer is on.
   @State private var hovered: Date?
 
@@ -121,7 +125,7 @@ struct YearCalendarContent: View {
 
   private var firstWeekday: Int {
     var gregorian = Calendar(identifier: .gregorian)
-    gregorian.locale = .current
+    gregorian.locale = locale
     return gregorian.firstWeekday
   }
 
@@ -129,12 +133,14 @@ struct YearCalendarContent: View {
     VStack(spacing: 8) {
       HStack {
         if !years.isEmpty {
-          Picker("Year", selection: $selectedYear) {
+          Picker(selection: $selectedYear) {
             ForEach(years.reversed(), id: \.self) { Text(String($0)).tag($0) }
+          } label: {
+            Text("Year", bundle: #bundle, comment: "The label of the picker of the year shown.")
           }
         }
-        if let copy, calendar != nil { Button("Copy", action: copy) }
-        if let export, calendar != nil { Button("Export…", action: export) }
+        MarkdownButtons(
+          copy: calendar != nil ? copy : nil, export: calendar != nil ? export : nil)
       }
       if let failure {
         Text(failure).foregroundStyle(.red)
@@ -144,9 +150,7 @@ struct YearCalendarContent: View {
         legend(of: calendar)
         notes(of: calendar)
       } else if failure == nil {
-        ContentUnavailableView(
-          "No Plays", systemImage: "calendar",
-          description: Text("There are no plays with a time in the history that is shown."))
+        NoPlaysView(systemImage: "calendar")
       }
     }
   }
@@ -176,13 +180,13 @@ struct YearCalendarContent: View {
     // The cell that the pointer is on says where it is, for the tooltip.
     .anchorPreference(key: HoveredDayKey.self, value: .bounds) { hovered == day.date ? $0 : nil }
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(calendar.description(of: index, timeZone: timeZone))
+    .accessibilityLabel(calendar.description(of: index, timeZone: timeZone, locale: locale))
   }
 
   private func grid(of calendar: YearCalendar) -> some View {
     let weeks = Self.weeks(of: calendar, firstWeekday: firstWeekday, timeZone: timeZone)
-    let labels = Self.monthLabels(of: weeks, in: calendar, timeZone: timeZone)
-    let weekdays = Self.weekdayLabels(firstWeekday: firstWeekday)
+    let labels = Self.monthLabels(of: weeks, in: calendar, timeZone: timeZone, locale: locale)
+    let weekdays = Self.weekdayLabels(firstWeekday: firstWeekday, locale: locale)
     return Grid(horizontalSpacing: 2, verticalSpacing: 2) {
       GridRow {
         Color.clear.frame(width: 28, height: 0)
@@ -208,12 +212,16 @@ struct YearCalendarContent: View {
     }
     .frame(maxWidth: .infinity)
     .accessibilityElement(children: .contain)
-    .accessibilityLabel("Calendar of \(String(calendar.year))")
+    .accessibilityLabel(
+      Text(
+        "Calendar of \(String(calendar.year))", bundle: #bundle,
+        comment: "What VoiceOver reads for the calendar of a year. The variable is a year.")
+    )
     .overlayPreferenceValue(HoveredDayKey.self) { anchor in
       GeometryReader { geometry in
         if let anchor, let hovered,
           let index = calendar.days.firstIndex(where: { $0.date == hovered }),
-          let content = calendar.hover(for: index, timeZone: timeZone)
+          let content = calendar.hover(for: index, timeZone: timeZone, locale: locale)
         {
           let frame = geometry[anchor]
           PlacedTooltip(
@@ -232,16 +240,23 @@ struct YearCalendarContent: View {
         shape.fill(Color.secondary.opacity(0.08))
           .overlay(shape.stroke(Color.secondary.opacity(0.35), lineWidth: 0.5))
           .frame(width: 14, height: 14)
-        Text("No plays").font(.caption2)
+        Text(
+          "No plays", bundle: #bundle, comment: "The legend of a day of the calendar with no plays."
+        )
+        .font(.caption2)
       }
       HStack(spacing: 4) {
-        Text("1").font(.caption2)
+        Text(1.formatted(.number.locale(locale))).font(.caption2)
         LinearGradient(
           colors: (0...10).map { PlaysRamp.fill(Double($0) / 10, dark: colorScheme == .dark) },
           startPoint: .leading, endPoint: .trailing
         )
         .frame(width: 100, height: 10).clipShape(.capsule)
-        Text("\(calendar.busiestDay.formatted()) plays in a day").font(.caption2)
+        Text(
+          "\(calendar.busiestDay.formatted(.plays.locale(locale))) in a day", bundle: #bundle,
+          comment:
+            "After the scale of the colors of the calendar. The variable is the most plays of a day, such as 40 plays."
+        ).font(.caption2)
       }
     }
     .accessibilityHidden(true)
@@ -249,8 +264,11 @@ struct YearCalendarContent: View {
 
   private func notes(of calendar: YearCalendar) -> some View {
     VStack(alignment: .leading, spacing: 2) {
-      Text("Plays by day, \(String(calendar.year))").bold()
-      ForEach(calendar.notes(timeZone: timeZone), id: \.self) { Text($0) }
+      Text(
+        "Plays by day, \(String(calendar.year))", bundle: #bundle,
+        comment: "The title of the plays of each day of a year. The variable is a year."
+      ).bold()
+      ForEach(calendar.notes(timeZone: timeZone, locale: locale), id: \.self) { Text($0) }
     }
     .font(.caption)
     .foregroundStyle(.secondary)

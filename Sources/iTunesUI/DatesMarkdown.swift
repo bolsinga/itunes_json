@@ -22,21 +22,35 @@ public struct DatesMarkdown: FormatStyle, Sendable {
 
   public func format(_ years: [DatePlays]) -> String {
     var lines = ["# \(title)"]
+    let number = IntegerFormatStyle<Int>.number.locale(locale)
     for year in years.reversed() {
-      lines.append("")
-      lines.append("## \(year.year)")
-      lines.append("")
+      lines += ["", "## \(year.year)", ""]
       if year.items.isEmpty {
-        lines.append("No plays.")
+        lines.append(
+          String(
+            localized: LocalizedStringResource(
+              "No plays.", locale: locale, bundle: #bundle,
+              comment: "What a year says when nothing was played on the date.")))
         continue
       }
-      lines.append("| Rank | Title | Plays |")
-      lines.append("|---:|---|---:|")
+      var table = MarkdownTable(columns: [
+        .init(MarkdownWords.place(locale: locale), alignment: .trailing),
+        .init(MarkdownWords.name(locale: locale)),
+        .init(
+          String(
+            localized: LocalizedStringResource(
+              "Plays", locale: locale, bundle: #bundle,
+              comment: "The heading of the column of the plays in a table of a date.")),
+          alignment: .trailing),
+      ])
       for (index, item) in year.items.enumerated() {
-        let detail = [item.artist, item.album].compactMap { $0 }.joined(separator: " — ")
-        let title = detail.isEmpty ? item.title : "\(item.title) (\(detail))"
-        lines.append("| \(index + 1) | \(title) | \(item.plays) |")
+        table.append([
+          (index + 1).formatted(number),
+          ReportWording.name(item.title, artist: item.artist, album: item.album, locale: locale),
+          item.plays.formatted(number),
+        ])
       }
+      lines += table.lines
     }
     return lines.joined(separator: "\n")
   }

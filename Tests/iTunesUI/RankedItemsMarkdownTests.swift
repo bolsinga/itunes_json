@@ -42,7 +42,8 @@ struct RankedItemsMarkdownTests {
 
   @Test func theTitleNamesATimeRanking() {
     #expect(
-      TopListSelection(subject: .song, measure: .playTime, year: 2024, limit: 10).title
+      TopListSelection(subject: .song, measure: .playTime, year: 2024, limit: 10).title(
+        locale: Locale(identifier: "en_US"))
         == "Top 10 songs by play time of 2024")
   }
 
@@ -59,7 +60,7 @@ struct RankedItemsMarkdownTests {
         | Year | Plays | Play time | Snapshots |
         |---:|---:|---:|---:|
         | 2023 | 0 | 0m | 0 |
-        | 2024 | 1500 | 1h 2m | 12 |
+        | 2024 | 1,500 | 1h 2m | 12 |
         """)
     #expect(
       [YearPlays]().formatted(.markdown(title: "Plays per year", locale: english))
@@ -75,7 +76,7 @@ struct RankedItemsMarkdownTests {
 
         | Year | Plays | Play time |
         |---:|---:|---:|
-        | 2024 | 1500 | 1h 2m |
+        | 2024 | 1,500 | 1h 2m |
         """)
   }
 
@@ -87,8 +88,10 @@ struct RankedItemsMarkdownTests {
 
   @Test func theTitleNamesThePeriod() {
     #expect(
-      TopListSelection(subject: .album, year: 0, limit: 10).title == "Top 10 albums of all time")
+      TopListSelection(subject: .album, year: 0, limit: 10).title(
+        locale: Locale(identifier: "en_US")) == "Top 10 albums of all time")
     #expect(
-      TopListSelection(subject: .artist, year: 2024, limit: 25).title == "Top 25 artists of 2024")
+      TopListSelection(subject: .artist, year: 2024, limit: 25).title(
+        locale: Locale(identifier: "en_US")) == "Top 25 artists of 2024")
   }
 }

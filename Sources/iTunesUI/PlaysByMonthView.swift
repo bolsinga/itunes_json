@@ -31,6 +31,7 @@ public struct PlaysByMonthView: View {
 
   @Environment(\.copyMarkdown) private var copyMarkdown
   @Environment(\.exportMarkdown) private var exportMarkdown
+  @Environment(\.locale) private var locale
 
   @State private var model: PlaysByMonthModel
   private let counts: ArchiveCounts?
@@ -60,7 +61,7 @@ public struct PlaysByMonthView: View {
   }
 
   private var markdown: String {
-    model.year.map { MonthsMarkdown().format($0) } ?? ""
+    model.year.map { MonthsMarkdown(locale: locale).format($0) } ?? ""
   }
 }
 
@@ -76,37 +77,43 @@ struct PlaysByMonthContent: View {
   let copy: (() -> Void)?
   let export: (() -> Void)?
 
+  @Environment(\.locale) private var locale
+
   /// The names and the axis are of the zone of the policy, not of the system.
   private func narrowName(of month: MonthPlays) -> String {
-    month.start.formatted(Date.FormatStyle(timeZone: timeZone).month(.narrow))
+    month.start.formatted(Date.FormatStyle(locale: locale, timeZone: timeZone).month(.narrow))
   }
 
   private func name(of month: MonthPlays) -> String {
-    Self.name(of: month, timeZone: timeZone)
+    Self.name(of: month, timeZone: timeZone, locale: locale)
   }
 
-  static func name(of month: MonthPlays, timeZone: TimeZone) -> String {
-    month.start.formatted(Date.FormatStyle(timeZone: timeZone).month(.wide))
+  static func name(of month: MonthPlays, timeZone: TimeZone, locale: Locale = .current) -> String {
+    month.start.formatted(Date.FormatStyle(locale: locale, timeZone: timeZone).month(.wide))
   }
 
   /// What the pointer on the bar of a month says, from the name of the month.
-  static func tooltip(for key: String, in year: YearMonths, timeZone: TimeZone)
-    -> ChartTooltipContent?
-  {
-    guard let month = year.months.first(where: { name(of: $0, timeZone: timeZone) == key })
+  static func tooltip(
+    for key: String, in year: YearMonths, timeZone: TimeZone, locale: Locale = .current
+  ) -> ChartTooltipContent? {
+    guard
+      let month = year.months.first(where: {
+        name(of: $0, timeZone: timeZone, locale: locale) == key
+      })
     else { return nil }
     let soFar = month.month == year.partialMonth
-    let title = "\(key) \(String(year.year))"
+    let title = month.start.formatted(
+      Date.FormatStyle(locale: locale, timeZone: timeZone).month(.wide).year())
     guard year.isEstimated else {
-      let plays = "\(month.plays.formatted()) plays"
-      return ChartTooltipContent(title: title, lines: [soFar ? "\(plays), so far" : plays])
+      return ChartTooltipContent(
+        title: title, lines: [ReportWording.plays(month.plays, soFar: soFar, locale: locale)])
     }
-    let plays = "\(Self.rounded(month.totalPlays).formatted()) plays"
     return ChartTooltipContent(
       title: title,
       lines: [
-        soFar ? "\(plays), so far" : plays,
-        "\(month.plays.formatted()) dated + \(Self.rounded(month.estimatedPlays).formatted()) estimated",
+        ReportWording.plays(Self.rounded(month.totalPlays), soFar: soFar, locale: locale),
+        ReportWording.datedAndEstimated(
+          dated: month.plays, estimated: month.estimatedPlays, locale: locale),
       ])
   }
 
@@ -121,12 +128,13 @@ struct PlaysByMonthContent: View {
     VStack(spacing: 8) {
       HStack {
         if !years.isEmpty {
-          Picker("Year", selection: $selectedYear) {
+          Picker(selection: $selectedYear) {
             ForEach(years.reversed(), id: \.self) { Text(String($0)).tag($0) }
+          } label: {
+            Text("Year", bundle: #bundle, comment: "The label of the picker of the year shown.")
           }
         }
-        if let copy, year != nil { Button("Copy", action: copy) }
-        if let export, year != nil { Button("Export…", action: export) }
+        MarkdownButtons(copy: year != nil ? copy : nil, export: year != nil ? export : nil)
       }
       if let failure {
         Text(failure).foregroundStyle(.red)
@@ -140,37 +148,44 @@ struct PlaysByMonthContent: View {
           if year.isEstimated {
             // The plays that have a date, with the estimate of the others on top of them.
             BarMark(
-              x: .value("Month", name(of: month)), yStart: .value("From", 0.0),
-              yEnd: .value("Dated", Double(month.plays)), width: .ratio(Self.barWidth)
+              x: .value(ChartLabels.month, name(of: month)), yStart: .value(ChartLabels.start, 0.0),
+              yEnd: .value(ChartLabels.dated, Double(month.plays)), width: .ratio(Self.barWidth)
             )
             .cornerRadius(0)
             .opacity(month.month == year.partialMonth ? 0.5 : 1)
             .accessibilityLabel(name(of: month))
-            .accessibilityValue("\(month.plays.formatted()) plays that have a date")
+            .accessibilityValue(ReportWording.datedPlays(month.plays, locale: locale))
             // The light fill under the stripes, which are drawn over it by the chart.
             BarMark(
-              x: .value("Month", name(of: month)), yStart: .value("Dated", Double(month.plays)),
-              yEnd: .value("Estimated", month.totalPlays), width: .ratio(Self.barWidth)
+              x: .value(ChartLabels.month, name(of: month)),
+              yStart: .value(ChartLabels.dated, Double(month.plays)),
+              yEnd: .value(ChartLabels.estimated, month.totalPlays), width: .ratio(Self.barWidth)
             )
             .cornerRadius(0)
             .foregroundStyle(StripedFill.base)
             .opacity(month.month == year.partialMonth ? 0.5 : 1)
             .annotation(position: .top) {
-              if month.month == year.partialMonth { Text("so far").font(.caption2) }
+              if month.month == year.partialMonth {
+                Text(ReportWording.soFar(locale: locale)).font(.caption2)
+              }
             }
             .accessibilityLabel(name(of: month))
-            .accessibilityValue(
-              "\(Self.rounded(month.estimatedPlays).formatted()) plays estimated")
+            .accessibilityValue(ReportWording.estimatedPlays(month.estimatedPlays, locale: locale))
           } else {
-            BarMark(x: .value("Month", name(of: month)), y: .value("Plays", month.plays))
-              // The month that is not over has a lighter bar and says so, so it is not only a
-              // color.
-              .opacity(month.month == year.partialMonth ? 0.5 : 1)
-              .annotation(position: .top) {
-                if month.month == year.partialMonth { Text("so far").font(.caption2) }
+            BarMark(
+              x: .value(ChartLabels.month, name(of: month)),
+              y: .value(ChartLabels.plays, month.plays)
+            )
+            // The month that is not over has a lighter bar and says so, so it is not only a
+            // color.
+            .opacity(month.month == year.partialMonth ? 0.5 : 1)
+            .annotation(position: .top) {
+              if month.month == year.partialMonth {
+                Text(ReportWording.soFar(locale: locale)).font(.caption2)
               }
-              .accessibilityLabel(name(of: month))
-              .accessibilityValue("\(month.plays.formatted()) plays")
+            }
+            .accessibilityLabel(name(of: month))
+            .accessibilityValue(month.plays.formatted(.plays.locale(locale)))
           }
         }
         .chartOverlay { proxy in
@@ -185,21 +200,19 @@ struct PlaysByMonthContent: View {
             }
           }
         }
-        .barHover { Self.tooltip(for: $0, in: year, timeZone: timeZone) }
+        .barHover { Self.tooltip(for: $0, in: year, timeZone: timeZone, locale: locale) }
         // Reduce Motion is respected by the system. With the estimate the stripes are drawn over the
         // bars and would not move with them, so the bars do not animate.
         .animation(year.isEstimated ? nil : .smooth, value: year)
         // The axis is the same for every year, so it does not change while the bars animate to
         // another year, and the years can be compared.
         .chartYScale(domain: 0...Self.axisTop(for: busiestMonth))
-        .chartYAxisLabel("Plays")
+        .chartYAxisLabel { Text(ChartLabels.plays) }
         .frame(minHeight: 200)
         if year.isEstimated { estimateNote }
         caption(of: year)
       } else if failure == nil {
-        ContentUnavailableView(
-          "No Plays", systemImage: "music.note",
-          description: Text("There are no plays with a time in the history that is shown."))
+        NoPlaysView(systemImage: "music.note")
       }
     }
   }
@@ -238,7 +251,9 @@ struct PlaysByMonthContent: View {
     HStack(alignment: .top, spacing: 8) {
       StripedSwatch().frame(width: 14, height: 14).accessibilityHidden(true)
       Text(
-        "Striped plays are an estimate. Music did not date them, so they are spread evenly over the time since the snapshot before them or since the song was added. Where snapshots are months or years apart, the months are the model and not what was played, and the seasons are flattened."
+        "Striped plays are an estimate. Music did not date them, so they are spread evenly over the time since the snapshot before them or since the song was added. Where snapshots are months or years apart, the months are the model and not what was played, and the seasons are flattened.",
+        bundle: #bundle,
+        comment: "A note under the chart of the plays of each month, with the estimate."
       )
       .font(.caption)
       .foregroundStyle(.secondary)
@@ -256,26 +271,60 @@ struct PlaysByMonthContent: View {
 
   /// How many plays the chart does not have, and why, in text so that it is read too.
   private func caption(of year: YearMonths) -> some View {
-    let share = year.totalPlays == 0 ? 0 : Double(year.undated) / Double(year.totalPlays)
+    let (total, months) = Self.caption(of: year, locale: locale)
     return VStack(alignment: .leading, spacing: 2) {
-      if year.isEstimated {
-        Text(
-          "\(Self.rounded(Double(year.datedPlays) + year.estimatedPlays).formatted()) plays in \(String(year.year))"
-        )
-        Text(
-          "The months have the \(year.datedPlays.formatted()) plays that have a time and an estimate of \(Self.rounded(year.estimatedPlays).formatted()) more."
-        )
-        .foregroundStyle(.secondary)
-      } else {
-        Text("\(year.totalPlays.formatted()) plays in \(String(year.year))")
-        Text(
-          "The months have the \(year.datedPlays.formatted()) plays that have a time. \(year.undated.formatted()) more (\(share.formatted(.percent.precision(.fractionLength(0))))) are not placed, because Music does not say when they were played."
-        )
-        .foregroundStyle(.secondary)
-      }
+      Text(total)
+      Text(months).foregroundStyle(.secondary)
     }
     .font(.caption)
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  /// The plays of the year, then what the months have.
+  static func caption(of year: YearMonths, locale: Locale = .current) -> (
+    total: String, months: String
+  ) {
+    let yearName = String(year.year)
+    let dated = year.datedPlays.formatted(.plays.locale(locale))
+    if year.isEstimated {
+      let total = rounded(Double(year.datedPlays) + year.estimatedPlays).formatted(
+        .plays.locale(locale))
+      let estimated = rounded(year.estimatedPlays).formatted(.number.locale(locale))
+      return (
+        String(
+          localized: LocalizedStringResource(
+            "\(total) in \(yearName)", locale: locale, bundle: #bundle,
+            comment:
+              "The plays of a year. The first variable is a number of plays, such as 1,204 plays; the second is a year."
+          )),
+        String(
+          localized: LocalizedStringResource(
+            "The months have the \(dated) that have a time and an estimate of \(estimated) more.",
+            locale: locale, bundle: #bundle,
+            comment:
+              "Under the chart of the months, with the estimate. The first variable is a number of plays, such as 1,204 plays; the second is a number."
+          ))
+      )
+    }
+    let total = year.totalPlays.formatted(.plays.locale(locale))
+    let undated = year.undated.formatted(.number.locale(locale))
+    let share = (year.totalPlays == 0 ? 0 : Double(year.undated) / Double(year.totalPlays))
+      .formatted(.percent.precision(.fractionLength(0)).locale(locale))
+    return (
+      String(
+        localized: LocalizedStringResource(
+          "\(total) in \(yearName)", locale: locale, bundle: #bundle,
+          comment:
+            "The plays of a year. The first variable is a number of plays, such as 1,204 plays; the second is a year."
+        )),
+      String(
+        localized: LocalizedStringResource(
+          "The months have the \(dated) that have a time. \(undated) more (\(share)) are not placed, because Music does not say when they were played.",
+          locale: locale, bundle: #bundle,
+          comment:
+            "Under the chart of the months. The first variable is a number of plays, such as 1,204 plays; the second is a number; the third is a percentage."
+        ))
+    )
   }
 }
 

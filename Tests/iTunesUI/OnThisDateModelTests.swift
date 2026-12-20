@@ -178,11 +178,14 @@ struct DatesMarkdownTests {
           DatePlay(id: 2, title: "Band", plays: 2),
         ], undatedShare: 0.1),
     ]
-    let markdown = DatesMarkdown(title: "On this date, December 6").format(years)
+    let markdown = DatesMarkdown(
+      title: "On this date, December 6", locale: Locale(identifier: "en_US")
+    )
+    .format(years)
     let lines = markdown.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
     #expect(lines[0] == "# On this date, December 6")
     #expect(lines[2] == "## 2024")
-    #expect(lines[4] == "| Rank | Title | Plays |")
+    #expect(lines[4] == "| # | Name | Plays |")
     #expect(lines[6] == "| 1 | Song (Artist — Album) | 3 |")
     #expect(lines[7] == "| 2 | Band | 2 |")
     #expect(lines[9] == "## 2023")
