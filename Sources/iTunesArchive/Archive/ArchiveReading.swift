@@ -127,6 +127,11 @@ public protocol ArchiveReading: Sendable {
   /// The plays that the policy gives, as the columns that the analyses of RFC 0008 read. They are
   /// read in one transaction, so they are one state of the archive.
   func listeningHistory(policy: ListeningPolicy) async throws -> ListeningHistory
+  /// The songs of the library at the dates they were added, as a history of
+  /// `ListeningMeasure.additions` with a row for each song, for the analyses of RFC 0008, Step 7.
+  /// It has all of the history, whatever the start of the plays is, and its days are in
+  /// `timeZone`. It is read in one transaction.
+  func additionsHistory(timeZone: TimeZone) async throws -> ListeningHistory
   /// Lets go of the file, which a caller does before the file is replaced. A question after this
   /// opens it again.
   func close() async
@@ -138,6 +143,11 @@ extension ArchiveReading {
   /// No plays, for a reader that has none.
   public func listeningHistory(policy: ListeningPolicy) async throws -> ListeningHistory {
     ListeningHistory(policy: policy)
+  }
+
+  /// No songs, for a reader that has none.
+  public func additionsHistory(timeZone: TimeZone) async throws -> ListeningHistory {
+    ListeningHistory(policy: .all(timeZone: timeZone), measure: .additions)
   }
 
   /// The most played, by the number of plays.
