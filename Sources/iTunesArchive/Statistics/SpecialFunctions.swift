@@ -45,11 +45,15 @@ extension SpecialFunctions {
   /// I_x(a, b), the regularized incomplete beta function: the probability that a Beta(a, b)
   /// variable is at most x. By the continued fraction of Numerical Recipes (6.4), on the side of x
   /// where it converges fast.
-  static func incompleteBeta(_ x: Double, _ a: Double, _ b: Double) -> Double {
+  /// - Parameter logBeta: ln Γ(a + b) − ln Γ(a) − ln Γ(b), which a caller that asks for many x of
+  ///   the same a and b works out once.
+  static func incompleteBeta(_ x: Double, _ a: Double, _ b: Double, logBeta: Double? = nil)
+    -> Double
+  {
     guard x > 0 else { return 0 }
     guard x < 1 else { return 1 }
-    let front = exp(
-      lgamma(a + b) - lgamma(a) - lgamma(b) + a * log(x) + b * log1p(-x))
+    let logBeta = logBeta ?? (lgamma(a + b) - lgamma(a) - lgamma(b))
+    let front = exp(logBeta + a * log(x) + b * log1p(-x))
     if x < (a + 1) / (a + b + 2) {
       return front * betaFraction(x, a, b) / a
     }
@@ -88,14 +92,22 @@ extension SpecialFunctions {
   }
 
   /// The x at which I_x(a, b) is p: the p quantile of a Beta(a, b) variable. By bisection, which
-  /// halves the interval until it no longer changes, so it is exact to the precision of a Double.
-  static func inverseIncompleteBeta(_ p: Double, _ a: Double, _ b: Double) -> Double {
-    var low = 0.0
-    var high = 1.0
+  /// cannot fail to converge, in `bracket` when the caller knows where the quantile is, until the
+  /// interval is within `tolerance` of its size.
+  static func inverseIncompleteBeta(
+    _ p: Double, _ a: Double, _ b: Double, bracket: ClosedRange<Double> = 0...1,
+    tolerance: Double = 1e-13
+  ) -> Double {
+    let logBeta = lgamma(a + b) - lgamma(a) - lgamma(b)
+    var low = bracket.lowerBound
+    var high = bracket.upperBound
+    // A bracket that does not hold the quantile is widened to all of 0 to 1.
+    if low > 0, incompleteBeta(low, a, b, logBeta: logBeta) > p { low = 0 }
+    if high < 1, incompleteBeta(high, a, b, logBeta: logBeta) < p { high = 1 }
     for _ in 0..<1100 {
       let middle = (low + high) / 2
-      guard middle > low, middle < high else { break }
-      if incompleteBeta(middle, a, b) < p { low = middle } else { high = middle }
+      guard middle > low, middle < high, high - low > tolerance * high else { break }
+      if incompleteBeta(middle, a, b, logBeta: logBeta) < p { low = middle } else { high = middle }
     }
     return (low + high) / 2
   }
