@@ -236,29 +236,37 @@ struct ChangesWordingTests {
 
 struct ChangeScaleTests {
   @Test func oneIsInTheMiddleAndTheEndsAreAnEighthAndEight() {
-    #expect(ChangeScale.position(of: 1) == 0.5)
-    #expect(ChangeScale.position(of: 0.125) == 0)
-    #expect(ChangeScale.position(of: 8) == 1)
-    #expect(abs(ChangeScale.position(of: 2) - (1 - ChangeScale.position(of: 0.5))) < 1e-12)
+    #expect(ChangeScale.changes.position(of: 1) == 0.5)
+    #expect(ChangeScale.changes.position(of: 0.125) == 0)
+    #expect(ChangeScale.changes.position(of: 8) == 1)
+    #expect(
+      abs(ChangeScale.changes.position(of: 2) - (1 - ChangeScale.changes.position(of: 0.5))) < 1e-12
+    )
   }
 
   @Test func aRatioPastAnEndIsAtIt() {
-    #expect(ChangeScale.position(of: 0) == 0)
-    #expect(ChangeScale.position(of: 0.01) == 0)
-    #expect(ChangeScale.position(of: 100) == 1)
-    #expect(ChangeScale.position(of: .infinity) == 1)
+    #expect(ChangeScale.changes.position(of: 0) == 0)
+    #expect(ChangeScale.changes.position(of: 0.01) == 0)
+    #expect(ChangeScale.changes.position(of: 100) == 1)
+    #expect(ChangeScale.changes.position(of: .infinity) == 1)
   }
 
   @Test func theEndsAreDrawnInFromTheSides() {
-    #expect(ChangeScale.x(of: 0.125, in: 220) == 10)
-    #expect(ChangeScale.x(of: 1, in: 220) == 110)
-    #expect(ChangeScale.x(of: 8, in: 220) == 210)
+    #expect(ChangeScale.changes.x(of: 0.125, in: 220) == 12)
+    #expect(ChangeScale.changes.x(of: 1, in: 220) == 110)
+    #expect(ChangeScale.changes.x(of: 8, in: 220) == 208)
+  }
+
+  @Test func theScaleOfAYearIsFromAHalfToTwice() {
+    #expect(ChangeScale.perYear.position(of: 0.5) == 0)
+    #expect(ChangeScale.perYear.position(of: 1) == 0.5)
+    #expect(ChangeScale.perYear.position(of: 2) == 1)
   }
 
   @Test func aRangePastAnEndIsClipped() {
-    #expect(ChangeScale.clipped(0.5...2) == (false, false))
-    #expect(ChangeScale.clipped(0.1...2) == (true, false))
-    #expect(ChangeScale.clipped(2...Double.infinity) == (false, true))
+    #expect(ChangeScale.changes.clipped(0.5...2) == (false, false))
+    #expect(ChangeScale.changes.clipped(0.1...2) == (true, false))
+    #expect(ChangeScale.changes.clipped(2...Double.infinity) == (false, true))
   }
 }
 
