@@ -132,38 +132,70 @@ private func year(_ year: Int) -> DateInterval {
   return DateInterval(start: start, end: end)
 }
 
+/// A trend from 2016 whose line goes from `from` to `to`.
 private func trend(
-  _ title: String, artist: String? = nil, _ perYear: Double, _ range: ClosedRange<Double>
+  _ title: String, artist: String? = nil, _ perYear: Double, _ range: ClosedRange<Double>,
+  from: Double = 0.1, to: Double = 0.035
 ) -> ItemTrend {
   ItemTrend(
     id: title.hashValue, title: title, artist: artist, first: year(2016), last: year(2025),
-    periods: 10, plays: 1_234.4, perYear: perYear, range: range)
+    periods: 10, plays: 1_234.4, perYear: perYear, range: range, shares: [nil, from, nil, to],
+    fitted: [nil, from, nil, to])
 }
 
 private func longRun(
   period: LongRunPeriod = .year, growing: [ItemTrend] = [], fading: [ItemTrend] = [],
-  estimatedShare: Double = 0, unsure: (Int, Int) = (0, 0), tooFew: Int = 0, waitMonths: Int = 12
+  estimatedShare: Double = 0, unsure: (Int, Int) = (0, 0), tooFew: Int = 0, waitMonths: Int = 12,
+  alignment: LongRunAlignment = .month(1), tooSparse: Int = 0
 ) -> LongRun {
   LongRun(
-    subject: .artist, period: period, periods: (2015...2025).map(year), waitMonths: waitMonths,
+    subject: .artist, period: period, alignment: alignment, periods: (2015...2025).map(year),
+    waitMonths: waitMonths,
     atLeast: 7, level: 0.99, estimatedShare: estimatedShare, growing: growing, fading: fading,
-    unsureGrowing: unsure.0, unsureFading: unsure.1, tooFewPeriods: tooFew)
+    unsureGrowing: unsure.0, unsureFading: unsure.1, tooFewPeriods: tooFew, tooSparse: tooSparse)
 }
 
 struct LongRunWordingTests {
-  @Test func aGrowthSaysAtLeastSoMuchMore() {
+  @Test func aDriftAwaySaysHowMuchOfItsShareIsLeft() {
     #expect(
-      LongRunWording.words(for: trend("A", 1.3, 1.12...1.6), level: 0.99)
-        == "At least 12% more each year, likely about 30% (99% range 12% to 60% more)")
+      LongRunWording.drift(for: trend("A", 0.7, 0.55...0.85), timeZone: .gmt)
+        == "Down to about 35% of the share it had in 2016")
     #expect(
-      LongRunWording.words(for: trend("A", 1.3, 1.12...Double.infinity), level: 0.99)
-        == "At least 12% more each year, likely about 30% (99% range 12% and up)")
+      LongRunWording.drift(for: trend("A", 0.3, 0.2...0.5, from: 0.5, to: 0.001), timeZone: .gmt)
+        == "Down to about <1% of the share it had in 2016")
   }
 
-  @Test func aFadeSaysAtLeastSoMuchLess() {
+  @Test func aDriftTowardSaysHowManyTimesItsShare() {
+    #expect(
+      LongRunWording.drift(for: trend("A", 1.3, 1.12...1.6, from: 0.01, to: 0.042), timeZone: .gmt)
+        == "Up to about 4.2× the share it had in 2016")
+    #expect(
+      LongRunWording.drift(for: trend("A", 1.6, 1.3...2, from: 0.01, to: 0.15), timeZone: .gmt)
+        == "Up to about 15× the share it had in 2016")
+  }
+
+  @Test func theDriftEachYearHasItsRange() {
+    #expect(
+      LongRunWording.words(for: trend("A", 1.3, 1.12...1.6), level: 0.99)
+        == "About 30% more each year (99% range 12% to 60% more)")
+    #expect(
+      LongRunWording.words(for: trend("A", 1.3, 1.12...Double.infinity), level: 0.99)
+        == "About 30% more each year (99% range 12% more and up)")
     #expect(
       LongRunWording.words(for: trend("A", 0.7, 0.55...0.85), level: 0.99)
-        == "At least 15% less each year, likely about 30% (99% range 15% to 45% less)")
+        == "About 30% less each year (99% range 15% to 45% less)")
+    #expect(
+      LongRunWording.detail(for: trend("A", 0.7, 0.55...0.85), level: 0.99, timeZone: .gmt)
+        == "Down to about 35% of the share it had in 2016 (about 30% less each year, 99% range 15% to 45% less)"
+    )
+  }
+
+  @Test func theListsAreDriftedAwayAndToward() {
+    #expect(LongRunWording.heading(growing: false) == "Drifted Away")
+    #expect(LongRunWording.heading(growing: true) == "Drifted Toward")
+    #expect(
+      LongRunWording.nothing(growing: false, subject: .album) == "No album clearly drifted away.")
+    #expect(LongRunWording.more(2, growing: true) == "…and 2 more clearly drifted toward.")
   }
 
   @Test func theSpanIsYearsOrMonths() {
@@ -176,6 +208,22 @@ struct LongRunWordingTests {
       start: "2026-01-01T00:00:00Z".iso8601Date ?? .now,
       end: "2026-07-01T00:00:00Z".iso8601Date ?? .now)
     #expect(LongRunWording.span(from: july, to: june, timeZone: .gmt) == "Jul 2016 – Jun 2026")
+    // Periods back from the latest show their days, and the last is the day before the end.
+    let first = DateInterval(
+      start: "2015-12-19T00:00:00Z".iso8601Date ?? .now,
+      end: "2016-06-19T00:00:00Z".iso8601Date ?? .now)
+    let last = DateInterval(
+      start: "2026-06-19T00:00:00Z".iso8601Date ?? .now,
+      end: "2026-12-19T00:00:00Z".iso8601Date ?? .now)
+    #expect(
+      LongRunWording.span(from: first, to: last, timeZone: .gmt) == "Dec 19, 2015 – Dec 18, 2026")
+  }
+
+  @Test func periodsBackFromTheLatestAreANote() {
+    let note =
+      "The years are counted back from the latest snapshot, so your latest listening is in."
+    #expect(LongRunWording.notes(for: longRun(alignment: .latest)).contains(note))
+    #expect(!LongRunWording.notes(for: longRun(alignment: .month(1))).contains(note))
   }
 
   @Test func theTitleNamesTheSubjectThePeriodAndTheYears() {
@@ -186,8 +234,14 @@ struct LongRunWordingTests {
     let none = LongRunWording.notes(for: longRun())
     #expect(!none.contains { $0.contains("not clearly enough") || $0.contains("to judge") })
     let some = LongRunWording.notes(for: longRun(unsure: (3, 4), tooFew: 5))
-    #expect(some.contains("3 more grew, and 4 faded, but not clearly enough to be sure."))
+    #expect(
+      some.contains(
+        "You drifted toward 3 more artists and away from 4, but not clearly enough to be sure."))
     #expect(some.contains("5 more have fewer than 7 years to judge."))
+    #expect(!some.contains { $0.contains("too few of their") })
+    #expect(
+      LongRunWording.notes(for: longRun(tooSparse: 2)).contains(
+        "2 more were played in too few of their years to show a trend."))
   }
 
   @Test func theWaitIsSaid() {
@@ -234,22 +288,40 @@ struct LongRunContentTests {
 
 struct LongRunMarkdownTests {
   @Test func eachListIsATableCutAtTheLimit() {
-    let growing = [trend("A", artist: "Band", 1.3, 1.12...1.6), trend("B", 1.2, 1.05...1.4)]
+    let growing = [
+      trend("A", artist: "Band", 1.3, 1.12...1.6, from: 0.01, to: 0.042),
+      trend("B", 1.2, 1.05...1.4, from: 0.01, to: 0.02),
+    ]
     let lines = LongRunMarkdown(limit: 1, timeZone: .gmt).format(longRun(growing: growing))
       .split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
     #expect(lines[0] == "# Artists by year, 2015–2025")
-    #expect(lines[2] == "## Grew")
-    #expect(lines[4] == "| # | Name | Plays | From | Trend |")
+    #expect(lines[2] == "## Drifted Away")
+    #expect(lines[4] == "No artist clearly drifted away.")
+    #expect(lines[6] == "## Drifted Toward")
+    #expect(lines[8] == "| # | Name | Plays | From | Drift |")
     #expect(
-      lines[6]
-        == "| 1 | A (Band) | 1,234 | 2016–2025 | At least 12% more each year, likely about 30% (99% range 12% to 60% more) |"
+      lines[10]
+        == "| 1 | A (Band) | 1,234 | 2016–2025 | Up to about 4.2× the share it had in 2016 (about 30% more each year, 99% range 12% to 60% more) |"
     )
-    #expect(lines[8] == "…and 1 more clearly grew.")
-    #expect(lines[10] == "## Faded")
-    #expect(lines[12] == "Nothing clearly faded.")
+    #expect(lines[12] == "…and 1 more clearly drifted toward.")
     #expect(
       lines[14]
-        == "- Each year counts an artist's share of all your listening, so playing more music overall does not make everything grow."
+        == "- Each year counts an artist's share of all your listening, so playing more music overall is not drifting toward everything."
     )
+  }
+}
+
+@MainActor
+struct ShareSparklineTests {
+  @Test func aLineBreaksWhereThereIsNoValue() {
+    let runs = ShareSparkline.runs([nil, 1, 2, nil, 3, nil])
+    #expect(runs.map { $0.map(\.index) } == [[1, 2], [4]])
+    #expect(runs.map { $0.map(\.value) } == [[1, 2], [3]])
+    #expect(ShareSparkline.runs([nil, nil]).isEmpty)
+  }
+
+  @Test func theTopIsTheHighestOfEitherLine() {
+    #expect(ShareSparkline.top([0.1, nil, 0.3], [0.2, 0.4, nil]) == 0.4)
+    #expect(ShareSparkline.top([nil], [nil]) == 0)
   }
 }

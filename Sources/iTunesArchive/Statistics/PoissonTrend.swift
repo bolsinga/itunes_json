@@ -14,6 +14,8 @@ import Foundation
 /// as the plays of the item vary around its line.
 enum PoissonTrend {
   struct Fit: Sendable, Hashable {
+    /// The log share at the middle period.
+    var intercept: Double
     /// The change of the log share each period.
     var slope: Double
     /// The standard error of the slope if the plays were Poisson.
@@ -81,7 +83,7 @@ enum PoissonTrend {
     let determinant = sums.w * sums.wtt - sums.wt * sums.wt
     guard determinant > 0 else { return nil }
     return Fit(
-      slope: slope, standardError: (sums.w / determinant).squareRoot(),
+      intercept: intercept, slope: slope, standardError: (sums.w / determinant).squareRoot(),
       dispersion: chi / Double(count - 2), count: count)
   }
 

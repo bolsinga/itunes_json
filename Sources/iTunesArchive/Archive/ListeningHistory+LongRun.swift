@@ -7,15 +7,40 @@
 
 import Foundation
 
-/// How long each point of a long run is (RFC 0008, Step 3).
+/// How long each point of a long run is (RFC 0008, Step 3). Where the periods start is a
+/// `LongRunAlignment`.
 public enum LongRunPeriod: String, Sendable, Hashable, CaseIterable {
-  /// January 1 to January 1.
+  /// Twelve months.
   case year
-  /// January 1 to July 1, and July 1 to January 1.
+  /// Six months.
   case halfYear
 
   /// The months of a period.
   public var months: Int { self == .year ? 12 : 6 }
+}
+
+/// Where the periods of a long run are laid.
+public enum LongRunAlignment: Sendable, Hashable {
+  /// The last period ends where the history shown ends, and the others are laid back from it, so
+  /// the latest listening is in.
+  case latest
+  /// The periods start on the first of this month, 1 for January to 12 for December. Half-years
+  /// that start in a month also start six months later, so 1 and 7 are the same for them.
+  case month(Int)
+
+  /// The month, 1 to 12, that `month` stands for, or nil for `latest`.
+  public var startMonth: Int? {
+    guard case .month(let month) = self else { return nil }
+    return (month - 1).modulo(12) + 1
+  }
+}
+
+extension Int {
+  /// The remainder that is never negative.
+  fileprivate func modulo(_ divisor: Int) -> Int {
+    let remainder = self % divisor
+    return remainder < 0 ? remainder + divisor : remainder
+  }
 }
 
 /// How an artist or album was played over the years: the trend of its share of all the plays of
@@ -38,10 +63,25 @@ public struct ItemTrend: Sendable, Hashable, Identifiable {
   public var perYear: Double
   /// The range of `perYear`, which holds it with the probability of `LongRun.level`.
   public var range: ClosedRange<Double>
+  /// Its share of the plays of each period of the long run, 0 to 1, or nil for a period before it
+  /// is followed or with no plays in the library.
+  public var shares: [Double?]
+  /// The share of the steady change that fits best, for the same periods.
+  public var fitted: [Double?]
+
+  /// How many times its share at the start of its periods it has at the end, on the line that fits
+  /// best.
+  public var change: Double {
+    guard let first = fitted.compactMap({ $0 }).first, let last = fitted.compactMap({ $0 }).last,
+      first > 0
+    else { return 1 }
+    return last / first
+  }
 
   public init(
     id: Int, title: String, artist: String?, first: DateInterval, last: DateInterval, periods: Int,
-    plays: Double, perYear: Double, range: ClosedRange<Double>
+    plays: Double, perYear: Double, range: ClosedRange<Double>, shares: [Double?] = [],
+    fitted: [Double?] = []
   ) {
     self.id = id
     self.title = title
@@ -52,6 +92,8 @@ public struct ItemTrend: Sendable, Hashable, Identifiable {
     self.plays = plays
     self.perYear = perYear
     self.range = range
+    self.shares = shares
+    self.fitted = fitted
   }
 }
 
@@ -59,6 +101,8 @@ public struct ItemTrend: Sendable, Hashable, Identifiable {
 public struct LongRun: Sendable, Hashable {
   public var subject: RankingSubject
   public var period: LongRunPeriod
+  /// Where the periods are laid.
+  public var alignment: LongRunAlignment
   /// The complete periods of the history, oldest first.
   public var periods: [DateInterval]
   /// The months after the first song of an item was added before its periods start.
@@ -78,17 +122,32 @@ public struct LongRun: Sendable, Hashable {
   public var unsureFading: Int
   /// The items with plays that have fewer than `atLeast` periods, so are not judged.
   public var tooFewPeriods: Int
+  /// The items that are played in fewer than `LongRun.playedShare` of their periods, so are not
+  /// judged: a steady change does not fit plays that are all in a few periods.
+  public var tooSparse: Int
+
+  /// The least share of its periods that an item is played in to be judged. An item played in two
+  /// periods of 23, after none for ten years, fits a curve that starts near none and climbs fast,
+  /// and fits it so closely that its range is narrow. It came back, and has no steady trend.
+  public static let playedShare = 0.25
+
+  /// A period has a play of an item when it has half a play or more, so that the plays that have
+  /// no time, spread thinly over a long gap, do not count as a play in each period of it.
+  static let playedPlays = 0.5
 
   /// Whether the history has fewer complete periods than `atLeast`, so nothing can be judged.
   public var isTooShort: Bool { periods.count < atLeast }
 
   public init(
-    subject: RankingSubject, period: LongRunPeriod, periods: [DateInterval], waitMonths: Int,
+    subject: RankingSubject, period: LongRunPeriod, alignment: LongRunAlignment = .latest,
+    periods: [DateInterval], waitMonths: Int,
     atLeast: Int, level: Double, estimatedShare: Double, growing: [ItemTrend],
-    fading: [ItemTrend], unsureGrowing: Int, unsureFading: Int, tooFewPeriods: Int
+    fading: [ItemTrend], unsureGrowing: Int, unsureFading: Int, tooFewPeriods: Int,
+    tooSparse: Int = 0
   ) {
     self.subject = subject
     self.period = period
+    self.alignment = alignment
     self.periods = periods
     self.waitMonths = waitMonths
     self.atLeast = atLeast
@@ -99,13 +158,14 @@ public struct LongRun: Sendable, Hashable {
     self.unsureGrowing = unsureGrowing
     self.unsureFading = unsureFading
     self.tooFewPeriods = tooFewPeriods
+    self.tooSparse = tooSparse
   }
 }
 
 extension ListeningHistory {
   /// The artists or albums whose share of the plays has grown, or faded, clearly over the complete
   /// periods of the history, from its start to the start of the day of `ending` (or `now`, and no
-  /// later than the end of the day of the last snapshot).
+  /// later than the end of the day of the last snapshot). The periods are laid by `alignment`.
   ///
   /// The trend of an item is the steady change in its share of all the plays of each period that
   /// fits its plays best (`PoissonTrend`), with a range at `changeLevel` as wide as its plays vary
@@ -116,26 +176,29 @@ extension ListeningHistory {
   ///
   /// An item is followed from the first period that starts `waitMonths` or more after its first
   /// song was added, so that an album bought lately does not grow from nothing, and is judged when
-  /// it has `atLeast` periods and a play in one of them. A period with no plays in the library is
-  /// left out.
+  /// it has `atLeast` periods and a play in one of them, and is played in `LongRun.playedShare` of
+  /// them or more. A period with no plays in the library is left out.
   public func longRun(
-    by subject: RankingSubject, period: LongRunPeriod = .year, waitMonths: Int = 12,
-    atLeast: Int = 7, ending: Date? = nil, now: Date = .now
+    by subject: RankingSubject, period: LongRunPeriod = .year,
+    alignment: LongRunAlignment = .latest, waitMonths: Int = 12, atLeast: Int = 7,
+    ending: Date? = nil, now: Date = .now
   ) -> LongRun {
     let calendar = calendar
     let end = min(
       calendar.startOfDay(for: ending ?? now), calendar.startOfDay(for: now),
       endOfLastSnapshot(in: calendar) ?? .distantFuture)
-    let periods = longRunPeriods(period, through: end, in: calendar)
+    let periods = longRunPeriods(period, alignment: alignment, through: end, in: calendar)
     let level = Self.changeLevel
     func result(
       estimated: Double = 0, growing: [ItemTrend] = [], fading: [ItemTrend] = [],
-      unsure: (Int, Int) = (0, 0), tooFew: Int = 0
+      unsure: (Int, Int) = (0, 0), tooFew: Int = 0, tooSparse: Int = 0
     ) -> LongRun {
       LongRun(
-        subject: subject, period: period, periods: periods, waitMonths: waitMonths,
+        subject: subject, period: period, alignment: alignment, periods: periods,
+        waitMonths: waitMonths,
         atLeast: atLeast, level: level, estimatedShare: estimated, growing: growing,
-        fading: fading, unsureGrowing: unsure.0, unsureFading: unsure.1, tooFewPeriods: tooFew)
+        fading: fading, unsureGrowing: unsure.0, unsureFading: unsure.1, tooFewPeriods: tooFew,
+        tooSparse: tooSparse)
     }
     guard let first = periods.first, let last = periods.last, periods.count >= atLeast else {
       return result()
@@ -176,6 +239,7 @@ extension ListeningHistory {
     // The fit of each item that is judged.
     var fits = [(item: Int, judged: [Int], plays: Double, fit: PoissonTrend.Fit?)]()
     var tooFew = 0
+    var tooSparse = 0
     for item in 0..<itemCount {
       let start = added[item].flatMap {
         calendar.date(byAdding: .month, value: waitMonths, to: $0)
@@ -188,6 +252,11 @@ extension ListeningHistory {
       guard itemPlays > 0 else { continue }
       guard judged.count >= atLeast else {
         tooFew += 1
+        continue
+      }
+      let played = judged.count { plays[$0][item] >= LongRun.playedPlays }
+      guard Double(played) >= LongRun.playedShare * Double(judged.count) else {
+        tooSparse += 1
         continue
       }
       let fit = PoissonTrend.fit(
@@ -216,10 +285,17 @@ extension ListeningHistory {
       let range = exp(slopes.lowerBound * periodsPerYear)...exp(slopes.upperBound * periodsPerYear)
       if range.lowerBound > 1 || range.upperBound < 1 {
         let shown = self.item(at: item, plays: 0, by: subject)
+        var shares = [Double?](repeating: nil, count: periods.count)
+        var fitted = [Double?](repeating: nil, count: periods.count)
+        let middle = Double(judged.count - 1) / 2
+        for (index, period) in judged.enumerated() {
+          shares[period] = plays[period][item] / library[period]
+          fitted[period] = exp(fit.intercept + fit.slope * (Double(index) - middle))
+        }
         let trend = ItemTrend(
           id: item, title: shown.title, artist: shown.artist, first: periods[firstJudged],
           last: periods[lastJudged], periods: judged.count, plays: itemPlays, perYear: perYear,
-          range: range)
+          range: range, shares: shares, fitted: fitted)
         if range.lowerBound > 1 { growing.append(trend) } else { fading.append(trend) }
       } else if fit.slope >= 0 {
         unsure.0 += 1
@@ -236,24 +312,54 @@ extension ListeningHistory {
     fading.sort { isBefore($0, $1, $0.range.upperBound, $1.range.upperBound) }
     return result(
       estimated: total > 0 ? estimated / total : 0, growing: growing, fading: fading,
-      unsure: unsure, tooFew: tooFew)
+      unsure: unsure, tooFew: tooFew, tooSparse: tooSparse)
   }
 
   /// The complete periods from the start of the history to `end`: those that start on or after
   /// the start of the policy (or the first play, for all of the history) and end on or before
   /// `end`.
-  func longRunPeriods(_ period: LongRunPeriod, through end: Date, in calendar: Calendar)
-    -> [DateInterval]
-  {
-    guard let historyStart = policy.since == .distantPast ? dates.first : policy.since else {
+  func longRunPeriods(
+    _ period: LongRunPeriod, alignment: LongRunAlignment = .month(1), through end: Date,
+    in calendar: Calendar
+  ) -> [DateInterval] {
+    guard let historyStart = policy.since == .distantPast ? dates.first : policy.since,
+      historyStart < end
+    else {
       return []
     }
-    let year = calendar.component(.year, from: historyStart)
-    var start = startOfYear(year, in: calendar)
+    // Each edge is worked out from one date, and not from the edge before it, so that a day that
+    // a short month cuts (August 31 to February 28) does not move the edges after it.
+    let origin: Date
+    let first: Int
+    if let month = alignment.startMonth {
+      // The first edge is in the year before the history, so no period is missed.
+      let year = calendar.component(.year, from: historyStart) - 1
+      guard
+        let start = calendar.date(
+          byAdding: .month, value: month - 1, to: startOfYear(year, in: calendar))
+      else { return [] }
+      origin = start
+      first = 0
+    } else {
+      // The last edge is `end`. The first is as far back as a whole number of periods goes.
+      var count = 0
+      while let edge = calendar.date(
+        byAdding: .month, value: -(count + 1) * period.months, to: end),
+        edge >= historyStart
+      {
+        count += 1
+      }
+      origin = end
+      first = -count
+    }
     var periods = [DateInterval]()
-    while let next = calendar.date(byAdding: .month, value: period.months, to: start), next <= end {
+    var index = first
+    while let start = calendar.date(byAdding: .month, value: index * period.months, to: origin),
+      let next = calendar.date(byAdding: .month, value: (index + 1) * period.months, to: origin),
+      next <= end
+    {
       if start >= historyStart { periods.append(DateInterval(start: start, end: next)) }
-      start = next
+      index += 1
     }
     return periods
   }

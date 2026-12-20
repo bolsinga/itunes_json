@@ -72,7 +72,7 @@ public struct ReportsView: View {
       Text("To Date").tag(Report.yearToDate.rawValue)
       Text("Calendar").tag(Report.calendar.rawValue)
       Text("Changes").tag(Report.changes.rawValue)
-      Text("Long Run").tag(Report.longRun.rawValue)
+      Text("Drift").tag(Report.longRun.rawValue)
     }
   }
 }

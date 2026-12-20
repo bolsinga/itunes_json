@@ -8,8 +8,8 @@
 import Foundation
 import iTunesArchive
 
-/// Formats the artists or albums that grew and faded over the years as a Markdown heading, a table
-/// for each list, and the notes.
+/// Formats the artists or albums that you drifted away from and toward over the years as a Markdown
+/// heading, a table for each list, and the notes.
 ///
 ///     LongRunMarkdown(limit: 10, timeZone: .current).format(longRun)
 public struct LongRunMarkdown: FormatStyle, Sendable {
@@ -28,20 +28,20 @@ public struct LongRunMarkdown: FormatStyle, Sendable {
     if let warning = LongRunWording.warning(for: longRun) {
       lines += ["", "**\(warning)**"]
     }
-    for growing in [true, false] {
+    for growing in [false, true] {
       let list = growing ? longRun.growing : longRun.fading
-      lines += ["", "## \(growing ? "Grew" : "Faded")", ""]
+      lines += ["", "## \(LongRunWording.heading(growing: growing))", ""]
       guard !list.isEmpty else {
-        lines.append(LongRunWording.nothing(growing: growing))
+        lines.append(LongRunWording.nothing(growing: growing, subject: longRun.subject))
         continue
       }
-      lines.append("| # | Name | Plays | From | Trend |")
+      lines.append("| # | Name | Plays | From | Drift |")
       lines.append("|---:|---|---:|---|---|")
       for (index, trend) in list.prefix(limit).enumerated() {
         let name = trend.artist.map { "\(trend.title) (\($0))" } ?? trend.title
         let span = LongRunWording.span(from: trend.first, to: trend.last, timeZone: timeZone)
         lines.append(
-          "| \(index + 1) | \(name) | \(ChangesWording.plays(trend.plays)) | \(span) | \(LongRunWording.words(for: trend, level: longRun.level)) |"
+          "| \(index + 1) | \(name) | \(ChangesWording.plays(trend.plays)) | \(span) | \(LongRunWording.detail(for: trend, level: longRun.level, timeZone: timeZone)) |"
         )
       }
       if let more = LongRunWording.more(list.count - min(list.count, limit), growing: growing) {

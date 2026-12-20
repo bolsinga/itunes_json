@@ -30,12 +30,14 @@ public final class LongRunModel {
 
   /// Shows the trends over the complete periods of the history of the policy and the archive.
   /// - Parameter counts: What the archive had when the plays were asked for.
+  /// - Parameter alignment: Where the periods are laid.
   /// - Parameter waitMonths: The months after an item was added before it is followed.
   /// - Parameter atLeast: The fewest periods that an item is judged over.
   /// - Parameter now: Today. The periods end no later than the start of its day.
   public func load(
     policy: ListeningPolicy, counts: ArchiveCounts?, subject: RankingSubject,
-    period: LongRunPeriod, waitMonths: Int, atLeast: Int, now: Date = .now
+    period: LongRunPeriod, alignment: LongRunAlignment = .latest, waitMonths: Int, atLeast: Int,
+    now: Date = .now
   ) async {
     latest += 1
     let call = latest
@@ -48,8 +50,8 @@ public final class LongRunModel {
       }
       let history = try await store.history(policy: policy, counts: counts)
       let shown = await Self.longRun(
-        of: history, subject: subject, period: period, waitMonths: waitMonths, atLeast: atLeast,
-        now: now)
+        of: history, subject: subject, period: period, alignment: alignment,
+        waitMonths: waitMonths, atLeast: atLeast, now: now)
       guard call == latest else { return }
       longRun = shown
       failure = nil
@@ -65,9 +67,10 @@ public final class LongRunModel {
   @concurrent
   private static func longRun(
     of history: ListeningHistory, subject: RankingSubject, period: LongRunPeriod,
-    waitMonths: Int, atLeast: Int, now: Date
+    alignment: LongRunAlignment, waitMonths: Int, atLeast: Int, now: Date
   ) async -> LongRun {
     history.longRun(
-      by: subject, period: period, waitMonths: waitMonths, atLeast: atLeast, now: now)
+      by: subject, period: period, alignment: alignment, waitMonths: waitMonths,
+      atLeast: atLeast, now: now)
   }
 }

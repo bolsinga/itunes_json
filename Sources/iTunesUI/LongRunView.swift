@@ -8,8 +8,7 @@
 import SwiftUI
 import iTunesArchive
 
-/// The artists or albums that have been played clearly more, or clearly less, over the years (RFC
-/// 0008, Step 3).
+/// The artists or albums that you drifted away from, or toward, over the years (RFC 0008, Step 3).
 public struct LongRunView: View {
   /// A change of the start, of the archive or of what is asked works the trends out again. The
   /// limit only cuts the lists, so it does not.
@@ -35,12 +34,26 @@ public struct LongRunView: View {
   @Environment(\.copyMarkdown) private var copyMarkdown
   @Environment(\.exportMarkdown) private var exportMarkdown
 
+  /// The colors of the lists and their charts, unless others are given.
+  public static let defaultAwayColor = Color.orange
+  public static let defaultTowardColor = Color.blue
+
   @State private var model: LongRunModel
   private let counts: ArchiveCounts?
+  private let awayColor: Color
+  private let towardColor: Color
 
-  public init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
+  /// - Parameter awayColor: The color of what you drifted away from.
+  /// - Parameter towardColor: The color of what you drifted toward.
+  public init(
+    history: ListeningHistoryStore, counts: ArchiveCounts? = nil,
+    awayColor: Color = LongRunView.defaultAwayColor,
+    towardColor: Color = LongRunView.defaultTowardColor
+  ) {
     _model = State(initialValue: LongRunModel(store: history))
     self.counts = counts
+    self.awayColor = awayColor
+    self.towardColor = towardColor
   }
 
   private var policy: ListeningPolicy {
@@ -69,7 +82,8 @@ public struct LongRunView: View {
       },
       selectedLimit: $limit.showing { LongRunContent.validLimit($0) },
       copy: copyMarkdown.map { action in { action.perform(markdown) } },
-      export: exportMarkdown.map { action in { action.perform(markdown) } }
+      export: exportMarkdown.map { action in { action.perform(markdown) } },
+      awayColor: awayColor, towardColor: towardColor
     )
     .task(
       id: LoadID(
@@ -112,6 +126,8 @@ struct LongRunContent: View {
   @Binding var selectedLimit: Int
   let copy: (() -> Void)?
   let export: (() -> Void)?
+  var awayColor = LongRunView.defaultAwayColor
+  var towardColor = LongRunView.defaultTowardColor
 
   /// A stored period that is not one is a year.
   static func validPeriod(_ stored: String) -> LongRunPeriod {
@@ -156,7 +172,7 @@ struct LongRunContent: View {
   /// No item has a play in its periods.
   static func hasNoPlays(_ longRun: LongRun) -> Bool {
     longRun.growing.isEmpty && longRun.fading.isEmpty && longRun.unsureGrowing == 0
-      && longRun.unsureFading == 0 && longRun.tooFewPeriods == 0
+      && longRun.unsureFading == 0 && longRun.tooFewPeriods == 0 && longRun.tooSparse == 0
   }
 
   var body: some View {
@@ -240,8 +256,8 @@ struct LongRunContent: View {
           Label(warning, systemImage: "exclamationmark.triangle")
             .foregroundStyle(.orange)
         }
-        section(of: longRun, growing: true)
         section(of: longRun, growing: false)
+        section(of: longRun, growing: true)
         VStack(alignment: .leading, spacing: 2) {
           ForEach(LongRunWording.notes(for: longRun), id: \.self) { Text($0) }
         }
@@ -257,17 +273,12 @@ struct LongRunContent: View {
 
   private func section(of longRun: LongRun, growing: Bool) -> some View {
     let list = growing ? longRun.growing : longRun.fading
-    let color: Color = growing ? .blue : .orange
+    let color = growing ? towardColor : awayColor
     return VStack(alignment: .leading, spacing: 6) {
-      HStack {
-        Text(growing ? "Grew" : "Faded").font(.title3.bold())
-        Spacer()
-        if !list.isEmpty && !dynamicTypeSize.isAccessibilitySize {
-          ChangeScaleHeader(scale: .perYear).frame(width: barWidth)
-        }
-      }
+      Text(LongRunWording.heading(growing: growing)).font(.title3.bold())
       if list.isEmpty {
-        Text(LongRunWording.nothing(growing: growing)).foregroundStyle(.secondary)
+        Text(LongRunWording.nothing(growing: growing, subject: longRun.subject))
+          .foregroundStyle(.secondary)
       } else {
         ForEach(Array(list.prefix(limit).enumerated()), id: \.element.id) { index, trend in
           row(trend, place: index + 1, color: color, level: longRun.level)
@@ -279,7 +290,7 @@ struct LongRunContent: View {
     }
   }
 
-  private let barWidth: CGFloat = 220
+  private let chartSize = CGSize(width: 140, height: 30)
 
   private func row(_ trend: ItemTrend, place: Int, color: Color, level: Double) -> some View {
     let name = VStack(alignment: .leading, spacing: 0) {
@@ -288,12 +299,11 @@ struct LongRunContent: View {
         Text(artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
       }
     }
+    let drift = Text(LongRunWording.drift(for: trend, timeZone: timeZone))
     let plays = Text(LongRunWording.playsAndSpan(of: trend, timeZone: timeZone)).monospacedDigit()
-      .foregroundStyle(.secondary)
-    let bar = ChangeRangeBar(
-      scale: .perYear, ratio: trend.perYear, range: trend.range, color: color
-    )
-    .help(LongRunWording.words(for: trend, level: level))
+      .font(.caption).foregroundStyle(.secondary)
+    let chart = ShareSparkline(shares: trend.shares, fitted: trend.fitted, color: color)
+      .frame(width: chartSize.width, height: chartSize.height)
     return Group {
       if dynamicTypeSize.isAccessibilitySize {
         VStack(alignment: .leading, spacing: 4) {
@@ -301,8 +311,9 @@ struct LongRunContent: View {
             Text("\(place).").foregroundStyle(.secondary)
             name
           }
+          drift
           plays
-          bar
+          chart
         }
       } else {
         HStack(alignment: .center) {
@@ -310,11 +321,15 @@ struct LongRunContent: View {
             .frame(minWidth: 28, alignment: .trailing)
           name
           Spacer(minLength: 8)
-          plays
-          bar.frame(width: barWidth)
+          VStack(alignment: .trailing, spacing: 0) {
+            drift
+            plays
+          }
+          chart
         }
       }
     }
+    .help(LongRunWording.words(for: trend, level: level))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("\(place). \(trend.artist.map { "\(trend.title), \($0)" } ?? trend.title)")
     .accessibilityValue(
@@ -336,13 +351,23 @@ private func sample(period: LongRunPeriod = .year, estimatedShare: Double = 0.02
   func trend(_ id: Int, _ title: String, _ from: Int, _ plays: Double, _ range: ClosedRange<Double>)
     -> ItemTrend
   {
-    ItemTrend(
+    let perYear = (range.lowerBound * range.upperBound).squareRoot()
+    let perPeriod = pow(perYear, Double(period.months) / 12)
+    // A drift with some wobble around it, the same each time the preview is drawn.
+    let fitted = periods.indices.map { index -> Double? in
+      index < from ? nil : 0.02 * pow(perPeriod, Double(index - from))
+    }
+    let shares = fitted.enumerated().map { index, value in
+      value.map { $0 * (1 + 0.3 * sin(Double(index) * 1.7 + Double(id))) }
+    }
+    return ItemTrend(
       id: id, title: title, artist: nil, first: periods[from], last: periods[periods.count - 1],
-      periods: periods.count - from, plays: plays,
-      perYear: (range.lowerBound * range.upperBound).squareRoot(), range: range)
+      periods: periods.count - from, plays: plays, perYear: perYear, range: range, shares: shares,
+      fitted: fitted)
   }
   return LongRun(
-    subject: .artist, period: period, periods: periods, waitMonths: 12, atLeast: 7, level: 0.99,
+    subject: .artist, period: period, alignment: .month(1), periods: periods, waitMonths: 12,
+    atLeast: 7, level: 0.99,
     estimatedShare: estimatedShare,
     growing: [
       trend(1, "Stereolab", 2, 1_840, 1.18...1.62), trend(2, "Broadcast", 4, 610, 1.05...2.4),
@@ -351,10 +376,11 @@ private func sample(period: LongRunPeriod = .year, estimatedShare: Double = 0.02
     unsureFading: 57, tooFewPeriods: 112)
 }
 
-#Preview("Long run") {
+#Preview("Drift") {
   LongRunContent(
     longRun: sample(), failure: nil, limit: 10, timeZone: .gmt, subject: .constant("artist"),
-    period: .constant("year"), waitMonths: .constant(12), atLeast: .constant(7),
+    period: .constant("year"), waitMonths: .constant(12),
+    atLeast: .constant(7),
     selectedLimit: .constant(10), copy: {}, export: {}
   )
   .padding()
@@ -376,6 +402,16 @@ private func sample(period: LongRunPeriod = .year, estimatedShare: Double = 0.02
       subject: .artist, period: .year, periods: [], waitMonths: 12, atLeast: 7, level: 0.99,
       estimatedShare: 0, growing: [], fading: [], unsureGrowing: 0, unsureFading: 0,
       tooFewPeriods: 0), failure: nil, limit: 10, timeZone: .gmt, subject: .constant("artist"),
-    period: .constant("year"), waitMonths: .constant(12), atLeast: .constant(7),
+    period: .constant("year"), waitMonths: .constant(12),
+    atLeast: .constant(7),
     selectedLimit: .constant(10), copy: nil, export: nil)
+}
+
+#Preview("Other colors") {
+  LongRunContent(
+    longRun: sample(), failure: nil, limit: 10, timeZone: .gmt, subject: .constant("artist"),
+    period: .constant("year"), waitMonths: .constant(12), atLeast: .constant(7),
+    selectedLimit: .constant(10), copy: nil, export: nil, awayColor: .purple, towardColor: .green
+  )
+  .padding()
 }

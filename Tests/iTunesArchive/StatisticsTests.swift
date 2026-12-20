@@ -36,6 +36,8 @@ struct StatisticsTests {
     let fit = try #require(
       PoissonTrend.fit(plays: [10, 20, 40, 80, 160], offsets: Array(repeating: 0, count: 5)))
     #expect(abs(fit.slope - log(2)) < 1e-9 && fit.dispersion < 1e-9)
+    // The intercept is at the middle period, which has 40.
+    #expect(abs(fit.intercept - log(40)) < 1e-9)
   }
 
   @Test func playsWithNoBestLineHaveNoFit() {
@@ -54,7 +56,8 @@ struct StatisticsTests {
   }
 
   @Test func theRangeIsTheSlopeAndTTimesTheScaledError() {
-    let fit = PoissonTrend.Fit(slope: 0.2, standardError: 0.05, dispersion: 4, count: 7)
+    let fit = PoissonTrend.Fit(
+      intercept: 0, slope: 0.2, standardError: 0.05, dispersion: 4, count: 7)
     let range = PoissonTrend.range(of: fit, dispersion: 4, level: 0.99)
     let half = 4.032142983557535 * 2 * 0.05
     #expect(
