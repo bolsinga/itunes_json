@@ -7,8 +7,18 @@
 
 import Foundation
 
+/// What the rows of a `ListeningHistory` are (RFC 0008, Step 7).
+public enum ListeningMeasure: String, Sendable, Hashable, CaseIterable {
+  /// A row is plays of a song.
+  case plays
+  /// A row is a song that was added to the library, at the date it was added, with one play. The
+  /// analyses of the plays work on it as they are, and count songs added.
+  case additions
+}
+
 /// The plays of an archive as columns, for the analyses of RFC 0008. It has no SQLite, and a test
-/// can make one with a `Builder`.
+/// can make one with a `Builder`. A history of `ListeningMeasure.additions` has a row for each song
+/// instead, and nothing in it is undated.
 ///
 /// A row is a row of `plays`: `plays[i]` songs were played, and the last of them at `dates[i]`.
 /// That one is dated. The other `plays[i] - 1` are not: they were played after the snapshot before
@@ -41,6 +51,8 @@ public struct ListeningHistory: Sendable, Equatable {
   }
 
   public let policy: ListeningPolicy
+  /// What a row is.
+  public let measure: ListeningMeasure
 
   /// The time of the dated play of each row.
   public private(set) var dates: [Date] = []
@@ -74,16 +86,18 @@ public struct ListeningHistory: Sendable, Equatable {
   /// dated plays.
   public var undatedPlays: Int { plays.reduce(0) { $0 + $1 - 1 } }
 
-  public init(policy: ListeningPolicy) {
+  public init(policy: ListeningPolicy, measure: ListeningMeasure = .plays) {
     self.init(
-      policy: policy, songs: [], albums: [], artists: [], snapshotDates: [])
+      policy: policy, measure: measure, songs: [], albums: [], artists: [],
+      snapshotDates: measure == .additions ? [nil] : [])
   }
 
   fileprivate init(
-    policy: ListeningPolicy, songs: [Song], albums: [Album], artists: [String],
-    snapshotDates: [Date?]
+    policy: ListeningPolicy, measure: ListeningMeasure, songs: [Song], albums: [Album],
+    artists: [String], snapshotDates: [Date?]
   ) {
     self.policy = policy
+    self.measure = measure
     self.songs = songs
     self.albums = albums
     self.artists = artists
@@ -113,12 +127,27 @@ public struct ListeningHistory: Sendable, Equatable {
     private var history: ListeningHistory
 
     package init(
-      policy: ListeningPolicy, songs: [Song], albums: [Album], artists: [String],
-      snapshotDates: [Date?]
+      policy: ListeningPolicy, measure: ListeningMeasure = .plays, songs: [Song], albums: [Album],
+      artists: [String], snapshotDates: [Date?]
     ) {
       history = ListeningHistory(
-        policy: policy, songs: songs, albums: albums, artists: artists,
+        policy: policy, measure: measure, songs: songs, albums: albums, artists: artists,
         snapshotDates: snapshotDates)
+    }
+
+    /// Makes a history of the songs added: give each song with `appendAddition`. It has one
+    /// snapshot with no date, which every row is of, so nothing in it is spread.
+    package init(
+      additionsIn timeZone: TimeZone, songs: [Song], albums: [Album], artists: [String]
+    ) {
+      self.init(
+        policy: .all(timeZone: timeZone), measure: .additions, songs: songs, albums: albums,
+        artists: artists, snapshotDates: [nil])
+    }
+
+    /// A song added at `date`: one play, which is dated.
+    package mutating func appendAddition(date: Date, song: Int) {
+      append(date: date, song: song, plays: 1, snapshot: 0)
     }
 
     package mutating func append(

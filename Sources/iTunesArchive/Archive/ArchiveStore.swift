@@ -122,15 +122,27 @@ public actor ArchiveStore: ArchiveReading {
   /// meanwhile.
   public func listeningHistory(policy: ListeningPolicy) async throws -> ListeningHistory {
     let query = ListeningHistoryQuery(policy: policy)
-    let results: [[Database.Row]]
+    return try await query.history(from: try await read(query.statements))
+  }
+
+  /// The songs are read in one transaction, and the history is made from them off this actor, as
+  /// for the plays.
+  public func additionsHistory(timeZone: TimeZone) async throws -> ListeningHistory {
+    let query = AdditionsHistoryQuery(timeZone: timeZone)
+    return try await query.history(from: try await read(query.statements))
+  }
+
+  /// The rows of some statements, read in one transaction.
+  private func read(_ statements: [(sql: String, arguments: [String: Database.Value])])
+    async throws -> [[Database.Row]]
+  {
     do {
       let database = try current()
       try await checkSchema(of: database)
-      results = try await database.queries(query.statements)
+      return try await database.queries(statements)
     } catch DatabaseError.hotJournal {
       throw ArchiveReadError.interruptedUpdate(path: file.path)
     }
-    return try await query.history(from: results)
   }
 
   /// Closes the connection. A question after this opens it again.

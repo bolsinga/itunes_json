@@ -71,6 +71,7 @@ public protocol ArchiveReading: Sendable {
   func playYears() async throws -> [Int]
   func playsPerYear() async throws -> [YearPlays]
   func listeningHistory(policy: ListeningPolicy) async throws -> ListeningHistory
+  func additionsHistory(timeZone: TimeZone) async throws -> ListeningHistory
 }
 ```
 
@@ -99,7 +100,7 @@ package struct PlaysPerYear: ArchiveQuery { /* years, time zone */ }
 package struct SnapshotsPerYear: ArchiveQuery { }
 ```
 
-`Counts`, `TopPlays`, `PlayYears`, `PlaysPerYear` and `SnapshotsPerYear` are built. A new report is a new type with its SQL, its arguments and its decoder, and one method on `ArchiveStore` and `ArchiveReading`. The query types are `package`: another package gets reports from the store and does not add its own. `listeningHistory(policy:)` (RFC 0008) is the exception to one statement for a question: it reads five in one transaction (`Database.queries`) and makes columns from the rows, and a reader that has no plays gets an empty history from a default.
+`Counts`, `TopPlays`, `PlayYears`, `PlaysPerYear` and `SnapshotsPerYear` are built. A new report is a new type with its SQL, its arguments and its decoder, and one method on `ArchiveStore` and `ArchiveReading`. The query types are `package`: another package gets reports from the store and does not add its own. `listeningHistory(policy:)` (RFC 0008) is the exception to one statement for a question: it reads five in one transaction (`Database.queries`) and makes columns from the rows, and a reader that has no plays gets an empty history from a default. `additionsHistory(timeZone:)` (RFC 0008, Step 7) is the same: `AdditionsHistoryQuery` reads four statements in one transaction and makes a history of the songs added, and a reader that has none gets an empty one.
 
 **Maintaining.** The write side does not know where snapshots come from:
 
