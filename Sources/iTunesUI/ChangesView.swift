@@ -18,6 +18,7 @@ public struct ChangesView: View {
     let counts: ArchiveCounts?
     let subject: String
     let days: Int
+    let baseline: ChangeBaseline
     let endingYear: Int
   }
 
@@ -30,6 +31,8 @@ public struct ChangesView: View {
   @SceneStorage("changes.limit") private var limit = ChangesContent.defaultLimit
   /// The year that the windows end with, or 0 for today.
   @SceneStorage("changes.ending") private var endingYear = 0
+  /// What lately is compared with, as the raw value of a `ChangeBaseline`.
+  @SceneStorage("changes.against") private var against = ChangeBaseline.daysBefore.rawValue
 
   @Environment(\.copyMarkdown) private var copyMarkdown
   @Environment(\.exportMarkdown) private var exportMarkdown
@@ -58,6 +61,10 @@ public struct ChangesView: View {
     ChangesContent.validLimit(limit)
   }
 
+  private var shownBaseline: ChangeBaseline {
+    ChangesContent.validBaseline(against)
+  }
+
   /// The years that can be chosen once the history is read, and any year that is over before then,
   /// so that a stored year is not read as today first.
   private var shownEndingYear: Int {
@@ -75,6 +82,7 @@ public struct ChangesView: View {
       subject: $subject.showing { ChangesContent.validSubject($0).rawValue },
       selectedDays: $days.showing { ChangesContent.validDays($0) },
       selectedLimit: $limit.showing { ChangesContent.validLimit($0) },
+      against: $against.showing { ChangesContent.validBaseline($0).rawValue },
       endingYears: ChangesContent.endingYears(of: model.years, timeZone: policy.timeZone),
       endingYear: $endingYear.showing { [shownEndingYear] _ in shownEndingYear },
       copy: copyMarkdown.map { action in { action.perform(markdown) } },
@@ -83,10 +91,11 @@ public struct ChangesView: View {
     .task(
       id: LoadID(
         policy: policy, counts: counts, subject: shownSubject.rawValue, days: shownDays,
-        endingYear: shownEndingYear)
+        baseline: shownBaseline, endingYear: shownEndingYear)
     ) {
       await model.load(
         policy: policy, counts: counts, subject: shownSubject, days: shownDays,
+        against: shownBaseline,
         ending: ChangesContent.ending(ofYear: shownEndingYear, timeZone: policy.timeZone))
     }
   }
@@ -115,6 +124,8 @@ struct ChangesContent: View {
   @Binding var subject: String
   @Binding var selectedDays: Int
   @Binding var selectedLimit: Int
+  /// What lately is compared with, as the raw value of a `ChangeBaseline`.
+  @Binding var against: String
   /// The years that the windows can end with, newest first.
   let endingYears: [Int]
   /// The year that the windows end with, or 0 for today.
@@ -130,6 +141,11 @@ struct ChangesContent: View {
   /// A stored window that is not offered is the default.
   static func validDays(_ stored: Int) -> Int {
     windows.contains(stored) ? stored : defaultDays
+  }
+
+  /// A stored baseline that is not one is the days before.
+  static func validBaseline(_ stored: String) -> ChangeBaseline {
+    ChangeBaseline(rawValue: stored) ?? .daysBefore
   }
 
   /// A stored limit that is not offered is the default.
@@ -197,6 +213,12 @@ struct ChangesContent: View {
             description: Text(
               "The history shown starts after \(ChangesWording.days(of: changes.before, timeZone: timeZone)). Choose fewer days, a later end, or an earlier start in the settings."
             ))
+        } else if changes.isSparse {
+          ContentUnavailableView(
+            "Snapshots Too Far Apart", systemImage: "calendar.badge.exclamationmark",
+            description: Text(
+              "The snapshots around \(ChangesWording.days(of: changes.before, timeZone: timeZone)) are more than \(ListeningHistory.yearEarlierSnapshotGap) days apart, so too many of its plays have no time. Choose another end, or compare with the days before."
+            ))
         } else if Self.hasNoPlays(changes) {
           noPlays
         } else {
@@ -216,6 +238,11 @@ struct ChangesContent: View {
     .fixedSize()
     Picker("Lately", selection: $selectedDays) {
       ForEach(Self.windows, id: \.self) { Text("\($0) days").tag($0) }
+    }
+    .fixedSize()
+    Picker("Against", selection: $against) {
+      Text("The Days Before").tag(ChangeBaseline.daysBefore.rawValue)
+      Text("A Year Earlier").tag(ChangeBaseline.yearEarlier.rawValue)
     }
     .fixedSize()
     Picker("Ending", selection: $endingYear) {
@@ -358,7 +385,8 @@ private func sample(estimatedShare: Double = 0.02, isTruncated: Bool = false) ->
 #Preview("Changes") {
   ChangesContent(
     changes: sample(), failure: nil, limit: 10, timeZone: .gmt, subject: .constant("artist"),
-    selectedDays: .constant(90), selectedLimit: .constant(10), endingYears: [2025, 2024],
+    selectedDays: .constant(90), selectedLimit: .constant(10), against: .constant("daysBefore"),
+    endingYears: [2025, 2024],
     endingYear: .constant(0), copy: {}, export: {}
   )
   .padding()
@@ -368,7 +396,8 @@ private func sample(estimatedShare: Double = 0.02, isTruncated: Bool = false) ->
   ChangesContent(
     changes: sample(estimatedShare: 0.4), failure: nil, limit: 2, timeZone: .gmt,
     subject: .constant("artist"), selectedDays: .constant(90), selectedLimit: .constant(10),
-    endingYears: [2025, 2024], endingYear: .constant(0), copy: {}, export: {}
+    against: .constant("daysBefore"), endingYears: [2025, 2024], endingYear: .constant(0), copy: {},
+    export: {}
   )
   .padding()
 }
@@ -377,13 +406,15 @@ private func sample(estimatedShare: Double = 0.02, isTruncated: Bool = false) ->
   ChangesContent(
     changes: sample(isTruncated: true), failure: nil, limit: 10, timeZone: .gmt,
     subject: .constant("artist"), selectedDays: .constant(90), selectedLimit: .constant(10),
-    endingYears: [2025, 2024], endingYear: .constant(0), copy: nil, export: nil)
+    against: .constant("daysBefore"), endingYears: [2025, 2024], endingYear: .constant(0),
+    copy: nil, export: nil)
 }
 
 #Preview("Failed") {
   ChangesContent(
     changes: nil, failure: "The archive was left in the middle of an update.", limit: 10,
     timeZone: .gmt, subject: .constant("artist"), selectedDays: .constant(90),
-    selectedLimit: .constant(10), endingYears: [2025, 2024], endingYear: .constant(0), copy: nil,
+    selectedLimit: .constant(10), against: .constant("daysBefore"), endingYears: [2025, 2024],
+    endingYear: .constant(0), copy: nil,
     export: nil)
 }

@@ -72,6 +72,15 @@ struct ChangesModelTests {
     #expect(model.years == [2020, 2026, 2027])
   }
 
+  @Test func theBaselineCanBeAYearEarlier() async throws {
+    let model = ChangesModel(store: ListeningHistoryStore(reader: try await reader()))
+    await model.load(
+      policy: first, counts: nil, subject: .artist, days: 30, against: .yearEarlier, now: now)
+    let changes = try #require(model.changes)
+    #expect(changes.baseline == .yearEarlier)
+    #expect(changes.before.end == "2026-01-15T00:00:00Z".iso8601Date)
+  }
+
   @Test func windowsBeforeTheStartOfTheHistoryAreTruncated() async throws {
     let reader = StubReader()
     let late = ListeningPolicy(timeZone: .gmt, sinceYear: 2026)
@@ -262,6 +271,8 @@ struct ChangesContentTests {
     #expect(ChangesContent.validDays(7) == 90)
     #expect(ChangesContent.validLimit(40) == 40)
     #expect(ChangesContent.validLimit(5) == 10)
+    #expect(ChangesContent.validBaseline("yearEarlier") == .yearEarlier)
+    #expect(ChangesContent.validBaseline("week") == .daysBefore)
   }
 
   /// 2027-01-15.

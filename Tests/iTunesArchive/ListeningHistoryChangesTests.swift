@@ -193,6 +193,61 @@ struct ListeningHistoryChangesTests {
     #expect(result.lately.end == Self.today)
   }
 
+  @Test func aYearEarlierIsTheSameDaysOfTheYearBefore() {
+    let history = make(artists: 1, plays: even(0, 10, over: 400), since: 500)
+    let result = history.risingAndFalling(
+      by: .artist, days: 30, against: .yearEarlier, now: Self.now)
+    let yearAgo = "2025-12-19T00:00:00Z".iso8601Date
+    #expect(result.baseline == .yearEarlier)
+    #expect(result.lately.end == Self.today && result.lately.duration == 30 * Self.day)
+    #expect(result.before.end == yearAgo && result.before.duration == 30 * Self.day)
+    #expect(!result.isTruncated && !result.isSparse && result.prior != nil)
+  }
+
+  @Test func thePlaysBetweenTheWindowsAreLeftOut() {
+    // Only artist 1 is played between a year ago and the last 30 days.
+    var plays = even(0, 30, over: 30) + even(0, 30, over: 30, endingAgo: 365)
+    plays += even(1, 30, over: 30) + even(1, 30, over: 30, endingAgo: 365)
+    plays += even(1, 500, over: 300, endingAgo: 40)
+    let result = make(artists: 2, plays: plays, since: 500).risingAndFalling(
+      by: .artist, days: 30, against: .yearEarlier, now: Self.now)
+    #expect(result.beforePlays == 60 && result.latelyPlays == 60)
+    #expect(result.rising.isEmpty && result.falling.isEmpty)
+  }
+
+  @Test func whatIsPlayedAtATimeOfEachYearIsNotAChangeAgainstAYearEarlier() {
+    // Artist 0 is played only in the last 30 days of each year, and the others all the time.
+    var plays = [(artist: Int, daysAgo: Double, plays: Int)]()
+    for artist in 1..<10 { plays += even(artist, 400, over: 400) }
+    plays += even(0, 100, over: 30) + even(0, 100, over: 30, endingAgo: 365)
+    let history = make(artists: 10, plays: plays, since: 500)
+    let daysBefore = history.risingAndFalling(by: .artist, days: 30, now: Self.now)
+    #expect(daysBefore.rising.first?.id == 0)
+    let yearEarlier = history.risingAndFalling(
+      by: .artist, days: 30, against: .yearEarlier, now: Self.now)
+    #expect(!yearEarlier.rising.contains { $0.id == 0 })
+  }
+
+  @Test func snapshotsFarApartAYearEarlierHaveNoChanges() {
+    // The snapshots are 10 days apart lately, and 60 days apart a year earlier.
+    let snapshots = [450.0, 390, 330] + stride(from: 300.0, through: 0, by: -10)
+    let history = make(
+      artists: 2, plays: even(0, 40, over: 400) + even(1, 40, over: 400), snapshots: snapshots,
+      since: 500)
+    let result = history.risingAndFalling(
+      by: .artist, days: 30, against: .yearEarlier, now: Self.now)
+    #expect(result.isSparse && result.prior == nil && result.rising.isEmpty)
+    // The days just before have the close snapshots.
+    let daysBefore = history.risingAndFalling(by: .artist, days: 30, now: Self.now)
+    #expect(!daysBefore.isSparse && daysBefore.prior != nil)
+  }
+
+  @Test func aYearEarlierBeforeTheStartOfTheHistoryIsTruncated() {
+    let result = make(artists: 1, plays: even(0, 10, over: 60)).risingAndFalling(
+      by: .artist, days: 30, against: .yearEarlier, now: Self.now)
+    #expect(result.isTruncated && result.prior == nil)
+  }
+
   @Test func playsInRunsAreNotAChange() {
     // Each artist is played as an album, 12 plays in a sitting, on days that fall at random in
     // either window. With each play counted alone, these would be big changes.
