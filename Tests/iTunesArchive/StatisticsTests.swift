@@ -19,6 +19,51 @@ import Testing
 ///
 /// and numpy, for the fit: `s = counts / counts.sum(); m = s.mean(); v = s.var(ddof=1) - m / n`.
 struct StatisticsTests {
+  // numpy, by the same reweighted least squares run to convergence:
+  //   plays [3, 5, 4, 8, 9, 12, 15], library [100, 110, 90, 120, 100, 105, 95]
+  //   slope 0.2720987931340161, se 0.0735872234497886, dispersion 0.0431414473282604
+  @Test func thePoissonTrendIsTheMaximumLikelihoodLine() throws {
+    let fit = try #require(
+      PoissonTrend.fit(
+        plays: [3, 5, 4, 8, 9, 12, 15], offsets: [100, 110, 90, 120, 100, 105, 95].map { log($0) }))
+    #expect(abs(fit.slope - 0.2720987931340161) < 1e-9)
+    #expect(abs(fit.standardError - 0.0735872234497886) < 1e-9)
+    #expect(abs(fit.dispersion - 0.0431414473282604) < 1e-9)
+    #expect(fit.count == 7)
+  }
+
+  @Test func aDoublingEachPeriodHasTheSlopeOfLogTwo() throws {
+    let fit = try #require(
+      PoissonTrend.fit(plays: [10, 20, 40, 80, 160], offsets: Array(repeating: 0, count: 5)))
+    #expect(abs(fit.slope - log(2)) < 1e-9 && fit.dispersion < 1e-9)
+    // The intercept is at the middle period, which has 40.
+    #expect(abs(fit.intercept - log(40)) < 1e-9)
+  }
+
+  @Test func playsWithNoBestLineHaveNoFit() {
+    #expect(
+      PoissonTrend.fit(plays: [0, 0, 0, 0, 0, 0, 9], offsets: Array(repeating: 0, count: 7)) == nil)
+    #expect(PoissonTrend.fit(plays: [0, 0, 0], offsets: [0, 0, 0]) == nil)
+    #expect(PoissonTrend.fit(plays: [1, 2], offsets: [0, 0]) == nil)
+  }
+
+  // scipy 1.13.1: stats.t.ppf(0.995, 5), (0.995, 9), (0.995, 21)
+  @Test(arguments: [
+    (5.0, 4.032142983557535), (9.0, 3.2498355415921254), (21.0, 2.831359558017186),
+  ])
+  func studentsT(degrees: Double, expected: Double) {
+    #expect(abs(PoissonTrend.studentQuantile(level: 0.99, degrees: degrees) - expected) < 1e-9)
+  }
+
+  @Test func theRangeIsTheSlopeAndTTimesTheScaledError() {
+    let fit = PoissonTrend.Fit(
+      intercept: 0, slope: 0.2, standardError: 0.05, dispersion: 4, count: 7)
+    let range = PoissonTrend.range(of: fit, dispersion: 4, level: 0.99)
+    let half = 4.032142983557535 * 2 * 0.05
+    #expect(
+      abs(range.lowerBound - (0.2 - half)) < 1e-9 && abs(range.upperBound - (0.2 + half)) < 1e-9)
+  }
+
   private static let special = 1e-12
 
   @Test(arguments: [
