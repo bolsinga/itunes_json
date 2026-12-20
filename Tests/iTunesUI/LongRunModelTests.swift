@@ -156,58 +156,74 @@ private func longRun(
 }
 
 struct LongRunWordingTests {
+  private let locale = Locale(identifier: "en_US")
+
   @Test func aDriftAwaySaysHowMuchOfItsShareIsLeft() {
     #expect(
-      LongRunWording.drift(for: trend("A", 0.7, 0.55...0.85), timeZone: .gmt)
+      LongRunWording.drift(for: trend("A", 0.7, 0.55...0.85), timeZone: .gmt, locale: locale)
         == "Down to about 35% of the share it had in 2016")
     #expect(
-      LongRunWording.drift(for: trend("A", 0.3, 0.2...0.5, from: 0.5, to: 0.001), timeZone: .gmt)
+      LongRunWording.drift(
+        for: trend("A", 0.3, 0.2...0.5, from: 0.5, to: 0.001), timeZone: .gmt, locale: locale)
         == "Down to about <1% of the share it had in 2016")
   }
 
   @Test func aDriftTowardSaysHowManyTimesItsShare() {
     #expect(
-      LongRunWording.drift(for: trend("A", 1.3, 1.12...1.6, from: 0.01, to: 0.042), timeZone: .gmt)
+      LongRunWording.drift(
+        for: trend("A", 1.3, 1.12...1.6, from: 0.01, to: 0.042), timeZone: .gmt, locale: locale)
         == "Up to about 4.2× the share it had in 2016")
     #expect(
-      LongRunWording.drift(for: trend("A", 1.6, 1.3...2, from: 0.01, to: 0.15), timeZone: .gmt)
+      LongRunWording.drift(
+        for: trend("A", 1.6, 1.3...2, from: 0.01, to: 0.15), timeZone: .gmt, locale: locale)
         == "Up to about 15× the share it had in 2016")
   }
 
   @Test func theDriftEachYearHasItsRange() {
     #expect(
-      LongRunWording.words(for: trend("A", 1.3, 1.12...1.6), level: 0.99)
+      LongRunWording.words(for: trend("A", 1.3, 1.12...1.6), level: 0.99, locale: locale)
         == "About 30% more each year (99% range 12% to 60% more)")
     #expect(
-      LongRunWording.words(for: trend("A", 1.3, 1.12...Double.infinity), level: 0.99)
+      LongRunWording.words(
+        for: trend("A", 1.3, 1.12...Double.infinity), level: 0.99, locale: locale)
         == "About 30% more each year (99% range 12% more and up)")
     #expect(
-      LongRunWording.words(for: trend("A", 0.7, 0.55...0.85), level: 0.99)
+      LongRunWording.words(for: trend("A", 0.7, 0.55...0.85), level: 0.99, locale: locale)
         == "About 30% less each year (99% range 15% to 45% less)")
     #expect(
-      LongRunWording.detail(for: trend("A", 0.7, 0.55...0.85), level: 0.99, timeZone: .gmt)
+      LongRunWording.detail(
+        for: trend("A", 0.7, 0.55...0.85), level: 0.99, timeZone: .gmt, locale: locale)
         == "Down to about 35% of the share it had in 2016 (about 30% less each year, 99% range 15% to 45% less)"
     )
   }
 
   @Test func theListsAreDriftedAwayAndToward() {
-    #expect(LongRunWording.heading(growing: false) == "Drifted Away")
-    #expect(LongRunWording.heading(growing: true) == "Drifted Toward")
+    #expect(LongRunWording.heading(growing: false, locale: locale) == "Drifted Away")
+    #expect(LongRunWording.heading(growing: true, locale: locale) == "Drifted Toward")
     #expect(
-      LongRunWording.nothing(growing: false, subject: .album) == "No album clearly drifted away.")
-    #expect(LongRunWording.more(2, growing: true) == "…and 2 more clearly drifted toward.")
+      LongRunWording.nothing(growing: false, subject: .album, locale: locale)
+        == "No album clearly drifted away.")
+    #expect(
+      LongRunWording.more(2, growing: true, locale: locale) == "…and 2 more clearly drifted toward."
+    )
   }
 
   @Test func theSpanIsYearsOrMonths() {
-    #expect(LongRunWording.span(from: year(2016), to: year(2025), timeZone: .gmt) == "2016–2025")
-    #expect(LongRunWording.span(from: year(2020), to: year(2020), timeZone: .gmt) == "2020")
+    #expect(
+      LongRunWording.span(from: year(2016), to: year(2025), timeZone: .gmt, locale: locale)
+        == "2016\u{2009}–\u{2009}2025")
+    #expect(
+      LongRunWording.span(from: year(2020), to: year(2020), timeZone: .gmt, locale: locale)
+        == "2020")
     let july = DateInterval(
       start: "2016-07-01T00:00:00Z".iso8601Date ?? .now,
       end: "2017-01-01T00:00:00Z".iso8601Date ?? .now)
     let june = DateInterval(
       start: "2026-01-01T00:00:00Z".iso8601Date ?? .now,
       end: "2026-07-01T00:00:00Z".iso8601Date ?? .now)
-    #expect(LongRunWording.span(from: july, to: june, timeZone: .gmt) == "Jul 2016 – Jun 2026")
+    #expect(
+      LongRunWording.span(from: july, to: june, timeZone: .gmt, locale: locale)
+        == "Jul 2016\u{2009}–\u{2009}Jun 2026")
     // Periods back from the latest show their days, and the last is the day before the end.
     let first = DateInterval(
       start: "2015-12-19T00:00:00Z".iso8601Date ?? .now,
@@ -216,48 +232,58 @@ struct LongRunWordingTests {
       start: "2026-06-19T00:00:00Z".iso8601Date ?? .now,
       end: "2026-12-19T00:00:00Z".iso8601Date ?? .now)
     #expect(
-      LongRunWording.span(from: first, to: last, timeZone: .gmt) == "Dec 19, 2015 – Dec 18, 2026")
+      LongRunWording.span(from: first, to: last, timeZone: .gmt, locale: locale)
+        == "Dec 19, 2015\u{2009}–\u{2009}Dec 18, 2026")
   }
 
   @Test func periodsBackFromTheLatestAreANote() {
     let note =
       "The years are counted back from the latest snapshot, so your latest listening is in."
-    #expect(LongRunWording.notes(for: longRun(alignment: .latest)).contains(note))
-    #expect(!LongRunWording.notes(for: longRun(alignment: .month(1))).contains(note))
+    #expect(LongRunWording.notes(for: longRun(alignment: .latest), locale: locale).contains(note))
+    #expect(
+      !LongRunWording.notes(for: longRun(alignment: .month(1)), locale: locale).contains(note))
   }
 
   @Test func theTitleNamesTheSubjectThePeriodAndTheYears() {
-    #expect(LongRunWording.title(of: longRun(), timeZone: .gmt) == "Artists by year, 2015–2025")
+    #expect(
+      LongRunWording.title(of: longRun(), timeZone: .gmt, locale: locale)
+        == "Artists by year, 2015\u{2009}–\u{2009}2025")
   }
 
   @Test func theNotesCountTheUnsureAndTheTooFewOnlyWhenThereAreSome() {
-    let none = LongRunWording.notes(for: longRun())
+    let none = LongRunWording.notes(for: longRun(), locale: locale)
     #expect(!none.contains { $0.contains("not clearly enough") || $0.contains("to judge") })
-    let some = LongRunWording.notes(for: longRun(unsure: (3, 4), tooFew: 5))
+    let some = LongRunWording.notes(for: longRun(unsure: (3, 4), tooFew: 5), locale: locale)
     #expect(
       some.contains(
         "You drifted toward 3 more artists and away from 4, but not clearly enough to be sure."))
     #expect(some.contains("5 more have fewer than 7 years to judge."))
     #expect(!some.contains { $0.contains("too few of their") })
     #expect(
-      LongRunWording.notes(for: longRun(tooSparse: 2)).contains(
+      LongRunWording.notes(for: longRun(tooSparse: 2), locale: locale).contains(
         "2 more were played in too few of their years to show a trend."))
   }
 
   @Test func theWaitIsSaid() {
     #expect(
-      LongRunWording.wait(0, period: .year) == "the first full year after its first song was added")
+      LongRunWording.wait(0, period: .year, locale: locale)
+        == "the first full year after its first song was added")
     #expect(
-      LongRunWording.wait(12, period: .halfYear).hasPrefix("the first half-year that starts a year")
+      LongRunWording.wait(12, period: .halfYear, locale: locale).hasPrefix(
+        "the first half-year that starts a year")
     )
-    #expect(LongRunWording.wait(24, period: .year).contains("2 years or more"))
-    #expect(LongRunWording.wait(6, period: .year).contains("6 months or more"))
+    #expect(LongRunWording.wait(24, period: .year, locale: locale).contains("2 years or more"))
+    #expect(LongRunWording.wait(6, period: .year, locale: locale).contains("6 months or more"))
   }
 
   @Test func theEstimatedPlaysAreANoteOrAWarning() {
-    #expect(LongRunWording.warning(for: longRun(estimatedShare: 0.1)) == nil)
-    #expect(LongRunWording.notes(for: longRun(estimatedShare: 0.1)).last?.hasPrefix("10%") == true)
-    #expect(LongRunWording.warning(for: longRun(estimatedShare: 0.4))?.hasPrefix("40%") == true)
+    #expect(LongRunWording.warning(for: longRun(estimatedShare: 0.1), locale: locale) == nil)
+    #expect(
+      LongRunWording.notes(for: longRun(estimatedShare: 0.1), locale: locale).last?.hasPrefix("10%")
+        == true)
+    #expect(
+      LongRunWording.warning(for: longRun(estimatedShare: 0.4), locale: locale)?.hasPrefix("40%")
+        == true)
   }
 }
 
@@ -280,7 +306,9 @@ struct LongRunContentTests {
 
   @Test func theWaitsAreNamed() {
     #expect(
-      LongRunContent.waits.map(LongRunContent.name(ofWait:)) == [
+      LongRunContent.waits.map {
+        LongRunContent.name(ofWait: $0, locale: Locale(identifier: "en_US"))
+      } == [
         "None", "6 Months", "1 Year", "2 Years",
       ])
   }
@@ -292,21 +320,22 @@ struct LongRunMarkdownTests {
       trend("A", artist: "Band", 1.3, 1.12...1.6, from: 0.01, to: 0.042),
       trend("B", 1.2, 1.05...1.4, from: 0.01, to: 0.02),
     ]
-    let lines = LongRunMarkdown(limit: 1, timeZone: .gmt).format(longRun(growing: growing))
+    let lines = LongRunMarkdown(limit: 1, timeZone: .gmt, locale: Locale(identifier: "en_US"))
+      .format(longRun(growing: growing))
       .split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-    #expect(lines[0] == "# Artists by year, 2015–2025")
+    #expect(lines[0] == "# Artists by year, 2015\u{2009}–\u{2009}2025")
     #expect(lines[2] == "## Drifted Away")
     #expect(lines[4] == "No artist clearly drifted away.")
     #expect(lines[6] == "## Drifted Toward")
     #expect(lines[8] == "| # | Name | Plays | From | Drift |")
     #expect(
       lines[10]
-        == "| 1 | A (Band) | 1,234 | 2016–2025 | Up to about 4.2× the share it had in 2016 (about 30% more each year, 99% range 12% to 60% more) |"
+        == "| 1 | A (Band) | 1,234 | 2016\u{2009}–\u{2009}2025 | Up to about 4.2× the share it had in 2016 (about 30% more each year, 99% range 12% to 60% more) |"
     )
     #expect(lines[12] == "…and 1 more clearly drifted toward.")
     #expect(
       lines[14]
-        == "- Each year counts an artist's share of all your listening, so playing more music overall is not drifting toward everything."
+        == "- Each year counts an artist’s share of all your listening, so playing more music overall is not drifting toward everything."
     )
   }
 }

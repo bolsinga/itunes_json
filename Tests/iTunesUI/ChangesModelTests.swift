@@ -168,69 +168,93 @@ private func changes(
 }
 
 struct ChangesWordingTests {
+  private let locale = Locale(identifier: "en_US")
+
   @Test func timesHaveOneDecimalBelowTen() {
-    #expect(ChangesWording.times(1.42) == "1.4×")
-    #expect(ChangesWording.times(9.94) == "9.9×")
-    #expect(ChangesWording.times(12.4) == "12×")
-    #expect(ChangesWording.times(.infinity) == "no upper end")
+    let times = RatioFormatStyle(locale: locale)
+    #expect(1.42.formatted(times) == "1.4×")
+    #expect(9.94.formatted(times) == "9.9×")
+    #expect(12.4.formatted(times) == "12×")
+    #expect(Double.infinity.formatted(times) == "no upper end")
   }
 
   @Test func aFallIsAPercent() {
-    #expect(ChangesWording.percent(0.4) == "40%")
-    #expect(ChangesWording.percent(0.004) == "<1%")
+    let percent = RoughPercentFormatStyle(locale: locale)
+    #expect(0.4.formatted(percent) == "40%")
+    #expect(0.004.formatted(percent) == "<1%")
   }
 
   @Test func playsAreWholeAndAFewAreNotHidden() {
-    #expect(ChangesWording.plays(0) == "0")
-    #expect(ChangesWording.plays(0.3) == "<1")
-    #expect(ChangesWording.plays(0.6) == "1")
-    #expect(ChangesWording.plays(12.4) == "12")
+    let plays = ApproximateCountFormatStyle(locale: locale)
+    #expect(0.0.formatted(plays) == "0")
+    #expect(0.3.formatted(plays) == "<1")
+    #expect(0.6.formatted(plays) == "1")
+    #expect(1_204.4.formatted(plays) == "1,204")
   }
 
   @Test func aRiseSaysAtLeast() {
-    let words = ChangesWording.words(for: change("A", 10, 30, 2.1, 1.4...3.5), level: 0.99)
+    let words = ChangesWording.words(
+      for: change("A", 10, 30, 2.1, 1.4...3.5), level: 0.99, locale: locale)
     #expect(words == "At least 1.4× as much, likely about 2.1× (99% range 1.4× to 3.5×)")
   }
 
   @Test func aRiseWithNoUpperEndSaysAndUp() {
-    let words = ChangesWording.words(for: change("A", 0, 30, 20, 3...Double.infinity), level: 0.99)
+    let words = ChangesWording.words(
+      for: change("A", 0, 30, 20, 3...Double.infinity), level: 0.99, locale: locale)
     #expect(words == "At least 3.0× as much, likely about 20× (99% range 3.0× and up)")
   }
 
   @Test func aFallSaysAtMost() {
-    let words = ChangesWording.words(for: change("A", 30, 10, 0.4, 0.2...0.6), level: 0.99)
+    let words = ChangesWording.words(
+      for: change("A", 30, 10, 0.4, 0.2...0.6), level: 0.99, locale: locale)
     #expect(words == "At most 60% as much, likely about 40% (99% range 20% to 60%)")
   }
 
   @Test func theTitleNamesTheDaysOfBothWindows() {
     #expect(
-      ChangesWording.title(of: changes(), timeZone: .gmt)
-        == "Albums, Sep 20, 2026 – Dec 18, 2026, against Jun 22, 2026 – Sep 19, 2026")
+      ChangesWording.title(of: changes(), timeZone: .gmt, locale: locale)
+        == "Albums, Sep 20\u{2009}–\u{2009}Dec 18, 2026, against Jun 22\u{2009}–\u{2009}Sep 19, 2026"
+    )
   }
 
   @Test func theEstimatedPlaysAreANoteOrAWarning() {
     let few = changes(estimatedShare: 0.02)
-    #expect(ChangesWording.warning(for: few) == nil)
-    #expect(!ChangesWording.notes(for: few).contains { $0.contains("estimated") })
+    #expect(ChangesWording.warning(for: few, locale: locale) == nil)
+    #expect(!ChangesWording.notes(for: few, locale: locale).contains { $0.contains("estimated") })
     let some = changes(estimatedShare: 0.1)
-    #expect(ChangesWording.warning(for: some) == nil)
-    #expect(ChangesWording.notes(for: some).last?.hasPrefix("10% of these plays") == true)
+    #expect(ChangesWording.warning(for: some, locale: locale) == nil)
+    #expect(
+      ChangesWording.notes(for: some, locale: locale).last?.hasPrefix("10% of these plays") == true)
     let many = changes(estimatedShare: 0.4)
-    #expect(ChangesWording.warning(for: many)?.hasPrefix("40% of these plays") == true)
-    #expect(!ChangesWording.notes(for: many).contains { $0.contains("estimated") })
+    #expect(
+      ChangesWording.warning(for: many, locale: locale)?.hasPrefix("40% of these plays") == true)
+    #expect(!ChangesWording.notes(for: many, locale: locale).contains { $0.contains("estimated") })
   }
 
   @Test func theUnsureAreCountedOnlyWhenThereAreSome() {
-    #expect(!ChangesWording.notes(for: changes()).contains { $0.contains("too few plays") })
     #expect(
-      ChangesWording.notes(for: changes(unsure: (3, 4))).contains {
+      !ChangesWording.notes(for: changes(), locale: locale).contains {
+        $0.contains("too few plays")
+      }
+    )
+    #expect(
+      ChangesWording.notes(for: changes(unsure: (3, 4)), locale: locale).contains {
         $0 == "3 more were played more, and 4 less, but with too few plays to be sure."
       })
   }
 
   @Test func theRestOfACutListIsCounted() {
-    #expect(ChangesWording.more(0, rising: true) == nil)
-    #expect(ChangesWording.more(5, rising: false) == "…and 5 more were clearly played less.")
+    #expect(ChangesWording.more(0, rising: true, locale: locale) == nil)
+    #expect(
+      ChangesWording.more(5, rising: false, locale: locale)
+        == "…and 5 more were clearly played less.")
+  }
+
+  @Test func germanFormatsTheNumbersAndDays() {
+    let german = Locale(identifier: "de_DE")
+    #expect(1.42.formatted(RatioFormatStyle(locale: german)).hasPrefix("1,4"))
+    #expect(1_204.4.formatted(ApproximateCountFormatStyle(locale: german)) == "1.204")
+    #expect(ChangesWording.title(of: changes(), timeZone: .gmt, locale: german).contains("Sept."))
   }
 }
 
@@ -305,24 +329,28 @@ struct ChangesMarkdownTests {
     let rising = [
       change("A", artist: "Band", 10, 30, 2.1, 1.4...3.5), change("B", 5, 20, 3, 1.2...7),
     ]
-    let lines = ChangesMarkdown(limit: 1, timeZone: .gmt).format(changes(rising: rising))
+    let lines = ChangesMarkdown(limit: 1, timeZone: .gmt, locale: Locale(identifier: "en_US"))
+      .format(changes(rising: rising))
       .split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
     #expect(
-      lines[0] == "# Albums, Sep 20, 2026 – Dec 18, 2026, against Jun 22, 2026 – Sep 19, 2026")
-    #expect(lines[2] == "## Played more")
+      lines[0]
+        == "# Albums, Sep 20\u{2009}–\u{2009}Dec 18, 2026, against Jun 22\u{2009}–\u{2009}Sep 19, 2026"
+    )
+    #expect(lines[2] == "## Played More")
     #expect(lines[4] == "| # | Name | Before | Lately | Change |")
     #expect(
       lines[6]
         == "| 1 | A (Band) | 10 | 30 | At least 1.4× as much, likely about 2.1× (99% range 1.4× to 3.5×) |"
     )
     #expect(lines[8] == "…and 1 more were clearly played more.")
-    #expect(lines[10] == "## Played less")
+    #expect(lines[10] == "## Played Less")
     #expect(lines[12] == "Nothing was clearly played less.")
     #expect(lines[14].hasPrefix("- Plays are compared as a share of all your listening"))
   }
 
   @Test func aWarningIsUnderTheHeading() {
-    let lines = ChangesMarkdown(limit: 10, timeZone: .gmt).format(changes(estimatedShare: 0.5))
+    let lines = ChangesMarkdown(limit: 10, timeZone: .gmt, locale: Locale(identifier: "en_US"))
+      .format(changes(estimatedShare: 0.5))
       .split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
     #expect(lines[2].hasPrefix("**50% of these plays have no time"))
   }

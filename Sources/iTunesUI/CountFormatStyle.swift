@@ -21,6 +21,8 @@ struct CountFormatStyle: FormatStyle {
     case albums
     case newArtists
     case days
+    case years
+    case halfYears
   }
 
   var noun: Noun
@@ -56,6 +58,14 @@ struct CountFormatStyle: FormatStyle {
     case .days:
       LocalizedStringResource(
         "\(value) days", locale: locale, bundle: #bundle, comment: "A number of days.")
+    case .years:
+      LocalizedStringResource(
+        "\(value) years", locale: locale, bundle: #bundle,
+        comment: "A number of calendar years, the periods of a trend.")
+    case .halfYears:
+      LocalizedStringResource(
+        "\(value) half-years", locale: locale, bundle: #bundle,
+        comment: "A number of half-years, six month periods of a trend.")
     }
   }
 }
@@ -66,6 +76,8 @@ extension FormatStyle where Self == CountFormatStyle {
   static var albums: Self { CountFormatStyle(noun: .albums) }
   static var newArtists: Self { CountFormatStyle(noun: .newArtists) }
   static var days: Self { CountFormatStyle(noun: .days) }
+  static var years: Self { CountFormatStyle(noun: .years) }
+  static var halfYears: Self { CountFormatStyle(noun: .halfYears) }
 }
 
 /// A length of music in whole days and hours, in a locale: "3 days, 4 hours".

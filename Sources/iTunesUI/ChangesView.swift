@@ -36,6 +36,7 @@ public struct ChangesView: View {
 
   @Environment(\.copyMarkdown) private var copyMarkdown
   @Environment(\.exportMarkdown) private var exportMarkdown
+  @Environment(\.locale) private var locale
 
   @State private var model: ChangesModel
   private let counts: ArchiveCounts?
@@ -102,7 +103,7 @@ public struct ChangesView: View {
 
   private var markdown: String {
     model.changes.map {
-      ChangesMarkdown(limit: shownLimit, timeZone: policy.timeZone).format($0)
+      ChangesMarkdown(limit: shownLimit, timeZone: policy.timeZone, locale: locale).format($0)
     } ?? ""
   }
 }
@@ -115,6 +116,7 @@ struct ChangesContent: View {
   static let defaultLimit = 10
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.locale) private var locale
 
   let changes: RisingAndFalling?
   let failure: String?
@@ -208,17 +210,39 @@ struct ChangesContent: View {
       }
       if let changes {
         if Self.isTooShort(changes) {
-          ContentUnavailableView(
-            "Not Enough History", systemImage: "calendar.badge.exclamationmark",
-            description: Text(
-              "The history shown starts after \(ChangesWording.days(of: changes.before, timeZone: timeZone)). Choose fewer days, a later end, or an earlier start in the settings."
-            ))
+          let days = ChangesWording.days(of: changes.before, timeZone: timeZone, locale: locale)
+          ContentUnavailableView {
+            Label {
+              Text(
+                "Not Enough History", bundle: #bundle,
+                comment: "The title shown when the history does not reach back far enough.")
+            } icon: {
+              Image(systemName: "calendar.badge.exclamationmark")
+            }
+          } description: {
+            Text(
+              "The history shown starts after \(days). Choose fewer days, a later end, or an earlier start in the settings.",
+              bundle: #bundle,
+              comment: "Why the changes cannot be worked out. The variable is a range of days.")
+          }
         } else if changes.isSparse {
-          ContentUnavailableView(
-            "Snapshots Too Far Apart", systemImage: "calendar.badge.exclamationmark",
-            description: Text(
-              "The snapshots around \(ChangesWording.days(of: changes.before, timeZone: timeZone)) are more than \(ListeningHistory.yearEarlierSnapshotGap) days apart, so too many of its plays have no time. Choose another end, or compare with the days before."
-            ))
+          let days = ChangesWording.days(of: changes.before, timeZone: timeZone, locale: locale)
+          ContentUnavailableView {
+            Label {
+              Text(
+                "Snapshots Too Far Apart", bundle: #bundle,
+                comment: "The title shown when the snapshots of a year earlier are too far apart.")
+            } icon: {
+              Image(systemName: "calendar.badge.exclamationmark")
+            }
+          } description: {
+            Text(
+              "The snapshots around \(days) are more than \(ListeningHistory.yearEarlierSnapshotGap) days apart, so too many of its plays have no time. Choose another end, or compare with the days before.",
+              bundle: #bundle,
+              comment:
+                "Why a year earlier cannot be compared. The first variable is a range of days; the second is a number of days."
+            )
+          }
         } else if Self.hasNoPlays(changes) {
           noPlays
         } else {
@@ -231,54 +255,99 @@ struct ChangesContent: View {
   }
 
   @ViewBuilder private var pickers: some View {
-    Picker("Show", selection: $subject) {
-      Text("Artists").tag(RankingSubject.artist.rawValue)
-      Text("Albums").tag(RankingSubject.album.rawValue)
+    Picker(selection: $subject) {
+      Text(ChangesWording.name(of: .artist, locale: locale)).tag(RankingSubject.artist.rawValue)
+      Text(ChangesWording.name(of: .album, locale: locale)).tag(RankingSubject.album.rawValue)
+    } label: {
+      Text("Show", bundle: #bundle, comment: "The label of the picker of what the report shows.")
     }
     .fixedSize()
-    Picker("Lately", selection: $selectedDays) {
-      ForEach(Self.windows, id: \.self) { Text("\($0) days").tag($0) }
+    Picker(selection: $selectedDays) {
+      ForEach(Self.windows, id: \.self) { Text($0.formatted(.days.locale(locale))).tag($0) }
+    } label: {
+      Text(
+        "Lately", bundle: #bundle,
+        comment: "The label of the picker of how many of the latest days are compared.")
     }
     .fixedSize()
-    Picker("Against", selection: $against) {
-      Text("The Days Before").tag(ChangeBaseline.daysBefore.rawValue)
-      Text("A Year Earlier").tag(ChangeBaseline.yearEarlier.rawValue)
+    Picker(selection: $against) {
+      Text(
+        "The Days Before", bundle: #bundle,
+        comment: "A choice to compare the latest days with the same number of days before them."
+      ).tag(ChangeBaseline.daysBefore.rawValue)
+      Text(
+        "A Year Earlier", bundle: #bundle,
+        comment: "A choice to compare the latest days with the same days a year earlier."
+      ).tag(ChangeBaseline.yearEarlier.rawValue)
+    } label: {
+      Text(
+        "Against", bundle: #bundle,
+        comment: "The label of the picker of what the latest days are compared with.")
     }
     .fixedSize()
-    Picker("Ending", selection: $endingYear) {
-      Text("Today").tag(0)
-      ForEach(endingYears, id: \.self) { Text("End of \(String($0))").tag($0) }
+    Picker(selection: $endingYear) {
+      Text("Today", bundle: #bundle, comment: "A choice that the latest days end today.").tag(0)
+      ForEach(endingYears, id: \.self) {
+        Text(
+          "End of \(String($0))", bundle: #bundle,
+          comment: "A choice that the latest days end at the end of a year. The variable is a year."
+        ).tag($0)
+      }
+    } label: {
+      Text(
+        "Ending", bundle: #bundle,
+        comment: "The label of the picker of when the latest days end.")
     }
     .fixedSize()
-    Picker("Top", selection: $selectedLimit) {
-      ForEach(Self.limits, id: \.self) { Text($0.formatted()).tag($0) }
+    Picker(selection: $selectedLimit) {
+      ForEach(Self.limits, id: \.self) { Text($0.formatted(.number.locale(locale))).tag($0) }
+    } label: {
+      Text(
+        "Top", bundle: #bundle,
+        comment: "The label of the picker of how many of each list are shown.")
     }
     .fixedSize()
   }
 
   @ViewBuilder private var buttons: some View {
-    if let copy, changes != nil { Button("Copy", action: copy) }
-    if let export, changes != nil { Button("Export…", action: export) }
+    if let copy, changes != nil {
+      Button(action: copy) {
+        Text("Copy", bundle: #bundle, comment: "A button that copies the report as Markdown.")
+      }
+    }
+    if let export, changes != nil {
+      Button(action: export) {
+        Text("Export…", bundle: #bundle, comment: "A button that saves the report as Markdown.")
+      }
+    }
   }
 
   private var noPlays: some View {
-    ContentUnavailableView(
-      "No Plays", systemImage: "arrow.up.arrow.down",
-      description: Text("There are no plays in these days in the history that is shown."))
+    ContentUnavailableView {
+      Label {
+        Text("No Plays", bundle: #bundle, comment: "The title shown when a report has no plays.")
+      } icon: {
+        Image(systemName: "arrow.up.arrow.down")
+      }
+    } description: {
+      Text(
+        "There are no plays in these days in the history that is shown.", bundle: #bundle,
+        comment: "Why the changes are empty.")
+    }
   }
 
   private func report(of changes: RisingAndFalling) -> some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 12) {
-        Text(ChangesWording.title(of: changes, timeZone: timeZone)).font(.headline)
-        if let warning = ChangesWording.warning(for: changes) {
+        Text(ChangesWording.title(of: changes, timeZone: timeZone, locale: locale)).font(.headline)
+        if let warning = ChangesWording.warning(for: changes, locale: locale) {
           Label(warning, systemImage: "exclamationmark.triangle")
             .foregroundStyle(.orange)
         }
         section(of: changes, rising: true)
         section(of: changes, rising: false)
         VStack(alignment: .leading, spacing: 2) {
-          ForEach(ChangesWording.notes(for: changes), id: \.self) { Text($0) }
+          ForEach(ChangesWording.notes(for: changes, locale: locale), id: \.self) { Text($0) }
         }
         .font(.caption)
         .foregroundStyle(.secondary)
@@ -295,19 +364,21 @@ struct ChangesContent: View {
     let color: Color = rising ? .blue : .orange
     return VStack(alignment: .leading, spacing: 6) {
       HStack {
-        Text(rising ? "Played More" : "Played Less").font(.title3.bold())
+        Text(ChangesWording.heading(rising: rising, locale: locale)).font(.title3.bold())
         Spacer()
         if !list.isEmpty && !dynamicTypeSize.isAccessibilitySize {
           ChangeScaleHeader().frame(width: barWidth)
         }
       }
       if list.isEmpty {
-        Text(ChangesWording.nothing(rising: rising)).foregroundStyle(.secondary)
+        Text(ChangesWording.nothing(rising: rising, locale: locale)).foregroundStyle(.secondary)
       } else {
         ForEach(Array(list.prefix(limit).enumerated()), id: \.element.id) { index, change in
           row(change, place: index + 1, color: color, level: changes.level)
         }
-        if let more = ChangesWording.more(list.count - min(list.count, limit), rising: rising) {
+        if let more = ChangesWording.more(
+          list.count - min(list.count, limit), rising: rising, locale: locale)
+        {
           Text(more).font(.caption).foregroundStyle(.secondary)
         }
       }
@@ -323,15 +394,15 @@ struct ChangesContent: View {
         Text(artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
       }
     }
-    let plays = Text(ChangesWording.beforeAndLately(change)).monospacedDigit()
+    let plays = Text(ChangesWording.beforeAndLately(change, locale: locale)).monospacedDigit()
       .foregroundStyle(.secondary)
     let bar = ChangeRangeBar(ratio: change.ratio, range: change.range, color: color)
-      .help(ChangesWording.words(for: change, level: level))
+      .help(ChangesWording.words(for: change, level: level, locale: locale))
     return Group {
       if dynamicTypeSize.isAccessibilitySize {
         VStack(alignment: .leading, spacing: 4) {
           HStack(alignment: .firstTextBaseline) {
-            Text("\(place).").foregroundStyle(.secondary)
+            Text(RowWording.place(place, locale: locale)).foregroundStyle(.secondary)
             name
           }
           plays
@@ -339,8 +410,10 @@ struct ChangesContent: View {
         }
       } else {
         HStack(alignment: .center) {
-          Text("\(place).").monospacedDigit().foregroundStyle(.secondary)
-            .frame(minWidth: 28, alignment: .trailing)
+          Text(RowWording.place(place, locale: locale)).monospacedDigit().foregroundStyle(
+            .secondary
+          )
+          .frame(minWidth: 28, alignment: .trailing)
           name
           Spacer(minLength: 8)
           plays
@@ -350,9 +423,11 @@ struct ChangesContent: View {
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(
-      "\(place). \(change.artist.map { "\(change.title), \($0)" } ?? change.title)"
+      RowWording.accessibilityLabel(
+        place: place, title: change.title, artist: change.artist, locale: locale)
     )
-    .accessibilityValue(ChangesWording.accessibilityValue(for: change, level: level))
+    .accessibilityValue(
+      ChangesWording.accessibilityValue(for: change, level: level, locale: locale))
   }
 }
 

@@ -1,8 +1,78 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "…and %lld more clearly drifted away." : {
+      "comment" : "Under a list cut short. The variable is how many more were drifted away from."
+    },
+    "…and %lld more clearly drifted toward." : {
+      "comment" : "Under a list cut short. The variable is how many more were drifted toward."
+    },
+    "…and %lld more were clearly played less." : {
+      "comment" : "Under a list cut short. The variable is how many more were played less."
+    },
+    "…and %lld more were clearly played more." : {
+      "comment" : "Under a list cut short. The variable is how many more were played more."
+    },
+    "#" : {
+      "comment" : "The heading of the column of the places in a table, 1, 2 and so on."
+    },
     "%@" : {
 
+    },
+    "%@ (%@)" : {
+      "comment" : "An album and its artist in a table. The first variable is the album; the second is the artist.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "%@ (about %@ less each year, %@ range %@ to %@ less)" : {
+      "comment" : "A drift down, in a table. The variables are the drift in words, the change each year (13%), the level (99%), and the range (7%, 19%).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (about %2$@ less each year, %3$@ range %4$@ to %5$@ less)"
+          }
+        }
+      }
+    },
+    "%@ (about %@ more each year, %@ range %@ more and up)" : {
+      "comment" : "A drift up with no upper end, in a table. The variables are the drift in words, the change each year (30%), the level (99%) and the lower end (12%).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (about %2$@ more each year, %3$@ range %4$@ more and up)"
+          }
+        }
+      }
+    },
+    "%@ (about %@ more each year, %@ range %@ to %@ more)" : {
+      "comment" : "A drift up, in a table. The variables are the drift in words, the change each year (30%), the level (99%), and the range (12%, 60%).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (about %2$@ more each year, %3$@ range %4$@ to %5$@ more)"
+          }
+        }
+      }
+    },
+    "%@ → %@" : {
+      "comment" : "The plays of an artist or album before and lately. The variables are numbers.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ → %2$@"
+          }
+        }
+      }
     },
     "%@ added" : {
       "comment" : "The songs added to the library in a year. The variable is a number of songs, such as 1,204 songs."
@@ -22,6 +92,15 @@
     },
     "%@ of music" : {
       "comment" : "How long the songs added in a period play. The variable is a time, such as 3 days, 4 hours."
+    },
+    "%@ of these plays have no time and are estimated from the snapshots." : {
+      "comment" : "A note under the changes or the drift. The variable is a percentage of the plays."
+    },
+    "%@ of these plays have no time and are estimated, because the snapshots are far apart, so these changes are less sure." : {
+      "comment" : "A warning over the changes. The variable is a percentage of the plays."
+    },
+    "%@ of these plays have no time and are estimated, because the snapshots are far apart, so these trends are less sure." : {
+      "comment" : "A warning over the drift. The variable is a percentage of the plays."
     },
     "%@ plays" : {
 
@@ -79,6 +158,17 @@
         }
       }
     },
+    "%@, %@" : {
+      "comment" : "The plays of an artist or album and its years. The first variable is a number of plays, such as 1,234 plays; the second is a range of years.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
     "%@: %@ plays" : {
       "localizations" : {
         "en" : {
@@ -88,6 +178,31 @@
           }
         }
       }
+    },
+    "%@. %@ plays before, %@ lately." : {
+      "comment" : "What VoiceOver reads for a change. The first variable is the change in words; the others are numbers of plays.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. %2$@ plays before, %3$@ lately."
+          }
+        }
+      }
+    },
+    "%@. %@. %@." : {
+      "comment" : "What VoiceOver reads for a drift: the drift, its change each year, and its plays and years.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. %2$@. %3$@."
+          }
+        }
+      }
+    },
+    "%@×" : {
+      "comment" : "How many times as much, such as 1.4×. The variable is a number."
     },
     "%lld" : {
 
@@ -145,6 +260,80 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld half-years" : {
+      "comment" : "A number of half-years, six month periods of a trend.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld half-year"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld half-years"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Months" : {
+      "comment" : "A choice of how long to wait after the first song of an artist or album is added. The variable is a number of months.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld Month"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld Months"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld more have fewer than %@ to judge." : {
+      "comment" : "A note under the drift. The first variable is a number of artists or albums; the second is a number of periods, such as 7 years.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld more have fewer than %2$@ to judge."
+          }
+        }
+      }
+    },
+    "%lld more were played in too few of their half-years to show a trend." : {
+      "comment" : "A note under the drift by half-year. The variable is a number of artists or albums."
+    },
+    "%lld more were played in too few of their years to show a trend." : {
+      "comment" : "A note under the drift by year. The variable is a number of artists or albums."
+    },
+    "%lld more were played more, and %lld less, but with too few plays to be sure." : {
+      "comment" : "A note under the changes. The variables are how many more were played more and less.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld more were played more, and %2$lld less, but with too few plays to be sure."
           }
         }
       }
@@ -228,10 +417,57 @@
         }
       }
     },
+    "%lld years" : {
+      "comment" : "A number of calendar years, the periods of a trend.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld year"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld years"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Years" : {
+      "comment" : "A choice of how long to wait after the first song of an artist or album is added. The variable is a number of years.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld Year"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld Years"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld." : {
-
+      "comment" : "The place of a row in a list, such as 3. The variable is a number."
     },
     "%lld. %@" : {
+      "comment" : "What VoiceOver reads for a row. The first variable is its place; the second is a name.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -241,20 +477,78 @@
         }
       }
     },
+    "%lld. %@, %@" : {
+      "comment" : "What VoiceOver reads for a row of an album. The first variable is its place; the second is the album; the third is its artist.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld. %2$@, %3$@"
+          }
+        }
+      }
+    },
     "↓ %lld" : {
 
+    },
+    "<%@" : {
+      "comment" : "Less than a number, such as <1. The variable is a number.\nLess than a percentage, such as <1%. The variable is a percentage."
     },
     "1" : {
 
     },
     "6 Months" : {
-
+      "comment" : "A choice to follow the drift half-year by half-year."
     },
     "A song is counted once, at the first date it was added, even when Music replaced it with another." : {
       "comment" : "A note under the chart of the songs added to the library. Music is the name of the app."
     },
+    "A trend needs %@, and the history shown has %@ in full. Choose fewer, half-years, or an earlier start in the settings." : {
+      "comment" : "Why the drift cannot be worked out. The variables are numbers of periods, such as 7 years and 5 years.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "A trend needs %1$@, and the history shown has %2$@ in full. Choose fewer, half-years, or an earlier start in the settings."
+          }
+        }
+      }
+    },
     "A Year Earlier" : {
-
+      "comment" : "A choice to compare the latest days with the same days a year earlier."
+    },
+    "About %@ less each year (%@ range %@ to %@ less)" : {
+      "comment" : "A drift down. The variables are the change each year (13%), the level (99%), and the range (7%, 19%).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "About %1$@ less each year (%2$@ range %3$@ to %4$@ less)"
+          }
+        }
+      }
+    },
+    "About %@ more each year (%@ range %@ more and up)" : {
+      "comment" : "A drift up with no upper end. The variables are the change each year (30%), the level (99%) and the lower end (12%).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "About %1$@ more each year (%2$@ range %3$@ more and up)"
+          }
+        }
+      }
+    },
+    "About %@ more each year (%@ range %@ to %@ more)" : {
+      "comment" : "A drift up. The variables are the change each year (30%), the level (99%), and the range (12%, 60%).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "About %1$@ more each year (%2$@ range %3$@ to %4$@ more)"
+          }
+        }
+      }
     },
     "Added" : {
 
@@ -271,13 +565,36 @@
       }
     },
     "Against" : {
-
+      "comment" : "The label of the picker of what the latest days are compared with."
     },
     "Albums" : {
-      "comment" : "The heading of the column of the albums added in a year."
+      "comment" : "A choice to show albums.\nThe heading of the column of the albums added in a year."
     },
     "Albums and new artists are those whose first song was added in the year." : {
       "comment" : "A note under the chart of the songs added to the library."
+    },
+    "Albums by half-year" : {
+      "comment" : "The title of the drift of albums by half-year."
+    },
+    "Albums by half-year, %@" : {
+      "comment" : "The title of the drift of albums by half-year. The variable is a range of months."
+    },
+    "Albums by year" : {
+      "comment" : "The title of the drift of albums by year."
+    },
+    "Albums by year, %@" : {
+      "comment" : "The title of the drift of albums by year. The variable is a range of years."
+    },
+    "Albums, %@, against %@" : {
+      "comment" : "The title of the changes of albums. The variables are ranges of days, lately and before.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Albums, %1$@, against %2$@"
+          }
+        }
+      }
     },
     "All plays that month" : {
 
@@ -288,11 +605,92 @@
     "All Time" : {
 
     },
+    "An album is followed from %@, and is judged once it has %@." : {
+      "comment" : "A note under the drift of albums. The first variable is when it is followed from, such as the first full year after its first song was added; the second is a number of periods, such as 7 years.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "An album is followed from %1$@, and is judged once it has %2$@."
+          }
+        }
+      }
+    },
+    "An artist is followed from %@, and is judged once it has %@." : {
+      "comment" : "A note under the drift of artists. The first variable is when it is followed from, such as the first full year after its first song was added; the second is a number of periods, such as 7 years.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "An artist is followed from %1$@, and is judged once it has %2$@."
+          }
+        }
+      }
+    },
     "Artists" : {
-
+      "comment" : "A choice to show artists."
+    },
+    "Artists by half-year" : {
+      "comment" : "The title of the drift of artists by half-year."
+    },
+    "Artists by half-year, %@" : {
+      "comment" : "The title of the drift of artists by half-year. The variable is a range of months."
+    },
+    "Artists by year" : {
+      "comment" : "The title of the drift of artists by year."
+    },
+    "Artists by year, %@" : {
+      "comment" : "The title of the drift of artists by year. The variable is a range of years."
+    },
+    "Artists, %@, against %@" : {
+      "comment" : "The title of the changes of artists. The variables are ranges of days, lately and before.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Artists, %1$@, against %2$@"
+          }
+        }
+      }
     },
     "At Least" : {
-
+      "comment" : "The label of the picker of how many periods an artist or album needs to be judged."
+    },
+    "At least %@ as much, likely about %@ (%@ range %@ and up)" : {
+      "comment" : "A change with no upper end. The variables are the lower end (1.4×), the likely change (2.1×), the level (99%) and the lower end again.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "At least %1$@ as much, likely about %2$@ (%3$@ range %4$@ and up)"
+          }
+        }
+      }
+    },
+    "At least %@ as much, likely about %@ (%@ range %@ to %@)" : {
+      "comment" : "A change up. The variables are the lower end (1.4×), the likely change (2.1×), the level (99%), and the range (1.4×, 3.5×).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "At least %1$@ as much, likely about %2$@ (%3$@ range %4$@ to %5$@)"
+          }
+        }
+      }
+    },
+    "At most %@ as much, likely about %@ (%@ range %@ to %@)" : {
+      "comment" : "A change down. The variables are the upper end (40%), the likely share (25%), the level (99%), and the range (10%, 40%).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "At most %1$@ as much, likely about %2$@ (%3$@ range %4$@ to %5$@)"
+          }
+        }
+      }
+    },
+    "Before" : {
+      "comment" : "The heading of the column of the plays before, in a table of changes."
     },
     "By" : {
 
@@ -312,6 +710,9 @@
     "Cancelling…" : {
 
     },
+    "Change" : {
+      "comment" : "The heading of the column of the change in words, in a table of changes."
+    },
     "Changes" : {
 
     },
@@ -324,14 +725,61 @@
     "Day" : {
 
     },
+    "Down to about %@ of the share it had in %@" : {
+      "comment" : "How far a share of the listening fell. The first variable is a percentage; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Down to about %1$@ of the share it had in %2$@"
+          }
+        }
+      }
+    },
     "Drift" : {
-
+      "comment" : "The heading of the column of the drift in words, in a table of drift."
+    },
+    "Drifted Away" : {
+      "comment" : "The heading of the artists or albums whose share of the listening shrank over the years."
+    },
+    "Drifted Toward" : {
+      "comment" : "The heading of the artists or albums whose share of the listening grew over the years."
+    },
+    "Each half-year counts an album’s share of all your listening, so playing more music overall is not drifting toward everything." : {
+      "comment" : "A note under the drift of albums by half-year."
+    },
+    "Each half-year counts an artist’s share of all your listening, so playing more music overall is not drifting toward everything." : {
+      "comment" : "A note under the drift of artists by half-year."
+    },
+    "Each range holds the real change %lld times in 100, so with hundreds of albums a few may be listed by chance." : {
+      "comment" : "A note under the changes of albums. The variable is a number, such as 99."
+    },
+    "Each range holds the real change %lld times in 100, so with hundreds of artists a few may be listed by chance." : {
+      "comment" : "A note under the changes of artists. The variable is a number, such as 99."
+    },
+    "Each range holds the real trend %lld times in 100, so with hundreds of albums a few may be listed by chance, and a run of half-years that goes one way by chance can look like a drift." : {
+      "comment" : "A note under the drift of albums by half-year. The variable is a number, such as 99."
+    },
+    "Each range holds the real trend %lld times in 100, so with hundreds of albums a few may be listed by chance, and a run of years that goes one way by chance can look like a drift." : {
+      "comment" : "A note under the drift of albums by year. The variable is a number, such as 99."
+    },
+    "Each range holds the real trend %lld times in 100, so with hundreds of artists a few may be listed by chance, and a run of half-years that goes one way by chance can look like a drift." : {
+      "comment" : "A note under the drift of artists by half-year. The variable is a number, such as 99."
+    },
+    "Each range holds the real trend %lld times in 100, so with hundreds of artists a few may be listed by chance, and a run of years that goes one way by chance can look like a drift." : {
+      "comment" : "A note under the drift of artists by year. The variable is a number, such as 99."
+    },
+    "Each year counts an album’s share of all your listening, so playing more music overall is not drifting toward everything." : {
+      "comment" : "A note under the drift of albums by year."
+    },
+    "Each year counts an artist’s share of all your listening, so playing more music overall is not drifting toward everything." : {
+      "comment" : "A note under the drift of artists by year."
     },
     "End of %@" : {
-
+      "comment" : "A choice that the latest days end at the end of a year. The variable is a year."
     },
     "Ending" : {
-
+      "comment" : "The label of the picker of when the latest days end."
     },
     "Estimate the plays that have no time in By Year and By Month" : {
 
@@ -340,13 +788,13 @@
 
     },
     "Every" : {
-
+      "comment" : "The label of the picker of how long each period of the drift is."
     },
     "Export…" : {
       "comment" : "A button that saves the report as Markdown."
     },
     "From" : {
-
+      "comment" : "The heading of the column of the years an artist or album was followed, in a table of drift."
     },
     "Grid" : {
 
@@ -402,7 +850,7 @@
       "comment" : "The heading of the column of the songs of a year that were added in bulk."
     },
     "Lately" : {
-
+      "comment" : "The heading of the column of the plays lately, in a table of changes.\nThe label of the picker of how many of the latest days are compared."
     },
     "Month" : {
 
@@ -411,22 +859,46 @@
       "comment" : "The heading of the column of how long the songs of a year play."
     },
     "Name" : {
-
+      "comment" : "The heading of the column of the names of artists or albums in a table."
     },
     "New Artists" : {
       "comment" : "The heading of the column of the artists whose first song was added in a year."
+    },
+    "No album clearly drifted away." : {
+      "comment" : "What the list of albums drifted away from says when it is empty."
+    },
+    "No album clearly drifted toward." : {
+      "comment" : "What the list of albums drifted toward says when it is empty."
+    },
+    "No artist clearly drifted away." : {
+      "comment" : "What the list of artists drifted away from says when it is empty."
+    },
+    "No artist clearly drifted toward." : {
+      "comment" : "What the list of artists drifted toward says when it is empty."
     },
     "No plays" : {
 
     },
     "No Plays" : {
-
+      "comment" : "The title shown when a report has no plays."
     },
     "No Songs Added" : {
       "comment" : "The title shown when the archive has no songs added."
     },
+    "no upper end" : {
+      "comment" : "The top of a range of a change that has no limit."
+    },
+    "None" : {
+      "comment" : "A choice not to wait after the first song of an artist or album is added."
+    },
     "Not Enough History" : {
-
+      "comment" : "The title shown when the history does not reach back far enough."
+    },
+    "Nothing was clearly played less." : {
+      "comment" : "What the list of things played less says when it is empty."
+    },
+    "Nothing was clearly played more." : {
+      "comment" : "What the list of things played more says when it is empty."
     },
     "On This Date" : {
 
@@ -464,16 +936,22 @@
 
     },
     "Played Less" : {
-
+      "comment" : "The heading of the artists or albums played clearly less lately."
     },
     "Played More" : {
-
+      "comment" : "The heading of the artists or albums played clearly more lately."
     },
     "Plays" : {
-      "comment" : "The label of the axis of a chart of the times that songs were played."
+      "comment" : "The heading of the column of the plays, in a table of drift.\nThe label of the axis of a chart of the times that songs were played."
+    },
+    "Plays are compared as a share of all your listening, so playing more music overall does not make everything rise." : {
+      "comment" : "A note under the changes."
     },
     "Plays by day, %@" : {
 
+    },
+    "Plays come in runs, such as an album played through, so the ranges are as wide as the runs make them." : {
+      "comment" : "A note under the changes."
     },
     "Plays each year" : {
       "comment" : "The title of a chart of the times that songs were played in each year."
@@ -497,10 +975,13 @@
 
     },
     "Snapshots Too Far Apart" : {
-
+      "comment" : "The title shown when the snapshots of a year earlier are too far apart."
     },
     "so far" : {
 
+    },
+    "Something with few plays counts as typical until it has more." : {
+      "comment" : "A note under the changes."
     },
     "Songs" : {
       "comment" : "The heading of the column of the songs added in a year.\nThe label of the axis of a chart of the songs added to the library."
@@ -531,20 +1012,43 @@
       "comment" : "Why the report of the songs added is empty."
     },
     "The Days Before" : {
-
+      "comment" : "A choice to compare the latest days with the same number of days before them."
     },
-    "The history shown has %lld complete %@, and a trend needs %lld. Choose fewer, half-years, or an earlier start in the settings." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The history shown has %1$lld complete %2$@, and a trend needs %3$lld. Choose fewer, half-years, or an earlier start in the settings."
-          }
-        }
-      }
+    "The drift is the steady change that fits its half-years best, and its range is as wide as its plays vary from half-year to half-year. In the chart, the line is its share each half-year and the dashed line is the drift." : {
+      "comment" : "A note under the drift by half-year."
+    },
+    "The drift is the steady change that fits its years best, and its range is as wide as its plays vary from year to year. In the chart, the line is its share each year and the dashed line is the drift." : {
+      "comment" : "A note under the drift by year."
+    },
+    "the first full half-year after its first song was added" : {
+      "comment" : "When an artist or album is followed from, put into a note."
+    },
+    "the first full year after its first song was added" : {
+      "comment" : "When an artist or album is followed from, put into a note."
+    },
+    "the first half-year that starts %lld months or more after its first song was added" : {
+      "comment" : "When an artist or album is followed from, put into a note. The variable is a number of months."
+    },
+    "the first half-year that starts %lld years or more after its first song was added" : {
+      "comment" : "When an artist or album is followed from, put into a note. The variable is a number of years."
+    },
+    "the first half-year that starts a year or more after its first song was added" : {
+      "comment" : "When an artist or album is followed from, put into a note."
+    },
+    "the first year that starts %lld months or more after its first song was added" : {
+      "comment" : "When an artist or album is followed from, put into a note. The variable is a number of months."
+    },
+    "the first year that starts %lld years or more after its first song was added" : {
+      "comment" : "When an artist or album is followed from, put into a note. The variable is a number of years."
+    },
+    "the first year that starts a year or more after its first song was added" : {
+      "comment" : "When an artist or album is followed from, put into a note."
+    },
+    "The half-years are counted back from the latest snapshot, so your latest listening is in." : {
+      "comment" : "A note under the drift by half-year."
     },
     "The history shown starts after %@. Choose fewer days, a later end, or an earlier start in the settings." : {
-
+      "comment" : "Why the changes cannot be worked out. The variable is a range of days."
     },
     "The months have the %@ plays that have a time and an estimate of %@ more." : {
       "localizations" : {
@@ -567,6 +1071,7 @@
       }
     },
     "The snapshots around %@ are more than %lld days apart, so too many of its plays have no time. Choose another end, or compare with the days before." : {
+      "comment" : "Why a year earlier cannot be compared. The first variable is a range of days; the second is a number of days.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -576,11 +1081,14 @@
         }
       }
     },
+    "The years are counted back from the latest snapshot, so your latest listening is in." : {
+      "comment" : "A note under the drift by year."
+    },
     "There are no plays in the history that is shown." : {
-
+      "comment" : "Why the drift is empty."
     },
     "There are no plays in these days in the history that is shown." : {
-
+      "comment" : "Why the changes are empty."
     },
     "There are no plays with a time in the history that is shown." : {
 
@@ -589,23 +1097,100 @@
 
     },
     "Today" : {
-
+      "comment" : "A choice that the latest days end today."
     },
     "Top" : {
-
+      "comment" : "The label of the picker of how many of each list are shown."
     },
     "Total" : {
 
     },
+    "Up to about %@ the share it had in %@" : {
+      "comment" : "How far a share of the listening grew. The first variable is how many times as much, such as 4.2×; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Up to about %1$@ the share it had in %2$@"
+          }
+        }
+      }
+    },
     "Wait After Adding" : {
-
+      "comment" : "The label of the picker of how long to wait after the first song of an artist or album is added before following it."
     },
     "Year" : {
-      "comment" : "The heading of the column of the years.\nThe name of the axis of the years of a chart."
+      "comment" : "A choice to follow the drift year by year.\nThe heading of the column of the years.\nThe name of the axis of the years of a chart."
     },
     "Years" : {
       "comment" : "A choice of the report of the songs added: the songs added each year."
+    },
+    "You drifted toward %lld more albums and away from %lld, but not clearly enough to be sure." : {
+      "comment" : "A note under the drift of albums. The variables are numbers of albums.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "You drifted toward %#@toward@ and away from %2$lld, but not clearly enough to be sure."
+          },
+          "substitutions" : {
+            "toward" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg more album"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg more albums"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "You drifted toward %lld more artists and away from %lld, but not clearly enough to be sure." : {
+      "comment" : "A note under the drift of artists. The variables are numbers of artists.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "You drifted toward %#@toward@ and away from %2$lld, but not clearly enough to be sure."
+          },
+          "substitutions" : {
+            "toward" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg more artist"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg more artists"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
-  "version" : "1.0"
+  "version" : "1.3"
 }

@@ -33,6 +33,7 @@ public struct LongRunView: View {
 
   @Environment(\.copyMarkdown) private var copyMarkdown
   @Environment(\.exportMarkdown) private var exportMarkdown
+  @Environment(\.locale) private var locale
 
   /// The colors of the lists and their charts, unless others are given.
   public static let defaultAwayColor = Color.orange
@@ -97,8 +98,9 @@ public struct LongRunView: View {
   }
 
   private var markdown: String {
-    model.longRun.map { LongRunMarkdown(limit: shownLimit, timeZone: policy.timeZone).format($0) }
-      ?? ""
+    model.longRun.map {
+      LongRunMarkdown(limit: shownLimit, timeZone: policy.timeZone, locale: locale).format($0)
+    } ?? ""
   }
 }
 
@@ -112,6 +114,7 @@ struct LongRunContent: View {
   static let defaultLimit = 10
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.locale) private var locale
 
   let longRun: LongRun?
   let failure: String?
@@ -160,13 +163,42 @@ struct LongRunContent: View {
   }
 
   /// "None", "6 Months", "1 Year" or "2 Years".
-  static func name(ofWait months: Int) -> String {
+  static func name(ofWait months: Int, locale: Locale = .current) -> String {
     switch months {
-    case 0: "None"
-    case 12: "1 Year"
-    case let months where months.isMultiple(of: 12): "\(months / 12) Years"
-    default: "\(months) Months"
+    case 0:
+      String(
+        localized: LocalizedStringResource(
+          "None", locale: locale, bundle: #bundle,
+          comment: "A choice not to wait after the first song of an artist or album is added."))
+    case let months where months.isMultiple(of: 12):
+      String(
+        localized: LocalizedStringResource(
+          "\(months / 12) Years", locale: locale, bundle: #bundle,
+          comment:
+            "A choice of how long to wait after the first song of an artist or album is added. The variable is a number of years."
+        ))
+    default:
+      String(
+        localized: LocalizedStringResource(
+          "\(months) Months", locale: locale, bundle: #bundle,
+          comment:
+            "A choice of how long to wait after the first song of an artist or album is added. The variable is a number of months."
+        ))
     }
+  }
+
+  /// Why the trends cannot be worked out: the history has fewer complete periods than a trend
+  /// needs.
+  static func tooShort(_ longRun: LongRun, locale: Locale = .current) -> String {
+    let needed = LongRunWording.periods(longRun.atLeast, of: longRun.period, locale: locale)
+    let had = LongRunWording.periods(longRun.periods.count, of: longRun.period, locale: locale)
+    return String(
+      localized: LocalizedStringResource(
+        "A trend needs \(needed), and the history shown has \(had) in full. Choose fewer, half-years, or an earlier start in the settings.",
+        locale: locale, bundle: #bundle,
+        comment:
+          "Why the drift cannot be worked out. The variables are numbers of periods, such as 7 years and 5 years."
+      ))
   }
 
   /// No item has a play in its periods.
@@ -194,11 +226,17 @@ struct LongRunContent: View {
       }
       if let longRun {
         if longRun.isTooShort {
-          ContentUnavailableView(
-            "Not Enough History", systemImage: "calendar.badge.exclamationmark",
-            description: Text(
-              "The history shown has \(longRun.periods.count) complete \(LongRunWording.units(longRun.period)), and a trend needs \(longRun.atLeast). Choose fewer, half-years, or an earlier start in the settings."
-            ))
+          ContentUnavailableView {
+            Label {
+              Text(
+                "Not Enough History", bundle: #bundle,
+                comment: "The title shown when the history does not reach back far enough.")
+            } icon: {
+              Image(systemName: "calendar.badge.exclamationmark")
+            }
+          } description: {
+            Text(Self.tooShort(longRun, locale: locale))
+          }
         } else if Self.hasNoPlays(longRun) {
           noPlays
         } else {
@@ -211,55 +249,97 @@ struct LongRunContent: View {
   }
 
   @ViewBuilder private var pickers: some View {
-    Picker("Show", selection: $subject) {
-      Text("Artists").tag(RankingSubject.artist.rawValue)
-      Text("Albums").tag(RankingSubject.album.rawValue)
+    Picker(selection: $subject) {
+      Text(ChangesWording.name(of: .artist, locale: locale)).tag(RankingSubject.artist.rawValue)
+      Text(ChangesWording.name(of: .album, locale: locale)).tag(RankingSubject.album.rawValue)
+    } label: {
+      Text("Show", bundle: #bundle, comment: "The label of the picker of what the report shows.")
     }
     .fixedSize()
-    Picker("Every", selection: $period) {
-      Text("Year").tag(LongRunPeriod.year.rawValue)
-      Text("6 Months").tag(LongRunPeriod.halfYear.rawValue)
+    Picker(selection: $period) {
+      Text("Year", bundle: #bundle, comment: "A choice to follow the drift year by year.")
+        .tag(LongRunPeriod.year.rawValue)
+      Text(
+        "6 Months", bundle: #bundle, comment: "A choice to follow the drift half-year by half-year."
+      )
+      .tag(LongRunPeriod.halfYear.rawValue)
+    } label: {
+      Text(
+        "Every", bundle: #bundle,
+        comment: "The label of the picker of how long each period of the drift is.")
     }
     .fixedSize()
-    Picker("Wait After Adding", selection: $waitMonths) {
-      ForEach(Self.waits, id: \.self) { Text(Self.name(ofWait: $0)).tag($0) }
+    Picker(selection: $waitMonths) {
+      ForEach(Self.waits, id: \.self) { Text(Self.name(ofWait: $0, locale: locale)).tag($0) }
+    } label: {
+      Text(
+        "Wait After Adding", bundle: #bundle,
+        comment:
+          "The label of the picker of how long to wait after the first song of an artist or album is added before following it."
+      )
     }
     .fixedSize()
-    Picker("At Least", selection: $atLeast) {
+    Picker(selection: $atLeast) {
       ForEach(Self.atLeasts(fitting: longRun.map(\.periods.count)), id: \.self) {
-        Text($0.formatted()).tag($0)
+        Text($0.formatted(.number.locale(locale))).tag($0)
       }
+    } label: {
+      Text(
+        "At Least", bundle: #bundle,
+        comment:
+          "The label of the picker of how many periods an artist or album needs to be judged."
+      )
     }
     .fixedSize()
-    Picker("Top", selection: $selectedLimit) {
-      ForEach(Self.limits, id: \.self) { Text($0.formatted()).tag($0) }
+    Picker(selection: $selectedLimit) {
+      ForEach(Self.limits, id: \.self) { Text($0.formatted(.number.locale(locale))).tag($0) }
+    } label: {
+      Text(
+        "Top", bundle: #bundle,
+        comment: "The label of the picker of how many of each list are shown.")
     }
     .fixedSize()
   }
 
   @ViewBuilder private var buttons: some View {
-    if let copy, longRun != nil { Button("Copy", action: copy) }
-    if let export, longRun != nil { Button("Export…", action: export) }
+    if let copy, longRun != nil {
+      Button(action: copy) {
+        Text("Copy", bundle: #bundle, comment: "A button that copies the report as Markdown.")
+      }
+    }
+    if let export, longRun != nil {
+      Button(action: export) {
+        Text("Export…", bundle: #bundle, comment: "A button that saves the report as Markdown.")
+      }
+    }
   }
 
   private var noPlays: some View {
-    ContentUnavailableView(
-      "No Plays", systemImage: "chart.line.uptrend.xyaxis",
-      description: Text("There are no plays in the history that is shown."))
+    ContentUnavailableView {
+      Label {
+        Text("No Plays", bundle: #bundle, comment: "The title shown when a report has no plays.")
+      } icon: {
+        Image(systemName: "chart.line.uptrend.xyaxis")
+      }
+    } description: {
+      Text(
+        "There are no plays in the history that is shown.", bundle: #bundle,
+        comment: "Why the drift is empty.")
+    }
   }
 
   private func report(of longRun: LongRun) -> some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 12) {
-        Text(LongRunWording.title(of: longRun, timeZone: timeZone)).font(.headline)
-        if let warning = LongRunWording.warning(for: longRun) {
+        Text(LongRunWording.title(of: longRun, timeZone: timeZone, locale: locale)).font(.headline)
+        if let warning = LongRunWording.warning(for: longRun, locale: locale) {
           Label(warning, systemImage: "exclamationmark.triangle")
             .foregroundStyle(.orange)
         }
         section(of: longRun, growing: false)
         section(of: longRun, growing: true)
         VStack(alignment: .leading, spacing: 2) {
-          ForEach(LongRunWording.notes(for: longRun), id: \.self) { Text($0) }
+          ForEach(LongRunWording.notes(for: longRun, locale: locale), id: \.self) { Text($0) }
         }
         .font(.caption)
         .foregroundStyle(.secondary)
@@ -275,15 +355,17 @@ struct LongRunContent: View {
     let list = growing ? longRun.growing : longRun.fading
     let color = growing ? towardColor : awayColor
     return VStack(alignment: .leading, spacing: 6) {
-      Text(LongRunWording.heading(growing: growing)).font(.title3.bold())
+      Text(LongRunWording.heading(growing: growing, locale: locale)).font(.title3.bold())
       if list.isEmpty {
-        Text(LongRunWording.nothing(growing: growing, subject: longRun.subject))
+        Text(LongRunWording.nothing(growing: growing, subject: longRun.subject, locale: locale))
           .foregroundStyle(.secondary)
       } else {
         ForEach(Array(list.prefix(limit).enumerated()), id: \.element.id) { index, trend in
           row(trend, place: index + 1, color: color, level: longRun.level)
         }
-        if let more = LongRunWording.more(list.count - min(list.count, limit), growing: growing) {
+        if let more = LongRunWording.more(
+          list.count - min(list.count, limit), growing: growing, locale: locale)
+        {
           Text(more).font(.caption).foregroundStyle(.secondary)
         }
       }
@@ -299,8 +381,9 @@ struct LongRunContent: View {
         Text(artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
       }
     }
-    let drift = Text(LongRunWording.drift(for: trend, timeZone: timeZone))
-    let plays = Text(LongRunWording.playsAndSpan(of: trend, timeZone: timeZone)).monospacedDigit()
+    let drift = Text(LongRunWording.drift(for: trend, timeZone: timeZone, locale: locale))
+    let plays = Text(LongRunWording.playsAndSpan(of: trend, timeZone: timeZone, locale: locale))
+      .monospacedDigit()
       .font(.caption).foregroundStyle(.secondary)
     let chart = ShareSparkline(shares: trend.shares, fitted: trend.fitted, color: color)
       .frame(width: chartSize.width, height: chartSize.height)
@@ -308,7 +391,7 @@ struct LongRunContent: View {
       if dynamicTypeSize.isAccessibilitySize {
         VStack(alignment: .leading, spacing: 4) {
           HStack(alignment: .firstTextBaseline) {
-            Text("\(place).").foregroundStyle(.secondary)
+            Text(RowWording.place(place, locale: locale)).foregroundStyle(.secondary)
             name
           }
           drift
@@ -317,8 +400,10 @@ struct LongRunContent: View {
         }
       } else {
         HStack(alignment: .center) {
-          Text("\(place).").monospacedDigit().foregroundStyle(.secondary)
-            .frame(minWidth: 28, alignment: .trailing)
+          Text(RowWording.place(place, locale: locale)).monospacedDigit().foregroundStyle(
+            .secondary
+          )
+          .frame(minWidth: 28, alignment: .trailing)
           name
           Spacer(minLength: 8)
           VStack(alignment: .trailing, spacing: 0) {
@@ -329,11 +414,15 @@ struct LongRunContent: View {
         }
       }
     }
-    .help(LongRunWording.words(for: trend, level: level))
+    .help(LongRunWording.words(for: trend, level: level, locale: locale))
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(place). \(trend.artist.map { "\(trend.title), \($0)" } ?? trend.title)")
+    .accessibilityLabel(
+      RowWording.accessibilityLabel(
+        place: place, title: trend.title, artist: trend.artist, locale: locale)
+    )
     .accessibilityValue(
-      LongRunWording.accessibilityValue(for: trend, level: level, timeZone: timeZone))
+      LongRunWording.accessibilityValue(
+        for: trend, level: level, timeZone: timeZone, locale: locale))
   }
 }
 
