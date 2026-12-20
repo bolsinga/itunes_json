@@ -31,6 +31,7 @@ public struct AddedView: View {
 
   @Environment(\.copyMarkdown) private var copyMarkdown
   @Environment(\.exportMarkdown) private var exportMarkdown
+  @Environment(\.locale) private var locale
 
   /// The color of the songs added, unless another is given. It is not the color of the plays, so
   /// the report is not taken for one of them.
@@ -68,7 +69,8 @@ public struct AddedView: View {
   }
 
   private var markdown: String {
-    AddedMarkdown().format(AddedMarkdown.Input(years: model.years, soFar: model.soFar))
+    AddedMarkdown(locale: locale).format(
+      AddedMarkdown.Input(years: model.years, soFar: model.soFar))
   }
 }
 
@@ -85,7 +87,11 @@ struct AddedContent: View {
   let export: (() -> Void)?
   var color = AddedView.defaultColor
 
-  private var words: ListeningWording { ListeningWording(measure: measure ?? .additions) }
+  @Environment(\.locale) private var locale
+
+  private var words: ListeningWording {
+    ListeningWording(measure: measure ?? .additions, locale: locale)
+  }
 
   /// At most about 8 labels on the axis, so the years of a long history do not run into each other.
   static func labelledYears(_ years: [YearAdditions]) -> [String] {
@@ -98,22 +104,44 @@ struct AddedContent: View {
       HStack {
         // The picker is shown once there is more than one thing to show.
         if AddedShow.allCases.count > 1 {
-          Picker("Show", selection: $show) {
+          Picker(selection: $show) {
             ForEach(AddedShow.allCases, id: \.rawValue) { Text(name(of: $0)).tag($0.rawValue) }
+          } label: {
+            Text(
+              "Show", bundle: #bundle, comment: "The label of the picker of what the report shows.")
           }
           .fixedSize()
         }
-        if let copy, !years.isEmpty { Button("Copy", action: copy) }
-        if let export, !years.isEmpty { Button("Export…", action: export) }
+        if let copy, !years.isEmpty {
+          Button(action: copy) {
+            Text("Copy", bundle: #bundle, comment: "A button that copies the report as Markdown.")
+          }
+        }
+        if let export, !years.isEmpty {
+          Button(action: export) {
+            Text(
+              "Export…", bundle: #bundle, comment: "A button that saves the report as Markdown.")
+          }
+        }
       }
       if let failure {
         Text(failure).foregroundStyle(.red)
       }
       if years.isEmpty {
         if failure == nil {
-          ContentUnavailableView(
-            "No Songs Added", systemImage: "music.note.list",
-            description: Text("The archive has no songs with a date added."))
+          ContentUnavailableView {
+            Label {
+              Text(
+                "No Songs Added", bundle: #bundle,
+                comment: "The title shown when the archive has no songs added.")
+            } icon: {
+              Image(systemName: "music.note.list")
+            }
+          } description: {
+            Text(
+              "The archive has no songs with a date added.", bundle: #bundle,
+              comment: "Why the report of the songs added is empty.")
+          }
         }
       } else {
         report
@@ -121,10 +149,21 @@ struct AddedContent: View {
     }
   }
 
-  private func name(of show: AddedShow) -> String {
+  private func name(of show: AddedShow) -> LocalizedStringResource {
     switch show {
-    case .years: "Years"
+    case .years:
+      LocalizedStringResource(
+        "Years", bundle: #bundle,
+        comment: "A choice of the report of the songs added: the songs added each year.")
     }
+  }
+
+  /// The name of the axis of the years.
+  private var yearLabel: String {
+    String(
+      localized: LocalizedStringResource(
+        "Year", locale: locale, bundle: #bundle,
+        comment: "The name of the axis of the years of a chart."))
   }
 
   /// How wide a bar is, as a share of the width of its year. The dots and the break mark are drawn
@@ -143,30 +182,32 @@ struct AddedContent: View {
   /// in a light fill that the dots are drawn over. A cut bar stops near the top and has its number.
   private var chart: some View {
     let scale = scale
+    let yearLabel = yearLabel
+    let unit = words.unit
     return Chart(years) { year in
       let key = String(year.year)
       let height = scale?.height(of: year) ?? Double(year.songs)
       let regular = Double(year.songs - year.bulkSongs)
       BarMark(
-        x: .value("Year", key), yStart: .value("From", 0), yEnd: .value(words.unit, regular),
+        x: .value(yearLabel, key), yStart: .value(unit, 0), yEnd: .value(unit, regular),
         width: .ratio(Self.barWidth)
       )
       .cornerRadius(0)
       .foregroundStyle(color)
       .accessibilityLabel(key)
-      .accessibilityValue(AddedWording.summary(of: year))
+      .accessibilityValue(AddedWording.summary(of: year, locale: locale))
       if year.bulkSongs > 0 {
         BarMark(
-          x: .value("Year", key), yStart: .value("Not in bulk", regular),
-          yEnd: .value("In bulk", height), width: .ratio(Self.barWidth)
+          x: .value(yearLabel, key), yStart: .value(unit, regular), yEnd: .value(unit, height),
+          width: .ratio(Self.barWidth)
         )
         .cornerRadius(0)
         .foregroundStyle(DottedFill.base(color))
         .accessibilityLabel(key)
-        .accessibilityValue(AddedWording.bulk(of: year) ?? "")
+        .accessibilityValue(AddedWording.bulk(of: year, locale: locale) ?? "")
         .annotation(position: .top) {
           if scale?.cut.contains(year.year) == true {
-            Text(year.songs.formatted()).font(.caption).monospacedDigit()
+            Text(year.songs.formatted(.number.locale(locale))).font(.caption).monospacedDigit()
               .accessibilityHidden(true)
           }
         }
@@ -174,9 +215,9 @@ struct AddedContent: View {
     }
     .chartXAxis { AxisMarks(values: Self.labelledYears(years)) }
     .chartYScale(domain: 0...(scale?.axisTop ?? Double(years.map(\.songs).max() ?? 0)))
-    .chartYAxisLabel(words.unit)
+    .chartYAxisLabel(unit)
     .chartOverlay { proxy in marks(over: proxy, scale: scale) }
-    .barHover { AddedWording.tooltip(for: $0, in: years) }
+    .barHover { [locale] in AddedWording.tooltip(for: $0, in: years, locale: locale) }
     .frame(minHeight: 160, maxHeight: 280)
   }
 
@@ -239,13 +280,13 @@ struct AddedContent: View {
     VStack(alignment: .leading, spacing: 8) {
       Text(words.eachYear).font(.headline)
       if let soFar {
-        Text(AddedWording.soFar(soFar)).font(.callout)
+        Text(AddedWording.soFar(soFar, locale: locale)).font(.callout)
       }
       chart
       if years.contains(where: { $0.bulkSongs > 0 }) {
         HStack(spacing: 8) {
           DottedSwatch(color: color).frame(width: 14, height: 14).accessibilityHidden(true)
-          Text(AddedWording.bulkLegend)
+          Text(AddedWording.bulkLegend(locale: locale))
         }
         .font(.caption)
       }
@@ -255,14 +296,9 @@ struct AddedContent: View {
           Spacer()
           VStack(alignment: .trailing) {
             Text(words.count(year.songs))
-            Text(
-              [
-                AddedWording.albums(year.albums), AddedWording.newArtists(year.newArtists),
-                AddedWording.music(year.duration),
-              ].joined(separator: ", ")
-            )
-            .font(.caption).foregroundStyle(.secondary)
-            if let bulk = AddedWording.bulk(of: year) {
+            Text(AddedWording.details(of: year, locale: locale))
+              .font(.caption).foregroundStyle(.secondary)
+            if let bulk = AddedWording.bulk(of: year, locale: locale) {
               Text(bulk).font(.caption).foregroundStyle(.secondary)
             }
           }
@@ -271,8 +307,10 @@ struct AddedContent: View {
         .accessibilityElement(children: .combine)
       }
       VStack(alignment: .leading, spacing: 2) {
-        if let note = AddedWording.cutNote(cutYears, first: years.first?.year) { Text(note) }
-        ForEach(AddedWording.notes, id: \.self) { Text($0) }
+        if let note = AddedWording.cutNote(cutYears, first: years.first?.year, locale: locale) {
+          Text(note)
+        }
+        ForEach(AddedWording.notes(locale: locale), id: \.self) { Text($0) }
       }
       .font(.caption)
       .foregroundStyle(.secondary)

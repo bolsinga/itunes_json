@@ -1,0 +1,94 @@
+//
+//  CountFormatStyle.swift
+//  itunes_json
+//
+//  Created by Greg Bolsinga on 12/20/26.
+//
+
+import Foundation
+
+/// A number of things, in words of a locale with the plural that the number takes: "1 song",
+/// "1,204 songs". The plurals are variations in the String Catalog, so a language with more forms
+/// than English has them.
+///
+///     year.songs.formatted(.songs)
+///     year.albums.formatted(.albums.locale(locale))
+struct CountFormatStyle: FormatStyle {
+  /// What is counted.
+  enum Noun: String, Codable, Hashable, Sendable {
+    case plays
+    case songs
+    case albums
+    case newArtists
+    case days
+  }
+
+  var noun: Noun
+  var locale: Locale = .current
+
+  func locale(_ locale: Locale) -> Self {
+    var style = self
+    style.locale = locale
+    return style
+  }
+
+  func format(_ value: Int) -> String {
+    String(localized: resource(value))
+  }
+
+  /// The words of the number, looked up in `locale`.
+  func resource(_ value: Int) -> LocalizedStringResource {
+    switch noun {
+    case .plays:
+      LocalizedStringResource(
+        "\(value) plays", locale: locale, bundle: #bundle,
+        comment: "A number of times that songs were played.")
+    case .songs:
+      LocalizedStringResource(
+        "\(value) songs", locale: locale, bundle: #bundle, comment: "A number of songs.")
+    case .albums:
+      LocalizedStringResource(
+        "\(value) albums", locale: locale, bundle: #bundle, comment: "A number of albums.")
+    case .newArtists:
+      LocalizedStringResource(
+        "\(value) new artists", locale: locale, bundle: #bundle,
+        comment: "A number of artists whose first song was added to the library in a period.")
+    case .days:
+      LocalizedStringResource(
+        "\(value) days", locale: locale, bundle: #bundle, comment: "A number of days.")
+    }
+  }
+}
+
+extension FormatStyle where Self == CountFormatStyle {
+  static var plays: Self { CountFormatStyle(noun: .plays) }
+  static var songs: Self { CountFormatStyle(noun: .songs) }
+  static var albums: Self { CountFormatStyle(noun: .albums) }
+  static var newArtists: Self { CountFormatStyle(noun: .newArtists) }
+  static var days: Self { CountFormatStyle(noun: .days) }
+}
+
+/// A length of music in whole days and hours, in a locale: "3 days, 4 hours".
+///
+///     year.duration.formatted(.musicTime)
+struct MusicTimeFormatStyle: FormatStyle {
+  var locale: Locale = .current
+
+  func locale(_ locale: Locale) -> Self {
+    var style = self
+    style.locale = locale
+    return style
+  }
+
+  /// - Parameter milliseconds: The length of the music.
+  func format(_ milliseconds: Int) -> String {
+    Duration.milliseconds(milliseconds).formatted(
+      .units(
+        allowed: [.days, .hours], width: .wide, fractionalPart: .hide(rounded: .towardZero)
+      ).locale(locale))
+  }
+}
+
+extension FormatStyle where Self == MusicTimeFormatStyle {
+  static var musicTime: Self { MusicTimeFormatStyle() }
+}

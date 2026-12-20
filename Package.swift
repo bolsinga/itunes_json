@@ -35,13 +35,19 @@ var targets: [Target] = [
 // SwiftUI is not on Linux, so `iTunesUI` is declared only when the manifest is built on macOS.
 #if os(macOS)
   products.append(.library(name: "iTunesUI", targets: ["iTunesUI"]))
-  targets.append(.target(name: "iTunesUI", dependencies: ["iTunesArchive"]))
+  // The words of the window are localized, in the String Catalog of the target. The command line
+  // tools are not.
+  targets.append(
+    .target(
+      name: "iTunesUI", dependencies: ["iTunesArchive"],
+      resources: [.process("Localizable.xcstrings")]))
   targets.append(
     .testTarget(name: "iTunesUITests", dependencies: ["iTunesUI"], path: "Tests/iTunesUI"))
 #endif
 
 let package = Package(
   name: "itunes_json",
+  defaultLocalization: "en",
   platforms: [
     .macOS(.v27),
     .iOS(.v27),

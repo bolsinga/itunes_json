@@ -1,0 +1,611 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@" : {
+
+    },
+    "%@ added" : {
+      "comment" : "The songs added to the library in a year. The variable is a number of songs, such as 1,204 songs."
+    },
+    "%@ dated + %@ estimated" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ dated + %2$@ estimated"
+          }
+        }
+      }
+    },
+    "%@ is not over." : {
+
+    },
+    "%@ of music" : {
+      "comment" : "How long the songs added in a period play. The variable is a time, such as 3 days, 4 hours."
+    },
+    "%@ plays" : {
+
+    },
+    "%@ plays estimated" : {
+
+    },
+    "%@ plays in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ plays in %2$@"
+          }
+        }
+      }
+    },
+    "%@ plays in a day" : {
+
+    },
+    "%@ plays in the year have a time. %@ more (%@) are in no month, because Music does not say when they were played." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ plays in the year have a time. %2$@ more (%3$@) are in no month, because Music does not say when they were played."
+          }
+        }
+      }
+    },
+    "%@ plays so far, not through %@ yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ plays so far, not through %2$@ yet"
+          }
+        }
+      }
+    },
+    "%@ plays that have a date" : {
+
+    },
+    "%@ snapshots" : {
+
+    },
+    "%@ so far this year; %lld by this date last year" : {
+      "comment" : "The songs added to the library this year and by the same date last year. The first variable is a number of songs, such as 140 songs; the second is a number of songs.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ so far this year; %2$lld by this date last year"
+          }
+        }
+      }
+    },
+    "%@: %@ plays" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@ plays"
+          }
+        }
+      }
+    },
+    "%lld" : {
+
+    },
+    "%lld added in bulk, on %@" : {
+      "comment" : "The songs of a year that were added to the library in bulk. The first variable is a number of songs; the second is a number of days, such as 12 days.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld added in bulk, on %2$@"
+          }
+        }
+      }
+    },
+    "%lld albums" : {
+      "comment" : "A number of albums.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld album"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld albums"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld days" : {
+      "comment" : "A number of days.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld new artists" : {
+      "comment" : "A number of artists whose first song was added to the library in a period.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld new artist"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld new artists"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld of %lld snapshots" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld snapshots"
+          }
+        }
+      }
+    },
+    "%lld plays" : {
+      "comment" : "A number of times that songs were played.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld play"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld plays"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld songs" : {
+      "comment" : "A number of songs.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld song"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld songs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld." : {
+
+    },
+    "%lld. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld. %2$@"
+          }
+        }
+      }
+    },
+    "↓ %lld" : {
+
+    },
+    "1" : {
+
+    },
+    "6 Months" : {
+
+    },
+    "A song is counted once, at the first date it was added, even when Music replaced it with another." : {
+      "comment" : "A note under the chart of the songs added to the library. Music is the name of the app."
+    },
+    "A Year Earlier" : {
+
+    },
+    "Added" : {
+
+    },
+    "Added in bulk (%lld+ songs in a day, and at least %@ of the library then)" : {
+      "comment" : "The legend of the dotted part of a bar. The first variable is the fewest songs of a day added in bulk; the second is a percentage of the songs already in the library.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Added in bulk (%1$lld+ songs in a day, and at least %2$@ of the library then)"
+          }
+        }
+      }
+    },
+    "Against" : {
+
+    },
+    "Albums" : {
+      "comment" : "The heading of the column of the albums added in a year."
+    },
+    "Albums and new artists are those whose first song was added in the year." : {
+      "comment" : "A note under the chart of the songs added to the library."
+    },
+    "All plays that month" : {
+
+    },
+    "All plays, %@" : {
+
+    },
+    "All Time" : {
+
+    },
+    "Artists" : {
+
+    },
+    "At Least" : {
+
+    },
+    "By" : {
+
+    },
+    "By Month" : {
+
+    },
+    "By Year" : {
+
+    },
+    "Calendar" : {
+
+    },
+    "Calendar of %@" : {
+
+    },
+    "Cancelling…" : {
+
+    },
+    "Changes" : {
+
+    },
+    "Copy" : {
+      "comment" : "A button that copies the report as Markdown."
+    },
+    "Dated" : {
+
+    },
+    "Day" : {
+
+    },
+    "Drift" : {
+
+    },
+    "End of %@" : {
+
+    },
+    "Ending" : {
+
+    },
+    "Estimate the plays that have no time in By Year and By Month" : {
+
+    },
+    "Estimated" : {
+
+    },
+    "Every" : {
+
+    },
+    "Export…" : {
+      "comment" : "A button that saves the report as Markdown."
+    },
+    "From" : {
+
+    },
+    "Grid" : {
+
+    },
+    "Hours" : {
+
+    },
+    "In %@, %lld songs were added in bulk, probably when the library was first set up. The scale leaves them out so the other years can be read, and its bar is cut with the real number on top." : {
+      "comment" : "A note under a chart with one cut bar, of the first year. The first variable is a year; the second is a number of songs.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "In %1$@, %2$lld songs were added in bulk, probably when the library was first set up. The scale leaves them out so the other years can be read, and its bar is cut with the real number on top."
+          }
+        }
+      }
+    },
+    "In %@, %lld songs were added in bulk, probably when the library was first set up. The scale leaves them out so the other years can be read, and their bars are cut with the real number on top." : {
+      "comment" : "A note under a chart with several cut bars, the first year among them. The first variable is a list of years; the second is a number of songs.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "In %1$@, %2$lld songs were added in bulk, probably when the library was first set up. The scale leaves them out so the other years can be read, and their bars are cut with the real number on top."
+          }
+        }
+      }
+    },
+    "In %@, %lld songs were added in bulk. The scale leaves them out so the other years can be read, and its bar is cut with the real number on top." : {
+      "comment" : "A note under a chart with one cut bar. The first variable is a year; the second is a number of songs.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "In %1$@, %2$lld songs were added in bulk. The scale leaves them out so the other years can be read, and its bar is cut with the real number on top."
+          }
+        }
+      }
+    },
+    "In %@, %lld songs were added in bulk. The scale leaves them out so the other years can be read, and their bars are cut with the real number on top." : {
+      "comment" : "A note under a chart with several cut bars. The first variable is a list of years; the second is a number of songs.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "In %1$@, %2$lld songs were added in bulk. The scale leaves them out so the other years can be read, and their bars are cut with the real number on top."
+          }
+        }
+      }
+    },
+    "In Bulk" : {
+      "comment" : "The heading of the column of the songs of a year that were added in bulk."
+    },
+    "Lately" : {
+
+    },
+    "Month" : {
+
+    },
+    "Music" : {
+      "comment" : "The heading of the column of how long the songs of a year play."
+    },
+    "Name" : {
+
+    },
+    "New Artists" : {
+      "comment" : "The heading of the column of the artists whose first song was added in a year."
+    },
+    "No plays" : {
+
+    },
+    "No Plays" : {
+
+    },
+    "No Songs Added" : {
+      "comment" : "The title shown when the archive has no songs added."
+    },
+    "Not Enough History" : {
+
+    },
+    "On This Date" : {
+
+    },
+    "Over Time" : {
+
+    },
+    "Period" : {
+
+    },
+    "Place" : {
+
+    },
+    "place %lld in %@, %@ plays" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "place %1$lld in %2$@, %3$@ plays"
+          }
+        }
+      }
+    },
+    "place %lld in %@, below the chart, %@ plays" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "place %1$lld in %2$@, below the chart, %3$@ plays"
+          }
+        }
+      }
+    },
+    "Play Time" : {
+
+    },
+    "Played Less" : {
+
+    },
+    "Played More" : {
+
+    },
+    "Plays" : {
+      "comment" : "The label of the axis of a chart of the times that songs were played."
+    },
+    "Plays by day, %@" : {
+
+    },
+    "Plays each year" : {
+      "comment" : "The title of a chart of the times that songs were played in each year."
+    },
+    "Plays from January 1 through %@, by year" : {
+
+    },
+    "plays in a month" : {
+
+    },
+    "Report" : {
+
+    },
+    "Show" : {
+      "comment" : "The label of the picker of what the report shows."
+    },
+    "Show the snapshots in By Year" : {
+
+    },
+    "Snapshots" : {
+
+    },
+    "Snapshots Too Far Apart" : {
+
+    },
+    "so far" : {
+
+    },
+    "Songs" : {
+      "comment" : "The heading of the column of the songs added in a year.\nThe label of the axis of a chart of the songs added to the library."
+    },
+    "Songs added each year" : {
+      "comment" : "The title of a chart of the songs added to the library in each year."
+    },
+    "Start of the history" : {
+
+    },
+    "Striped plays are an estimate. Music did not date them, so they are spread evenly over the time since the snapshot before them or since the song was added. Where snapshots are months or years apart, the months are the model and not what was played, and the seasons are flattened." : {
+
+    },
+    "Striped plays are an estimate. Music did not date them, so they are spread over the time since the snapshot before them or since the song was added. A year that has snapshots far apart is less sure." : {
+
+    },
+    "The %lld most played %@ of %@, and their plays in each month." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The %1$lld most played %2$@ of %3$@, and their plays in each month."
+          }
+        }
+      }
+    },
+    "The archive has no songs with a date added." : {
+      "comment" : "Why the report of the songs added is empty."
+    },
+    "The Days Before" : {
+
+    },
+    "The history shown has %lld complete %@, and a trend needs %lld. Choose fewer, half-years, or an earlier start in the settings." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The history shown has %1$lld complete %2$@, and a trend needs %3$lld. Choose fewer, half-years, or an earlier start in the settings."
+          }
+        }
+      }
+    },
+    "The history shown starts after %@. Choose fewer days, a later end, or an earlier start in the settings." : {
+
+    },
+    "The months have the %@ plays that have a time and an estimate of %@ more." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The months have the %1$@ plays that have a time and an estimate of %2$@ more."
+          }
+        }
+      }
+    },
+    "The months have the %@ plays that have a time. %@ more (%@) are not placed, because Music does not say when they were played." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The months have the %1$@ plays that have a time. %2$@ more (%3$@) are not placed, because Music does not say when they were played."
+          }
+        }
+      }
+    },
+    "The snapshots around %@ are more than %lld days apart, so too many of its plays have no time. Choose another end, or compare with the days before." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The snapshots around %1$@ are more than %2$lld days apart, so too many of its plays have no time. Choose another end, or compare with the days before."
+          }
+        }
+      }
+    },
+    "There are no plays in the history that is shown." : {
+
+    },
+    "There are no plays in these days in the history that is shown." : {
+
+    },
+    "There are no plays with a time in the history that is shown." : {
+
+    },
+    "To Date" : {
+
+    },
+    "Today" : {
+
+    },
+    "Top" : {
+
+    },
+    "Total" : {
+
+    },
+    "Wait After Adding" : {
+
+    },
+    "Year" : {
+      "comment" : "The heading of the column of the years.\nThe name of the axis of the years of a chart."
+    },
+    "Years" : {
+      "comment" : "A choice of the report of the songs added: the songs added each year."
+    }
+  },
+  "version" : "1.0"
+}
