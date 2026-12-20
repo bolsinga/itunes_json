@@ -19,7 +19,7 @@ The git history of `itunes.json` is the long-lived record of listening history. 
 - The real root command is `Sources/iTunes/Program.swift` (`Program`, an `AsyncParsableCommand`). Its subcommands are `BackupCommand` and `ArchiveCommand`. `defaultSubcommand` is `BackupCommand`, so `tunes --json-git ...` and `tunes backup ...` are equivalent.
 - Dependencies are all pinned with `exact:`: swift-argument-parser, GitLibrary (bolsinga), PackageBuildInfo (bolsinga) and swift-collections.
 - `PackageBuildInfoPlugin` runs as a build plugin on `iTunesArchive`. `Sources/iTunesArchive/Version.swift` exposes `iTunesVersion = PackageBuild.info.version`. This version string goes into every commit message.
-- Nothing is localized, and the package has no resources.
+- The command line tools are not localized. The window's `iTunesUI` target is, with a String Catalog that is the package's only resource (issue #1086).
 - On Linux (CI job `linux`), `iTunesLibrary` and `MusicKit` do not exist, so `canImport` guards leave them out and `--itunes` and `--musickit` throw. SQLite comes from the `CSQLite` system library target (`libsqlite3-dev`), and logging from the `Logger+Linux.swift` shim over swift-log.
 - Tests are in `Tests/iTunes` and use Swift Testing (`import Testing`).
 

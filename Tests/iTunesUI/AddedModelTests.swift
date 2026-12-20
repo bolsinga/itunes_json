@@ -137,13 +137,13 @@ struct AddedModelTests {
     let summary = AddedWording.summary(of: year, locale: english)
     #expect(summary == "1,204 songs, 96 albums, 1 new artist, 3 days, 4 hours of music")
     #expect(
-      AddedWording.soFar(AdditionsSoFar(year: 2026, songs: 1, lastYearSongs: 210))
+      AddedWording.soFar(AdditionsSoFar(year: 2026, songs: 1, lastYearSongs: 210), locale: english)
         == "1 song so far this year; 210 by this date last year")
     let tooltip = try #require(AddedWording.tooltip(for: "2019", in: [year], locale: english))
     #expect(tooltip.lines.first == "1,204 songs added")
-    #expect(AddedWording.tooltip(for: "2020", in: [year]) == nil)
-    #expect(ListeningWording(measure: .additions).unit == "Songs")
-    #expect(ListeningWording(measure: .plays).count(1) == "1 play")
+    #expect(AddedWording.tooltip(for: "2020", in: [year], locale: english) == nil)
+    #expect(ListeningWording(measure: .additions, locale: english).unit == "Songs")
+    #expect(ListeningWording(measure: .plays, locale: english).count(1) == "1 play")
   }
 
   @Test func theMarkdownHasTheYearsNewestFirst() {
@@ -160,7 +160,8 @@ struct AddedModelTests {
     #expect(lines[2] == "5 songs so far this year; 7 by this date last year")
     #expect(lines[6] == "| 2004 | 5 | 0 | 1 | 0 | 0 hours |")
     #expect(lines[7] == "| 2003 | 210 | 200 | 2 | 1 | 1 hour |")
-    #expect(lines[9].hasPrefix("- In Bulk: Added in bulk (100+ songs in a day"))
+    #expect(
+      lines[9] == "- Added in bulk (100+ songs in a day, and at least 2% of the library then)")
     #expect(!markdown.localizedCaseInsensitiveContains("play"))
   }
 
@@ -196,27 +197,27 @@ struct AddedModelTests {
   }
 
   @Test func theBulkWordsSayHowManyAndOnHowManyDays() throws {
-    #expect(AddedWording.bulk(of: year(2004, songs: 10)) == nil)
+    #expect(AddedWording.bulk(of: year(2004, songs: 10), locale: english) == nil)
     #expect(
-      AddedWording.bulk(of: year(2004, songs: 2_731, bulk: 2_034, days: 12))
+      AddedWording.bulk(of: year(2004, songs: 2_731, bulk: 2_034, days: 12), locale: english)
         == "2,034 added in bulk, on 12 days")
     #expect(
-      AddedWording.bulk(of: year(2005, songs: 721, bulk: 149, days: 1))
+      AddedWording.bulk(of: year(2005, songs: 721, bulk: 149, days: 1), locale: english)
         == "149 added in bulk, on 1 day")
     let cut = [
       year(2003, songs: 4_129, bulk: 4_129, days: 2),
       year(2004, songs: 2_731, bulk: 2_034, days: 12),
     ]
-    let note = try #require(AddedWording.cutNote(cut, first: 2003))
+    let note = try #require(AddedWording.cutNote(cut, first: 2003, locale: english))
     #expect(
       note.hasPrefix(
         "In 2003 and 2004, 6,163 songs were added in bulk, probably when the library was first set up."
       ))
     #expect(note.contains("their bars are cut"))
-    let later = try #require(AddedWording.cutNote([cut[1]], first: 2003))
+    let later = try #require(AddedWording.cutNote([cut[1]], first: 2003, locale: english))
     #expect(!later.contains("first set up") && later.contains("its bar is cut"))
-    #expect(AddedWording.cutNote([], first: 2003) == nil)
-    let tooltip = try #require(AddedWording.tooltip(for: "2004", in: cut))
+    #expect(AddedWording.cutNote([], first: 2003, locale: english) == nil)
+    let tooltip = try #require(AddedWording.tooltip(for: "2004", in: cut, locale: english))
     #expect(tooltip.lines.last == "2,034 added in bulk, on 12 days")
   }
 }

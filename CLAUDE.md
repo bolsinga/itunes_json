@@ -23,7 +23,13 @@ Swift package that snapshots the Music library to JSON, commits each snapshot to
 
 - Strict Swift 6 concurrency. Anything crossing tasks is `Sendable`. `Database` is an `actor`. Streams use `AsyncThrowingStream.makeStream()` fed from `Task.detached`. No Combine.
 - Logging: each file declares `fileprivate static let x = Logger(category:)`. Contexts carry a `loggingToken`.
-- Nothing is localized. Command names and help strings are plain strings, and the package has no resources.
+- The command line tools are not localized. In `tunes`, `iTunes` and `iTunesArchive`, command names, help strings and output are plain English strings.
+- The window is localized (issue #1086). `iTunesUI` has `Localizable.xcstrings`, its only resource, and the package's `defaultLocalization` is `en`. A build in Xcode adds new strings to the catalog. Added follows the rules below, and the other reports move to them in the next pull requests of #1086; new and changed code follows them now.
+  - A package looks up strings in the app's bundle unless told otherwise, so every string names the bundle: `Text("Copy", bundle: #bundle, comment: …)` and `LocalizedStringResource("…", locale: locale, bundle: #bundle, comment: …)`. Without `#bundle` the string stays English, with no error.
+  - Wording functions take a `locale: Locale` (views pass `@Environment(\.locale)`, the Markdown its own `locale`) and look their words up in it. Every string has a comment for the translator.
+  - Counts go through the shared format styles in `CountFormatStyle.swift` (`.songs`, `.plays`, `.albums`, `.newArtists`, `.days`, `.musicTime`), whose plurals are catalog variations. Never pick a plural with `count == 1 ?` or by adding "s".
+  - A sentence is one localized string with its values in it, never pieces joined with `+` or `joined`. Lists use `.list(type:)`, percentages `.percent`, and Markdown tables `MarkdownTable`.
+  - Tests pin the locale (`en_US`) so they do not depend on the machine.
 - Tests do not use `Task.sleep`, because timing makes them flaky. Wait on a signal instead, such as a gate or an `AsyncStream`. See `Tests/iTunesArchive/ArchiveEngineTestSupport.swift`.
 - Use 2-space indentation (matches existing files).
 

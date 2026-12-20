@@ -9,7 +9,7 @@ import Foundation
 import iTunesArchive
 
 /// Formats the songs added each year as a Markdown heading, the note of this year so far, a table
-/// of the years, newest first, and the notes.
+/// of the years, newest first, and the notes, in the words and numbers of `locale`.
 ///
 ///     AddedMarkdown().format(AddedMarkdown.Input(years: years, soFar: soFar))
 public struct AddedMarkdown: FormatStyle, Sendable {
@@ -29,26 +29,74 @@ public struct AddedMarkdown: FormatStyle, Sendable {
     self.locale = locale
   }
 
+  public func locale(_ locale: Locale) -> Self {
+    var style = self
+    style.locale = locale
+    return style
+  }
+
   public func format(_ input: Input) -> String {
-    var lines = ["# \(AddedWording.title)"]
+    var lines = ["# \(AddedWording.title(locale: locale))"]
     if let soFar = input.soFar {
-      lines += ["", AddedWording.soFar(soFar)]
+      lines += ["", AddedWording.soFar(soFar, locale: locale)]
     }
-    lines += [
-      "", "| Year | Songs | In Bulk | Albums | New Artists | Music |",
-      "|---|---:|---:|---:|---:|---|",
-    ]
+    var table = MarkdownTable(columns: [
+      .init(
+        words(
+          LocalizedStringResource(
+            "Year", bundle: #bundle, comment: "The heading of the column of the years."))),
+      .init(
+        words(
+          LocalizedStringResource(
+            "Songs", bundle: #bundle,
+            comment: "The heading of the column of the songs added in a year.")),
+        alignment: .trailing),
+      .init(
+        words(
+          LocalizedStringResource(
+            "In Bulk", bundle: #bundle,
+            comment: "The heading of the column of the songs of a year that were added in bulk.")),
+        alignment: .trailing),
+      .init(
+        words(
+          LocalizedStringResource(
+            "Albums", bundle: #bundle,
+            comment: "The heading of the column of the albums added in a year.")),
+        alignment: .trailing),
+      .init(
+        words(
+          LocalizedStringResource(
+            "New Artists", bundle: #bundle,
+            comment:
+              "The heading of the column of the artists whose first song was added in a year.")),
+        alignment: .trailing),
+      .init(
+        words(
+          LocalizedStringResource(
+            "Music", bundle: #bundle,
+            comment: "The heading of the column of how long the songs of a year play."))
+      ),
+    ])
+    let number = IntegerFormatStyle<Int>(locale: locale)
     for year in input.years.reversed() {
-      let music = AddedWording.time(year.duration, locale: locale)
-      lines.append(
-        "| \(year.year) | \(year.songs.formatted()) | \(year.bulkSongs.formatted()) | \(year.albums.formatted()) | \(year.newArtists.formatted()) | \(music) |"
-      )
+      table.append([
+        String(year.year), year.songs.formatted(number), year.bulkSongs.formatted(number),
+        year.albums.formatted(number), year.newArtists.formatted(number),
+        year.duration.formatted(.musicTime.locale(locale)),
+      ])
     }
-    lines.append("")
+    lines += [""] + table.lines + [""]
     if input.years.contains(where: { $0.bulkSongs > 0 }) {
-      lines.append("- In Bulk: \(AddedWording.bulkLegend).")
+      lines.append("- \(AddedWording.bulkLegend(locale: locale))")
     }
-    lines += AddedWording.notes.map { "- \($0)" }
+    lines += AddedWording.notes(locale: locale).map { "- \($0)" }
     return lines.joined(separator: "\n")
+  }
+
+  /// The words of a resource in `locale`.
+  private func words(_ resource: LocalizedStringResource) -> String {
+    var resource = resource
+    resource.locale = locale
+    return String(localized: resource)
   }
 }
