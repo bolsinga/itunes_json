@@ -38,17 +38,30 @@ public struct ItemChange: Sendable, Hashable, Identifiable {
   }
 }
 
+/// What the plays lately are compared with (RFC 0008, Step 3).
+public enum ChangeBaseline: String, Sendable, Hashable, CaseIterable {
+  /// The same number of days just before.
+  case daysBefore
+  /// The same days a year earlier.
+  case yearEarlier
+}
+
 /// The artists or albums that are played clearly more, or clearly less, lately than before.
 public struct RisingAndFalling: Sendable, Hashable {
   public var subject: RankingSubject
-  /// The days before, and the same number of days lately. They end at the start of today, or at
-  /// the end of the day of the last snapshot when that is earlier, since plays after it are not
-  /// known yet.
+  /// What the plays lately are compared with.
+  public var baseline: ChangeBaseline
+  /// The days of the baseline, and the same number of days lately. Lately ends at the start of
+  /// today, or at the end of the day of the last snapshot when that is earlier, since plays after
+  /// it are not known yet. The baseline is the days just before, or the same days a year earlier.
   public var before: DateInterval
   public var lately: DateInterval
   /// Whether the window before starts before the history does, so that its plays are too few and
   /// everything would look like it rose. Nothing is rising or falling then.
   public var isTruncated: Bool
+  /// Whether the snapshots around the days a year earlier are too far apart for the plays that
+  /// have no time to be spread well into them. Nothing is rising or falling then.
+  public var isSparse: Bool
   /// How many times more the plays vary than if each were independent of the others, as an
   /// album played through does: the Pearson χ² of the dated plays of each item on each day, over
   /// its degrees of freedom, and at least 1. The plays are divided by it before they are compared.
@@ -73,15 +86,18 @@ public struct RisingAndFalling: Sendable, Hashable {
   public var unsureFalling: Int
 
   public init(
-    subject: RankingSubject, before: DateInterval, lately: DateInterval, isTruncated: Bool = false,
+    subject: RankingSubject, baseline: ChangeBaseline = .daysBefore, before: DateInterval,
+    lately: DateInterval, isTruncated: Bool = false, isSparse: Bool = false,
     dispersion: Double = 1, beforePlays: Double,
     latelyPlays: Double, estimatedShare: Double, prior: GammaPrior?, level: Double,
     rising: [ItemChange], falling: [ItemChange], unsureRising: Int, unsureFalling: Int
   ) {
     self.subject = subject
+    self.baseline = baseline
     self.before = before
     self.lately = lately
     self.isTruncated = isTruncated
+    self.isSparse = isSparse
     self.dispersion = dispersion
     self.beforePlays = beforePlays
     self.latelyPlays = latelyPlays
@@ -101,6 +117,10 @@ extension ListeningHistory {
   /// Step 3).
   public static let changeLevel = 0.99
 
+  /// The most days apart that the snapshots around the days a year earlier can be. Past it, the
+  /// plays that have no time are spread too thinly to compare (RFC 0008, Step 3).
+  public static let yearEarlierSnapshotGap = 35
+
   /// The artists or albums whose share of the plays is clearly higher, or clearly lower, in the
   /// last `days` days than in the `days` days before. Both windows end at the start of the day of
   /// `ending`, in the time zone of the policy, so that day is the first one after them. They end at
@@ -108,6 +128,9 @@ extension ListeningHistory {
   /// at the end of the day of the last snapshot when that is earlier still. With no `ending`, they
   /// end at `now`. Any day can be the end, such as January 1 for the windows through the end of a
   /// year.
+  ///
+  /// The baseline is the `days` days before, or the same days a year earlier. A year earlier needs `days` to be less than a year, and the
+  /// snapshots around it no more than `yearEarlierSnapshotGap` days apart.
   ///
   /// The plays of an item are its dated plays in a window, and its plays that have no time spread
   /// over the time they were played in (Step 2) as far as that falls in the window. Its rate is its
@@ -121,15 +144,26 @@ extension ListeningHistory {
   /// plays would, and a range for independent plays is much too narrow. The plays are divided by
   /// their dispersion before they are compared, which widens every range by its square root.
   public func risingAndFalling(
-    by subject: RankingSubject, days: Int, ending: Date? = nil, now: Date = .now
+    by subject: RankingSubject, days: Int, against baseline: ChangeBaseline = .daysBefore,
+    ending: Date? = nil, now: Date = .now
   ) -> RisingAndFalling {
     let calendar = calendar
     let end = min(
       calendar.startOfDay(for: ending ?? now), calendar.startOfDay(for: now),
       endOfLastSnapshot(in: calendar) ?? .distantFuture)
     let middle = calendar.date(byAdding: .day, value: -days, to: end) ?? end
-    let start = calendar.date(byAdding: .day, value: -days, to: middle) ?? middle
-    let buckets = EstimateBuckets(starts: [start, middle, end])
+    // The baseline is the window before. A year earlier, the time between it and lately is a
+    // bucket of its own whose plays are left out.
+    let baselineEnd =
+      baseline == .yearEarlier ? (calendar.date(byAdding: .year, value: -1, to: end) ?? end) : end
+    let start =
+      baseline == .yearEarlier
+      ? (calendar.date(byAdding: .day, value: -days, to: baselineEnd) ?? baselineEnd)
+      : (calendar.date(byAdding: .day, value: -days, to: middle) ?? middle)
+    let beforeEnd = baseline == .yearEarlier ? min(baselineEnd, middle) : middle
+    let buckets = EstimateBuckets(
+      starts: beforeEnd < middle ? [start, beforeEnd, middle, end] : [start, middle, end])
+    let latelyBucket = buckets.count - 1
 
     var before = [Double](repeating: 0, count: itemCount(of: subject))
     var lately = before
@@ -141,10 +175,18 @@ extension ListeningHistory {
     // A span ends at its dated play, so a row before the start has nothing in the windows.
     for row in firstRow(notBefore: start)..<count {
       let item = key(of: songIndices[row], by: subject)
-      func add(_ window: Int, _ plays: Double) {
-        if window == 0 { before[item] += plays } else { lately[item] += plays }
+      /// Adds plays to a bucket that is a window, and returns whether it is one.
+      @discardableResult func add(_ bucket: Int, _ plays: Double) -> Bool {
+        if bucket == 0 {
+          before[item] += plays
+        } else if bucket == latelyBucket {
+          lately[item] += plays
+        } else {
+          return false
+        }
+        return true
       }
-      let inside = dates[row] < end
+      let inside = dates[row] < end && (dates[row] < beforeEnd || dates[row] >= middle)
       if inside {
         add(buckets.index(of: dates[row]), 1)
         // A day with a change to daylight saving is 23 or 25 hours, so the days are rounded.
@@ -156,9 +198,8 @@ extension ListeningHistory {
       let others = Double(plays[row] - 1)
       guard others > 0 else { continue }
       if let span = spans[row] {
-        buckets.spread(others, over: span) { window, share in
-          add(window, share)
-          estimated += share
+        buckets.spread(others, over: span) { bucket, share in
+          if add(bucket, share) { estimated += share }
         }
       } else if inside {
         add(buckets.index(of: dates[row]), others)
@@ -171,9 +212,13 @@ extension ListeningHistory {
     let items = before.indices.filter { before[$0] > 0 || lately[$0] > 0 }
     let historyStart = policy.since == .distantPast ? dates.first : policy.since
     let isTruncated = historyStart.map { start < $0 } ?? true
+    let isSparse =
+      baseline == .yearEarlier
+      && (beforeEnd > middle
+        || hasSparseSnapshots(around: DateInterval(start: start, end: beforeEnd)))
     let dispersion = Self.dispersion(daily, dayTotals: dayTotals)
     let prior =
-      latelyPlays > 0 && !isTruncated
+      latelyPlays > 0 && !isTruncated && !isSparse
       ? GammaPoisson.fit(
         counts: items.map { before[$0] / dispersion }, plays: beforePlays / dispersion)
       : nil
@@ -214,8 +259,8 @@ extension ListeningHistory {
 
     let total = beforePlays + latelyPlays
     return RisingAndFalling(
-      subject: subject, before: DateInterval(start: start, end: middle),
-      lately: DateInterval(start: middle, end: end), isTruncated: isTruncated,
+      subject: subject, baseline: baseline, before: DateInterval(start: start, end: beforeEnd),
+      lately: DateInterval(start: middle, end: end), isTruncated: isTruncated, isSparse: isSparse,
       dispersion: dispersion, beforePlays: beforePlays,
       latelyPlays: latelyPlays, estimatedShare: total > 0 ? estimated / total : 0, prior: prior,
       level: Self.changeLevel, rising: rising, falling: falling, unsureRising: unsureRising,
@@ -232,6 +277,21 @@ extension ListeningHistory {
     return calendar.date(from: utc.dateComponents([.year, .month, .day], from: day)).flatMap {
       calendar.date(byAdding: .day, value: 1, to: $0)
     }
+  }
+
+  /// Whether the snapshots that a window falls between are more than `yearEarlierSnapshotGap` days
+  /// apart, or the window starts before the first snapshot, whose plays have no time back to the
+  /// dates added. The snapshots with no date are not counted.
+  func hasSparseSnapshots(around window: DateInterval) -> Bool {
+    let days = snapshotDates.compactMap { $0 }
+    guard let first = days.first else { return false }
+    if window.start < first { return true }
+    let gap = Double(Self.yearEarlierSnapshotGap) * 86_400
+    for (earlier, later) in zip(days, days.dropFirst())
+    where earlier < window.end && later > window.start && later.timeIntervalSince(earlier) > gap {
+      return true
+    }
+    return false
   }
 
   /// An item on a day of the windows.

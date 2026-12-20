@@ -91,12 +91,17 @@ struct ListeningChangesCalibrationTests {
 
   /// The share of the artists that are called rising or falling, over many days that the windows
   /// end on.
-  private func falseShare(of history: ListeningHistory, days: Int) -> Double {
+  private func falseShare(
+    of history: ListeningHistory, days: Int, against baseline: ChangeBaseline = .daysBefore
+  ) -> Double {
     var called = 0
     var asked = 0
-    for end in stride(from: 2 * days + 30, to: Self.days, by: 37) {
+    let first = baseline == .yearEarlier ? 366 + days + 30 : 2 * days + 30
+    for end in stride(from: first, to: Self.days, by: 37) {
       let result = history.risingAndFalling(
-        by: .artist, days: days, now: Self.epoch.addingTimeInterval(Double(end) * Self.day))
+        by: .artist, days: days, against: baseline,
+        now: Self.epoch.addingTimeInterval(Double(end) * Self.day))
+      #expect(result.prior != nil)
       called += result.rising.count + result.falling.count
       asked += Self.artistCount
     }
@@ -116,10 +121,10 @@ struct ListeningChangesCalibrationTests {
   // false calls down. The limit fails a range that is too narrow, or plays smeared across the edge
   // of a window.
 
-  @Test(arguments: [30, 90])
-  func whenNothingChangesFewChangesAreCalled(days: Int) {
-    let share = falseShare(of: history(seed: 1), days: days)
-    #expect(share < 0.01, "\(days) days: \(share)")
+  @Test(arguments: [30, 90], ChangeBaseline.allCases)
+  func whenNothingChangesFewChangesAreCalled(days: Int, baseline: ChangeBaseline) {
+    let share = falseShare(of: history(seed: 1), days: days, against: baseline)
+    #expect(share < 0.01, "\(days) days against \(baseline): \(share)")
   }
 
   @Test func anArtistPlayedThreeTimesAsOftenIsRising() {
