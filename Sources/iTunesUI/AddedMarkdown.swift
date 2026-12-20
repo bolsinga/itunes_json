@@ -35,15 +35,19 @@ public struct AddedMarkdown: FormatStyle, Sendable {
       lines += ["", AddedWording.soFar(soFar)]
     }
     lines += [
-      "", "| Year | Songs | Albums | New Artists | Music |", "|---|---:|---:|---:|---|",
+      "", "| Year | Songs | In Bulk | Albums | New Artists | Music |",
+      "|---|---:|---:|---:|---:|---|",
     ]
     for year in input.years.reversed() {
       let music = AddedWording.time(year.duration, locale: locale)
       lines.append(
-        "| \(year.year) | \(year.songs.formatted()) | \(year.albums.formatted()) | \(year.newArtists.formatted()) | \(music) |"
+        "| \(year.year) | \(year.songs.formatted()) | \(year.bulkSongs.formatted()) | \(year.albums.formatted()) | \(year.newArtists.formatted()) | \(music) |"
       )
     }
     lines.append("")
+    if input.years.contains(where: { $0.bulkSongs > 0 }) {
+      lines.append("- In Bulk: \(AddedWording.bulkLegend).")
+    }
     lines += AddedWording.notes.map { "- \($0)" }
     return lines.joined(separator: "\n")
   }

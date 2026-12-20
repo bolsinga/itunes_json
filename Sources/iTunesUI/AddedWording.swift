@@ -48,6 +48,30 @@ enum AddedWording {
     "\(words.count(soFar.songs)) so far this year; \(soFar.lastYearSongs.formatted()) by this date last year"
   }
 
+  /// "2,034 added in bulk, on 12 days", or nil when the year has none.
+  static func bulk(of year: YearAdditions) -> String? {
+    guard year.bulkSongs > 0 else { return nil }
+    let days = "\(year.bulkDays.formatted()) \(year.bulkDays == 1 ? "day" : "days")"
+    return "\(year.bulkSongs.formatted()) added in bulk, on \(days)"
+  }
+
+  /// What the dotted part of a bar is.
+  static let bulkLegend =
+    "Added in bulk (\(ListeningHistory.bulkSongs)+ songs in a day, and at least \(Int(ListeningHistory.bulkShare * 100))% of the library then)"
+
+  /// What a cut bar is, or nil when no bar is cut.
+  /// - Parameter first: The first year of the history, whose bulk days are when the library was
+  ///   probably set up.
+  static func cutNote(_ cut: [YearAdditions], first: Int?) -> String? {
+    guard !cut.isEmpty else { return nil }
+    let years = cut.map { String($0.year) }.formatted(.list(type: .and))
+    let songs = cut.reduce(0) { $0 + $1.bulkSongs }
+    let setUp =
+      cut.contains { $0.year == first } ? ", probably when the library was first set up" : ""
+    return
+      "In \(years), \(songs.formatted()) songs were added in bulk\(setUp). The scale leaves them out so the other years can be read, and \(cut.count == 1 ? "its bar is" : "their bars are") cut with the real number on top."
+  }
+
   /// What the pointer on the bar of a year says.
   static func tooltip(for key: String, in years: [YearAdditions], locale: Locale = .current)
     -> ChartTooltipContent?
@@ -58,7 +82,7 @@ enum AddedWording {
         lines: [
           "\(words.count(year.songs)) added", albums(year.albums), newArtists(year.newArtists),
           music(year.duration, locale: locale),
-        ])
+        ] + [bulk(of: year)].compactMap { $0 })
     }
   }
 
