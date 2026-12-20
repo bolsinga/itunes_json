@@ -18,12 +18,14 @@ struct ListeningHistoryChangesTests {
 
   /// A history of artists with one song and one album each, from plays as `(artist, days before
   /// today, plays)`. A row with more than one play has its other plays after the snapshot before.
+  /// The history starts a year ago, so that both windows are in it.
   private func make(
     artists: Int, plays: [(artist: Int, daysAgo: Double, plays: Int)],
-    snapshots: [Double] = []
+    snapshots: [Double] = [], since: Double = 365
   ) -> ListeningHistory {
     var builder = ListeningHistory.Builder(
-      policy: .all(timeZone: .gmt),
+      policy: ListeningPolicy(
+        timeZone: .gmt, since: Self.today.addingTimeInterval(-since * Self.day)),
       songs: (0..<artists).map {
         ListeningHistory.Song(
           id: String($0), name: "s\($0)", duration: 1000, artist: $0, album: $0)
@@ -150,5 +152,83 @@ struct ListeningHistoryChangesTests {
     #expect(lows == lows.sorted(by: >))
     let highs = result.falling.map(\.range.upperBound)
     #expect(highs == highs.sorted())
+  }
+
+  @Test func aWindowBeforeTheStartOfTheHistoryIsTruncated() {
+    let plays = even(0, 10, over: 60)
+    let late = make(artists: 1, plays: plays, since: 45).risingAndFalling(
+      by: .artist, days: 30, now: Self.now)
+    #expect(late.isTruncated && late.prior == nil && late.rising.isEmpty)
+    let early = make(artists: 1, plays: plays, since: 60).risingAndFalling(
+      by: .artist, days: 30, now: Self.now)
+    #expect(!early.isTruncated)
+  }
+
+  @Test func theWindowsEndAtTheDayOfTheLastSnapshot() {
+    // The last snapshot was 10 days ago, so the windows end at the end of that day.
+    let history = make(artists: 1, plays: even(0, 10, over: 60, endingAgo: 11), snapshots: [10])
+    let result = history.risingAndFalling(by: .artist, days: 30, now: Self.now)
+    #expect(result.lately.end == Self.today.addingTimeInterval(-9 * Self.day))
+  }
+
+  @Test func theWindowsCanEndOnAnyEarlierDay() throws {
+    // Artist 0 rose in the 30 days that end 100 days ago, and nothing changed after.
+    var plays = [(artist: Int, daysAgo: Double, plays: Int)]()
+    for artist in 0..<10 { plays += even(artist, 100, over: 160) }
+    plays += even(0, 300, over: 30, endingAgo: 100)
+    let history = make(artists: 10, plays: plays)
+    let ending = Self.now.addingTimeInterval(-100 * Self.day)
+    let then = history.risingAndFalling(by: .artist, days: 30, ending: ending, now: Self.now)
+    #expect(then.lately.end == Self.today.addingTimeInterval(-100 * Self.day))
+    #expect(then.lately.duration == 30 * Self.day)
+    #expect(try #require(then.rising.first).id == 0)
+    let lately = history.risingAndFalling(by: .artist, days: 30, now: Self.now)
+    #expect(lately.rising.isEmpty)
+  }
+
+  @Test func theWindowsEndNoLaterThanToday() {
+    let history = make(artists: 1, plays: even(0, 10, over: 60))
+    let result = history.risingAndFalling(
+      by: .artist, days: 30, ending: Self.now.addingTimeInterval(10 * Self.day), now: Self.now)
+    #expect(result.lately.end == Self.today)
+  }
+
+  @Test func playsInRunsAreNotAChange() {
+    // Each artist is played as an album, 12 plays in a sitting, on days that fall at random in
+    // either window. With each play counted alone, these would be big changes.
+    var random = SplitMix64(state: 7)
+    var plays = [(artist: Int, daysAgo: Double, plays: Int)]()
+    for artist in 0..<40 {
+      for _ in 0..<3 {
+        let day = (random.unit() * 60).rounded(.down) + 0.5
+        for track in 0..<12 { plays.append((artist, day - Double(track) / 100, 1)) }
+      }
+    }
+    let result = make(artists: 40, plays: plays).risingAndFalling(
+      by: .artist, days: 30, now: Self.now)
+    #expect(result.dispersion > 5)
+    #expect(result.rising.isEmpty && result.falling.isEmpty)
+  }
+
+  @Test func evenPlaysHaveNoDispersion() {
+    var plays = [(artist: Int, daysAgo: Double, plays: Int)]()
+    for artist in 0..<10 { plays += even(artist, 60, over: 60) }
+    let result = make(artists: 10, plays: plays).risingAndFalling(
+      by: .artist, days: 30, now: Self.now)
+    #expect(result.dispersion == 1)
+  }
+
+  @Test(.timeLimit(.minutes(1)))
+  func aLargeLibraryIsFast() {
+    // 20,000 albums with a few plays each in the two windows. It takes a fraction of a second in a
+    // debug build, since a range with 1 well inside it is not worked out exactly.
+    var random = SplitMix64(state: 11)
+    var plays = [(artist: Int, daysAgo: Double, plays: Int)]()
+    for album in 0..<20_000 {
+      for _ in 0..<(1 + Int(random.unit() * 4)) { plays.append((album, random.unit() * 180, 1)) }
+    }
+    let result = make(artists: 20_000, plays: plays).risingAndFalling(
+      by: .album, days: 90, now: Self.now)
+    #expect(result.prior != nil)
   }
 }

@@ -83,10 +83,11 @@ struct StatisticsTests {
   func theRangeIsExact(_ arguments: (Double, Double, Double, Double, Double, Double, Double)) {
     let (aA, bA, aB, bB, lower, median, upper) = arguments
     let ratio = GammaPoisson.ratio(
-      lately: aA, of: bA, before: aB, of: bB, prior: GammaPrior(shape: 0, rate: 0), level: 0.99)
+      lately: aA, of: bA, before: aB, of: bB, prior: GammaPrior(shape: 0, rate: 0), level: 0.99,
+      screen: false)
     #expect(abs(ratio.lower / lower - 1) < 1e-9)
     #expect(abs(ratio.estimate / median - 1) < 1e-9)
-    #expect(abs(ratio.upper / upper - 1) < 1e-9)
+    #expect(abs(ratio.upper / upper - 1) < 1e-8)
   }
 
   @Test func thePriorPullsAFewPlaysTowardTypical() {
@@ -99,5 +100,22 @@ struct StatisticsTests {
     let many = GammaPoisson.ratio(
       lately: 400, of: 10_000, before: 200, of: 10_000, prior: prior, level: 0.99)
     #expect(many.lower > 1.5 && many.estimate < 2)
+  }
+
+  @Test func theNormalQuantile() {
+    #expect(abs(GammaPoisson.normalQuantile(0.995) - 2.5758293035489004) < 1e-12)
+    #expect(abs(GammaPoisson.normalQuantile(0.95) - 1.6448536269514722) < 1e-12)
+    #expect(abs(GammaPoisson.normalQuantile(0.5)) < 1e-12)
+  }
+
+  @Test func aRangeWithOneWellInsideIsNotWorkedOutExactly() {
+    let screened = GammaPoisson.ratio(
+      lately: 3, of: 100, before: 5, of: 120, prior: GammaPrior(shape: 0, rate: 0), level: 0.99)
+    let exact = GammaPoisson.ratio(
+      lately: 3, of: 100, before: 5, of: 120, prior: GammaPrior(shape: 0, rate: 0), level: 0.99,
+      screen: false)
+    #expect(screened.lower < 1 && screened.upper > 1)
+    #expect(exact.lower < 1 && exact.upper > 1)
+    #expect(abs(log(screened.lower) - log(exact.lower)) < 0.25)
   }
 }

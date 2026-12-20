@@ -60,18 +60,56 @@ enum GammaPoisson {
   /// ratio with the probability `level`. The share of each window is Gamma(a, b), with
   /// a = shape + plays and b = rate + library plays, so b₁λ₁ / (b₁λ₁ + b₀λ₀) is Beta(a₁, a₀), and
   /// a quantile q of it is the ratio (b₀ / b₁) · q / (1 − q). The ratio is its median.
+  ///
+  /// The log of the ratio is close to normal, with the mean ψ(a₁) − ψ(a₀) − ln b₁ + ln b₀ and the
+  /// variance ψ′(a₁) + ψ′(a₀), which is cheap. On the log scale it is about 0.25 from the exact
+  /// range when the smaller shape is 3, 0.08 when it is 10 and 0.004 when it is 250, so within
+  /// 1/a. When the normal range has 1 inside it by more than that, the item is not a change and the
+  /// normal range is returned. Otherwise the exact quantiles are found, bracketed by the normal.
+  /// - Parameter screen: Whether a range with 1 well inside it may be the normal one.
   static func ratio(
     lately: Double, of latelyPlays: Double, before: Double, of beforePlays: Double,
-    prior: GammaPrior, level: Double
+    prior: GammaPrior, level: Double, screen: Bool = true
   ) -> Ratio {
     let shapeLately = prior.shape + lately
     let shapeBefore = prior.shape + before
     let scale = (prior.rate + beforePlays) / (prior.rate + latelyPlays)
-    func quantile(_ p: Double) -> Double {
-      let q = SpecialFunctions.inverseIncompleteBeta(p, shapeLately, shapeBefore)
-      return q >= 1 ? .infinity : scale * q / (1 - q)
-    }
     let tail = (1 - level) / 2
+    let z = normalQuantile(1 - tail)
+    let mean =
+      SpecialFunctions.digamma(shapeLately) - SpecialFunctions.digamma(shapeBefore) + log(scale)
+    let deviation =
+      (SpecialFunctions.trigamma(shapeLately) + SpecialFunctions.trigamma(shapeBefore))
+      .squareRoot()
+    let margin = min(0.5, 1 / min(shapeLately, shapeBefore))
+    if screen, mean - z * deviation < -margin, mean + z * deviation > margin {
+      return Ratio(
+        estimate: exp(mean), lower: exp(mean - z * deviation), upper: exp(mean + z * deviation))
+    }
+    /// The q of the Beta for a log of the ratio.
+    func q(_ logRatio: Double) -> Double {
+      let ratio = exp(logRatio) / scale
+      return ratio.isFinite ? ratio / (1 + ratio) : 1
+    }
+    func quantile(_ p: Double) -> Double {
+      let bracket = q(mean - 10 * deviation)...q(mean + 10 * deviation)
+      let found = SpecialFunctions.inverseIncompleteBeta(
+        p, shapeLately, shapeBefore, bracket: bracket)
+      return found >= 1 ? .infinity : scale * found / (1 - found)
+    }
     return Ratio(estimate: quantile(0.5), lower: quantile(tail), upper: quantile(1 - tail))
+  }
+
+  /// The p quantile of the standard normal, by bisection on the normal distribution function,
+  /// ½·erfc(−z/√2).
+  static func normalQuantile(_ p: Double) -> Double {
+    var low = -40.0
+    var high = 40.0
+    for _ in 0..<200 {
+      let middle = (low + high) / 2
+      guard middle > low, middle < high else { break }
+      if erfc(-middle / 2.0.squareRoot()) / 2 < p { low = middle } else { high = middle }
+    }
+    return (low + high) / 2
   }
 }
