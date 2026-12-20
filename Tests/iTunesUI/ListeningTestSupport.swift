@@ -36,15 +36,23 @@ actor Gate {
   }
 }
 
-/// Gives the history that it has for a policy, and records what it was asked.
+/// Gives the history that it has for a policy, and the songs added, and records what it was asked.
 actor StubReader: ArchiveReading {
   var histories: [ListeningPolicy: ListeningHistory] = [:]
   var gates: [ListeningPolicy: Gate] = [:]
   var failure: (any Error)?
   private(set) var asked: [ListeningPolicy] = []
+  /// The history of the songs added, with a gate of its own that holds only the next read. A read
+  /// gives the history that was set when it was asked for.
+  var additions: ListeningHistory?
+  var additionsGate: Gate?
+  /// The time zones that the songs added were asked for in.
+  private(set) var askedAdditions: [TimeZone] = []
 
   func set(_ history: ListeningHistory, for policy: ListeningPolicy) { histories[policy] = history }
   func hold(_ policy: ListeningPolicy, at gate: Gate) { gates[policy] = gate }
+  func setAdditions(_ history: ListeningHistory) { additions = history }
+  func holdAdditions(at gate: Gate) { additionsGate = gate }
   func fail(with error: any Error) { failure = error }
   func succeed() { failure = nil }
 
@@ -62,5 +70,17 @@ actor StubReader: ArchiveReading {
     if let failure { throw failure }
     if let gate = gates[policy] { await gate.wait() }
     return histories[policy] ?? ListeningHistory(policy: policy)
+  }
+
+  func additionsHistory(timeZone: TimeZone) async throws -> ListeningHistory {
+    askedAdditions.append(timeZone)
+    if let failure { throw failure }
+    let history =
+      additions ?? ListeningHistory(policy: .all(timeZone: timeZone), measure: .additions)
+    if let gate = additionsGate {
+      additionsGate = nil
+      await gate.wait()
+    }
+    return history
   }
 }

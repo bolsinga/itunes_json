@@ -11,13 +11,24 @@ import iTunesArchive
 /// The listening history of an archive, read once for the reports that share it. It keeps the
 /// histories of the last two policies and archives that were asked for, so that a report that
 /// uses all of the history and the others that use the history from a year can be shown one after
-/// another without a read each time. A third one lets go of the one asked for longest ago.
+/// another without a read each time. A third one lets go of the one asked for longest ago. The
+/// history of the songs added (RFC 0008, Step 7) has a place of its own, so that it does not push
+/// out a history of plays, or they it.
 @MainActor
 public final class ListeningHistoryStore {
   /// What the history is of.
   struct Source: Hashable {
+    let measure: ListeningMeasure
     let policy: ListeningPolicy
     let counts: ArchiveCounts?
+
+    /// The songs added are all of the history whatever the start is, so their policy is only the
+    /// time zone of the one asked for.
+    init(measure: ListeningMeasure = .plays, policy: ListeningPolicy, counts: ArchiveCounts?) {
+      self.measure = measure
+      self.policy = measure == .additions ? .all(timeZone: policy.timeZone) : policy
+      self.counts = counts
+    }
   }
 
   private struct Entry {
@@ -32,8 +43,13 @@ public final class ListeningHistoryStore {
   /// The newest first.
   private var entries = [Entry]()
   private var generations = 0
-  /// How many histories are kept.
-  static let capacity = 2
+  /// How many histories of a measure are kept.
+  static func capacity(of measure: ListeningMeasure) -> Int {
+    switch measure {
+    case .plays: 2
+    case .additions: 1
+    }
+  }
 
   public init(reader: any ArchiveReading) {
     self.reader = reader
@@ -43,10 +59,14 @@ public final class ListeningHistoryStore {
   /// the same one while it is read wait for the same read. A caller that is cancelled does not
   /// stop the read for the others, and throws `CancellationError` when the read is done. A read
   /// that fails is not kept, so the next call reads again.
+  /// - Parameter measure: The plays, or the songs added, whose history has all of the time whatever
+  ///   the start of the policy is.
   /// - Parameter counts: What the archive had when the plays were asked for. A change of it reads
   ///   the history again.
-  func history(policy: ListeningPolicy, counts: ArchiveCounts?) async throws -> ListeningHistory {
-    let entry = entry(for: Source(policy: policy, counts: counts))
+  func history(
+    _ measure: ListeningMeasure = .plays, policy: ListeningPolicy, counts: ArchiveCounts?
+  ) async throws -> ListeningHistory {
+    let entry = entry(for: Source(measure: measure, policy: policy, counts: counts))
     let history: ListeningHistory
     do {
       history = try await entry.read.value
@@ -67,11 +87,21 @@ public final class ListeningHistoryStore {
     }
     generations += 1
     let policy = source.policy
-    let made = Entry(
-      source: source, generation: generations,
-      read: Task { [reader] in try await reader.listeningHistory(policy: policy) })
+    let read: Task<ListeningHistory, any Error> =
+      switch source.measure {
+      case .plays: Task { [reader] in try await reader.listeningHistory(policy: policy) }
+      case .additions:
+        Task { [reader] in try await reader.additionsHistory(timeZone: policy.timeZone) }
+      }
+    let made = Entry(source: source, generation: generations, read: read)
     entries.insert(made, at: 0)
-    if entries.count > Self.capacity { entries.removeLast(entries.count - Self.capacity) }
+    // The oldest of the measure goes when it has more than it keeps.
+    let measure = source.measure
+    if entries.count(where: { $0.source.measure == measure }) > Self.capacity(of: measure),
+      let oldest = entries.lastIndex(where: { $0.source.measure == measure })
+    {
+      entries.remove(at: oldest)
+    }
     return made
   }
 }

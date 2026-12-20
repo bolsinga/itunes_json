@@ -1,0 +1,72 @@
+//
+//  AddedWording.swift
+//  itunes_json
+//
+//  Created by Greg Bolsinga on 12/20/26.
+//
+
+import Foundation
+import iTunesArchive
+
+/// The words of the Added report (RFC 0008, Step 7), which counts songs and never says plays.
+enum AddedWording {
+  private static let words = ListeningWording(measure: .additions)
+
+  /// "1 album" or "3 albums".
+  static func albums(_ number: Int) -> String {
+    "\(number.formatted()) \(number == 1 ? "album" : "albums")"
+  }
+
+  /// "1 new artist" or "3 new artists".
+  static func newArtists(_ number: Int) -> String {
+    "\(number.formatted()) new \(number == 1 ? "artist" : "artists")"
+  }
+
+  /// "3 days, 4 hours", in whole hours.
+  static func time(_ milliseconds: Int, locale: Locale = .current) -> String {
+    Duration.milliseconds(milliseconds).formatted(
+      .units(
+        allowed: [.days, .hours], width: .wide, fractionalPart: .hide(rounded: .towardZero)
+      ).locale(locale))
+  }
+
+  /// "3 days, 4 hours of music".
+  static func music(_ milliseconds: Int, locale: Locale = .current) -> String {
+    "\(time(milliseconds, locale: locale)) of music"
+  }
+
+  /// "1,204 songs, 96 albums, 31 new artists, 3 days, 4 hours of music".
+  static func summary(of year: YearAdditions, locale: Locale = .current) -> String {
+    [
+      words.count(year.songs), albums(year.albums), newArtists(year.newArtists),
+      music(year.duration, locale: locale),
+    ].joined(separator: ", ")
+  }
+
+  /// "140 songs so far this year; 210 by this date last year".
+  static func soFar(_ soFar: AdditionsSoFar) -> String {
+    "\(words.count(soFar.songs)) so far this year; \(soFar.lastYearSongs.formatted()) by this date last year"
+  }
+
+  /// What the pointer on the bar of a year says.
+  static func tooltip(for key: String, in years: [YearAdditions], locale: Locale = .current)
+    -> ChartTooltipContent?
+  {
+    years.first { String($0.year) == key }.map { year in
+      ChartTooltipContent(
+        title: key,
+        lines: [
+          "\(words.count(year.songs)) added", albums(year.albums), newArtists(year.newArtists),
+          music(year.duration, locale: locale),
+        ])
+    }
+  }
+
+  /// The heading of the report.
+  static var title: String { words.eachYear }
+
+  static let notes = [
+    "A song is counted once, at the first date it was added, even when Music replaced it with another.",
+    "Albums and new artists are those whose first song was added in the year.",
+  ]
+}
