@@ -1,0 +1,201 @@
+//
+//  AddedView.swift
+//  itunes_json
+//
+//  Created by Greg Bolsinga on 12/20/26.
+//
+
+import Charts
+import SwiftUI
+import iTunesArchive
+
+/// What the Added report shows. More come with later steps.
+enum AddedShow: String, CaseIterable {
+  case years
+}
+
+/// The songs added to the library over time (RFC 0008, Step 7). It is of the whole history,
+/// whatever the start of the plays in the settings is.
+public struct AddedView: View {
+  /// A change of the archive or of the time zone reads again.
+  private struct LoadID: Hashable {
+    let timeZone: TimeZone
+    let counts: ArchiveCounts?
+  }
+
+  /// The start of the plays is for the whole app. Only its time zone is used here.
+  @AppStorage(ListeningSettings.sinceYearKey) private var sinceYear = ListeningSettings
+    .defaultSinceYear
+  /// This is per window, so it is `@SceneStorage`, and it is stored as its raw value.
+  @SceneStorage("added.show") private var show = AddedShow.years.rawValue
+
+  @Environment(\.copyMarkdown) private var copyMarkdown
+  @Environment(\.exportMarkdown) private var exportMarkdown
+
+  /// The color of the songs added, unless another is given. It is not the color of the plays, so
+  /// the report is not taken for one of them.
+  public static let defaultColor = Color.green
+
+  @State private var model: AddedModel
+  private let counts: ArchiveCounts?
+  private let color: Color
+
+  /// - Parameter color: The color of the songs added.
+  public init(
+    history: ListeningHistoryStore, counts: ArchiveCounts? = nil,
+    color: Color = AddedView.defaultColor
+  ) {
+    _model = State(initialValue: AddedModel(store: history))
+    self.counts = counts
+    self.color = color
+  }
+
+  private var policy: ListeningPolicy {
+    ListeningSettings.policy(sinceYear: sinceYear)
+  }
+
+  public var body: some View {
+    AddedContent(
+      years: model.years, soFar: model.soFar, measure: model.measure, failure: model.failure,
+      show: $show.showing { AddedShow.validRaw($0, fallback: .years) },
+      copy: copyMarkdown.map { action in { action.perform(markdown) } },
+      export: exportMarkdown.map { action in { action.perform(markdown) } },
+      color: color
+    )
+    .task(id: LoadID(timeZone: policy.timeZone, counts: counts)) {
+      await model.load(policy: policy, counts: counts)
+    }
+  }
+
+  private var markdown: String {
+    AddedMarkdown().format(AddedMarkdown.Input(years: model.years, soFar: model.soFar))
+  }
+}
+
+/// The controls and the chart, from values only.
+struct AddedContent: View {
+  let years: [YearAdditions]
+  let soFar: AdditionsSoFar?
+  /// The measure of the history shown, which the words come from, and nil until one is shown.
+  let measure: ListeningMeasure?
+  let failure: String?
+  /// The raw value of an `AddedShow`.
+  @Binding var show: String
+  let copy: (() -> Void)?
+  let export: (() -> Void)?
+  var color = AddedView.defaultColor
+
+  private var words: ListeningWording { ListeningWording(measure: measure ?? .additions) }
+
+  /// At most about 8 labels on the axis, so the years of a long history do not run into each other.
+  static func labelledYears(_ years: [YearAdditions]) -> [String] {
+    let step = max(1, (years.count + 7) / 8)
+    return years.enumerated().filter { $0.offset % step == 0 }.map { String($0.element.year) }
+  }
+
+  var body: some View {
+    VStack(spacing: 8) {
+      HStack {
+        // The picker is shown once there is more than one thing to show.
+        if AddedShow.allCases.count > 1 {
+          Picker("Show", selection: $show) {
+            ForEach(AddedShow.allCases, id: \.rawValue) { Text(name(of: $0)).tag($0.rawValue) }
+          }
+          .fixedSize()
+        }
+        if let copy, !years.isEmpty { Button("Copy", action: copy) }
+        if let export, !years.isEmpty { Button("Export…", action: export) }
+      }
+      if let failure {
+        Text(failure).foregroundStyle(.red)
+      }
+      if years.isEmpty {
+        if failure == nil {
+          ContentUnavailableView(
+            "No Songs Added", systemImage: "music.note.list",
+            description: Text("The archive has no songs with a date added."))
+        }
+      } else {
+        report
+      }
+    }
+  }
+
+  private func name(of show: AddedShow) -> String {
+    switch show {
+    case .years: "Years"
+    }
+  }
+
+  private var report: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text(words.eachYear).font(.headline)
+      if let soFar {
+        Text(AddedWording.soFar(soFar)).font(.callout)
+      }
+      Chart(years) { year in
+        BarMark(x: .value("Year", String(year.year)), y: .value(words.unit, year.songs))
+          .foregroundStyle(color)
+          .accessibilityLabel(String(year.year))
+          .accessibilityValue(AddedWording.summary(of: year))
+      }
+      .chartXAxis { AxisMarks(values: Self.labelledYears(years)) }
+      .chartYAxisLabel(words.unit)
+      .barHover { AddedWording.tooltip(for: $0, in: years) }
+      .frame(minHeight: 160, maxHeight: 280)
+      List(years.reversed()) { year in
+        HStack(alignment: .firstTextBaseline) {
+          Text(String(year.year)).monospacedDigit()
+          Spacer()
+          VStack(alignment: .trailing) {
+            Text(words.count(year.songs))
+            Text(
+              [
+                AddedWording.albums(year.albums), AddedWording.newArtists(year.newArtists),
+                AddedWording.music(year.duration),
+              ].joined(separator: ", ")
+            )
+            .font(.caption).foregroundStyle(.secondary)
+          }
+          .monospacedDigit()
+        }
+        .accessibilityElement(children: .combine)
+      }
+      VStack(alignment: .leading, spacing: 2) {
+        ForEach(AddedWording.notes, id: \.self) { Text($0) }
+      }
+      .font(.caption)
+      .foregroundStyle(.secondary)
+    }
+  }
+}
+
+private let sampleYears = [
+  YearAdditions(year: 2003, songs: 4_129, albums: 352, newArtists: 210, duration: 1_000_000_000),
+  YearAdditions(year: 2004, songs: 2_731, albums: 230, newArtists: 120, duration: 640_000_000),
+  YearAdditions(year: 2005, songs: 0, albums: 0, newArtists: 0, duration: 0),
+  YearAdditions(year: 2006, songs: 812, albums: 70, newArtists: 31, duration: 190_000_000),
+  YearAdditions(year: 2007, songs: 1_204, albums: 96, newArtists: 31, duration: 274_000_000),
+]
+
+#Preview("Added each year") {
+  AddedContent(
+    years: sampleYears, soFar: AdditionsSoFar(year: 2007, songs: 140, lastYearSongs: 210),
+    measure: .additions, failure: nil, show: .constant("years"), copy: {}, export: {}
+  )
+  .padding()
+}
+
+#Preview("Nothing added") {
+  AddedContent(
+    years: [], soFar: nil, measure: .additions, failure: nil, show: .constant("years"),
+    copy: nil, export: nil)
+}
+
+#Preview("Another color") {
+  AddedContent(
+    years: sampleYears, soFar: nil, measure: .additions, failure: nil, show: .constant("years"),
+    copy: nil, export: nil, color: .teal
+  )
+  .padding()
+}

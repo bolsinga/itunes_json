@@ -22,6 +22,7 @@ public struct ReportsView: View {
     case calendar
     case changes
     case longRun
+    case added
   }
 
   /// This is per window, so it is `@SceneStorage`, and it is stored as its raw value.
@@ -57,6 +58,7 @@ public struct ReportsView: View {
       case .calendar: YearCalendarView(history: history, counts: counts)
       case .changes: ChangesView(history: history, counts: counts)
       case .longRun: LongRunView(history: history, counts: counts)
+      case .added: AddedView(history: history, counts: counts)
       }
     }
   }
@@ -73,6 +75,7 @@ public struct ReportsView: View {
       Text("Calendar").tag(Report.calendar.rawValue)
       Text("Changes").tag(Report.changes.rawValue)
       Text("Drift").tag(Report.longRun.rawValue)
+      Text("Added").tag(Report.added.rawValue)
     }
   }
 }
