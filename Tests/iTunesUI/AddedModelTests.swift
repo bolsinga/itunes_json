@@ -193,7 +193,7 @@ struct AddedModelTests {
       AddedScale([year(2010, songs: 900, bulk: 300, days: 1), year(2011, songs: 700)]) == nil)
     // Nothing that is not in bulk leaves nothing to scale by.
     #expect(AddedScale([year(2003, songs: 4_000, bulk: 4_000, days: 1)]) == nil)
-    #expect(AddedScale([]) == nil)
+    #expect(AddedScale([YearAdditions]()) == nil)
   }
 
   @Test func theBulkWordsSayHowManyAndOnHowManyDays() throws {

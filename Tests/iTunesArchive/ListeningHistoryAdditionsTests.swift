@@ -253,4 +253,47 @@ struct ListeningHistoryAdditionsTests {
   @Test func anEmptyHistoryAddedNothingOnADate() throws {
     #expect(try history([]).addedOn(month: 12, day: 20, limit: 5).isEmpty)
   }
+
+  // MARK: Months
+
+  @Test func eachMonthCountsItsSongsAndTheAlbumsAndArtistsThatAreNew() throws {
+    let months = try history([
+      ("2002-12-31T00:00:00Z", 0), ("2003-01-05T00:00:00Z", 1), ("2003-03-01T00:00:00Z", 2),
+      ("2003-03-02T00:00:00Z", 3), ("2004-01-01T00:00:00Z", 0),
+    ]).addedMonths(of: 2003, now: try #require("2026-01-01T00:00:00Z".iso8601Date))
+    #expect(months.year == 2003 && months.months.count == 12)
+    #expect(months.months.map(\.month) == Array(1...12))
+    #expect(months.months.prefix(3).map(\.songs) == [1, 0, 2])
+    // Album 0 and artist 0 were first added in 2002.
+    #expect(months.months[0].albums == 0 && months.months[0].newArtists == 0)
+    // Albums 1 and 2 are new in March, and so is artist 1.
+    #expect(months.months[2].albums == 2 && months.months[2].newArtists == 1)
+    #expect(months.months[2].duration == 420_000)
+    #expect(months.songs == 3)
+    #expect(months.partialMonth == nil && months.firstMonth == nil)
+    #expect(months.pastMonths.count == 12)
+  }
+
+  @Test func theMonthOfNowIsPartialAndTheFirstMonthIsKnown() throws {
+    let now = try #require("2003-04-10T00:00:00Z".iso8601Date)
+    let months = try history([("2003-02-01T00:00:00Z", 0)]).addedMonths(of: 2003, now: now)
+    #expect(months.partialMonth == 4 && months.firstMonth == 2)
+    #expect(months.pastMonths.map(\.month) == [1, 2, 3, 4])
+  }
+
+  @Test func theMonthIsInTheTimeZoneOfTheHistory() throws {
+    // February in UTC, and still January in Los Angeles.
+    let rows = [("2003-02-01T05:00:00Z", 0)]
+    #expect(try history(rows).addedMonths(of: 2003).months[1].songs == 1)
+    let pacific = try #require(TimeZone(identifier: "America/Los_Angeles"))
+    #expect(try history(rows, timeZone: pacific).addedMonths(of: 2003).months[0].songs == 1)
+  }
+
+  @Test func aMonthHasTheSongsOfItsBulkDays() throws {
+    let rows =
+      Array(repeating: ("2003-01-04T01:00:00Z", 0), count: 100) + [("2003-02-01T00:00:00Z", 1)]
+    let months = try history(rows).addedMonths(of: 2003)
+    #expect(months.months.prefix(2).map(\.bulkSongs) == [100, 0])
+    #expect(months.months.prefix(2).map(\.bulkDays) == [1, 0])
+  }
 }

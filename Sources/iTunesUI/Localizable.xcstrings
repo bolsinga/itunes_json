@@ -99,6 +99,17 @@
     "%@ added earlier" : {
       "comment" : "The share of the plays of a year of songs added before the year before. The variable is a percentage."
     },
+    "%@ added in %@" : {
+      "comment" : "The songs added to the library in a year. The first variable is a number of songs, such as 1,204 songs; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ added in %2$@"
+          }
+        }
+      }
+    },
     "%@ added on %@." : {
       "comment" : "A note under the calendar of the songs added. The first variable is a number of songs, such as 1,204 songs; the second is a number of days, such as 85 days.",
       "localizations" : {
@@ -106,6 +117,20 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ added on %2$@."
+          }
+        }
+      }
+    },
+    "%@ added so far" : {
+      "comment" : "The songs added to the library in the month that is not over. The variable is a number of songs, such as 12 songs."
+    },
+    "%@ added so far in %@" : {
+      "comment" : "The songs added to the library in the year that is not over. The first variable is a number of songs, such as 140 songs; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ added so far in %2$@"
           }
         }
       }
@@ -435,7 +460,7 @@
       "comment" : "How many times as much, such as 1.4×. The variable is a number."
     },
     "%lld added in bulk, on %@" : {
-      "comment" : "The songs of a year that were added to the library in bulk. The first variable is a number of songs; the second is a number of days, such as 12 days.",
+      "comment" : "The songs of a year or a month that were added to the library in bulk. The first variable is a number of songs; the second is a number of days, such as 12 days.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -842,6 +867,9 @@
     "Albums" : {
       "comment" : "A choice to show albums.\nThe heading of the column of the albums added in a month.\nThe heading of the column of the albums added in a year."
     },
+    "Albums and new artists are those whose first song was added in the month." : {
+      "comment" : "A note under the chart of the songs added to the library in each month."
+    },
     "Albums and new artists are those whose first song was added in the year." : {
       "comment" : "A note under the chart of the songs added to the library."
     },
@@ -1160,6 +1188,28 @@
         }
       }
     },
+    "In %@, %lld songs were added in bulk, probably when the library was first set up. The scale leaves them out so the other months can be read, and its bar is cut with the real number on top." : {
+      "comment" : "A note under a chart of the months with one cut bar, of the first month of the library. The first variable is a month; the second is a number of songs.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "In %1$@, %2$lld songs were added in bulk, probably when the library was first set up. The scale leaves them out so the other months can be read, and its bar is cut with the real number on top."
+          }
+        }
+      }
+    },
+    "In %@, %lld songs were added in bulk, probably when the library was first set up. The scale leaves them out so the other months can be read, and their bars are cut with the real number on top." : {
+      "comment" : "A note under a chart of the months with several cut bars, the first month of the library among them. The first variable is a list of months; the second is a number of songs.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "In %1$@, %2$lld songs were added in bulk, probably when the library was first set up. The scale leaves them out so the other months can be read, and their bars are cut with the real number on top."
+          }
+        }
+      }
+    },
     "In %@, %lld songs were added in bulk, probably when the library was first set up. The scale leaves them out so the other years can be read, and its bar is cut with the real number on top." : {
       "comment" : "A note under a chart with one cut bar, of the first year. The first variable is a year; the second is a number of songs.",
       "localizations" : {
@@ -1178,6 +1228,28 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "In %1$@, %2$lld songs were added in bulk, probably when the library was first set up. The scale leaves them out so the other years can be read, and their bars are cut with the real number on top."
+          }
+        }
+      }
+    },
+    "In %@, %lld songs were added in bulk. The scale leaves them out so the other months can be read, and its bar is cut with the real number on top." : {
+      "comment" : "A note under a chart of the months with one cut bar. The first variable is a month; the second is a number of songs.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "In %1$@, %2$lld songs were added in bulk. The scale leaves them out so the other months can be read, and its bar is cut with the real number on top."
+          }
+        }
+      }
+    },
+    "In %@, %lld songs were added in bulk. The scale leaves them out so the other months can be read, and their bars are cut with the real number on top." : {
+      "comment" : "A note under a chart of the months with several cut bars. The first variable is a list of months; the second is a number of songs.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "In %1$@, %2$lld songs were added in bulk. The scale leaves them out so the other months can be read, and their bars are cut with the real number on top."
           }
         }
       }
@@ -1205,7 +1277,7 @@
       }
     },
     "In Bulk" : {
-      "comment" : "The heading of the column of the songs of a year that were added in bulk."
+      "comment" : "The heading of the column of the songs of a month that were added in bulk.\nThe heading of the column of the songs of a year that were added in bulk."
     },
     "Lately" : {
       "comment" : "The heading of the column of the plays lately, in a table of changes.\nThe label of the picker of how many of the latest days are compared."
@@ -1217,16 +1289,19 @@
       "comment" : "A note of the plays that are not counted. The variable is a number of plays, such as 120 plays."
     },
     "Month" : {
-      "comment" : "A choice to show the places in each month of a year.\nThe heading of the column of the months in a table.\nThe label of the months of a chart.\nThe label of the picker of the month of a date.\nThe label of the picker of the month of the day the years are compared through."
+      "comment" : "A choice to show the places in each month of a year.\nThe heading of the column of the months in a table.\nThe label of the months of a chart.\nThe label of the picker of the month of a date.\nThe label of the picker of the month of the day the years are compared through.\nThe name of the axis of the months of a chart."
+    },
+    "Months" : {
+      "comment" : "A choice of the report of the songs added: the songs added in each month of a year."
     },
     "Music" : {
-      "comment" : "The heading of the column of how long the songs of a year play."
+      "comment" : "The heading of the column of how long the songs of a month play.\nThe heading of the column of how long the songs of a year play."
     },
     "Name" : {
       "comment" : "The heading of the column of the names of artists or albums in a table.\nThe label of the artists or albums of a chart."
     },
     "New Artists" : {
-      "comment" : "The heading of the column of the artists whose first song was added in a year."
+      "comment" : "The heading of the column of the artists whose first song was added in a month.\nThe heading of the column of the artists whose first song was added in a year."
     },
     "New music or old favorites" : {
       "comment" : "The title of the report of the plays of each year by when their songs were added to the library."
@@ -1440,6 +1515,9 @@
     },
     "Songs added by day, %@" : {
       "comment" : "The title of the songs added to the library on each day of a year. The variable is a year."
+    },
+    "Songs added by month, %@" : {
+      "comment" : "The title of the songs added to the library in each month of a year. The variable is a year."
     },
     "Songs added each year" : {
       "comment" : "The title of a chart of the songs added to the library in each year."
