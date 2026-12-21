@@ -73,7 +73,7 @@ public struct OnThisDateView: View {
 }
 
 /// A month and a day, of any year. A month or day that is not one is today's.
-struct OnThisDate: Hashable {
+struct OnThisDate: Hashable, Codable, Sendable {
   var month: Int
   var day: Int
 
@@ -108,6 +108,32 @@ struct OnThisDate: Hashable {
         comment:
           "The title of what was played on a date in each year. The variable is a month and a day, such as December 6."
       ))
+  }
+}
+
+/// The pickers of the month and the day of a date.
+struct MonthDayPickers: View {
+  let date: OnThisDate
+  @Binding var month: Int
+  @Binding var day: Int
+
+  @Environment(\.locale) private var locale
+
+  var body: some View {
+    Picker(selection: $month) {
+      ForEach(1...12, id: \.self) {
+        Text(ReportWording.monthName($0, locale: locale)).tag($0)
+      }
+    } label: {
+      Text("Month", bundle: #bundle, comment: "The label of the picker of the month of a date.")
+    }
+    Picker(selection: $day) {
+      ForEach(1...OnThisDate.days(in: date.month), id: \.self) {
+        Text($0.formatted(.number.locale(locale))).tag($0)
+      }
+    } label: {
+      Text("Day", bundle: #bundle, comment: "The label of the picker of the day of a date.")
+    }
   }
 }
 
@@ -155,20 +181,7 @@ struct OnThisDateContent: View {
   var body: some View {
     VStack(spacing: 8) {
       HStack {
-        Picker(selection: $month) {
-          ForEach(1...12, id: \.self) {
-            Text(Self.monthName($0, timeZone: timeZone, locale: locale)).tag($0)
-          }
-        } label: {
-          Text("Month", bundle: #bundle, comment: "The label of the picker of the month of a date.")
-        }
-        Picker(selection: $day) {
-          ForEach(1...OnThisDate.days(in: date.month), id: \.self) {
-            Text($0.formatted(.number.locale(locale))).tag($0)
-          }
-        } label: {
-          Text("Day", bundle: #bundle, comment: "The label of the picker of the day of a date.")
-        }
+        MonthDayPickers(date: date, month: $month, day: $day)
         Picker(selection: $subject) {
           ForEach(RankingSubject.allCases, id: \.self) {
             Text(ReportWording.subjects($0, locale: locale)).tag($0.rawValue)
