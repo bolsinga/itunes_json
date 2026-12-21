@@ -1034,6 +1034,9 @@
     "Copy" : {
       "comment" : "A button that copies the report as Markdown."
     },
+    "Counted: %@ no longer in the library." : {
+      "comment" : "A note under the chart of the songs added: songs that were removed from the library are still counted. The variable is a number of songs, such as 312 songs."
+    },
     "Create Again" : {
       "comment" : "A button that creates the archive database again from every snapshot."
     },

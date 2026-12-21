@@ -22,13 +22,14 @@ package struct AdditionsHistoryQuery: Sendable {
   /// that it replaced, the albums and the artists, in that order. A song that a successor replaced
   /// is the same track under another ID (RFC 0005), so it is not counted again: the song that
   /// replaced it is counted once, at the earliest date added of them all. A song that was removed
-  /// from the library is counted, since this is what was added.
+  /// from the library is counted, since this is what was added, and is marked `gone`.
   package var statements: [(sql: String, arguments: [String: Database.Value])] {
     let current = "itunesid NOT IN (SELECT itunesid FROM successors)"
     return [
       (
         """
-        SELECT itunesid, name, duration, artistid, albumid FROM songs
+        SELECT itunesid, name, duration, artistid, albumid,
+        itunesid IN (SELECT itunesid FROM songsgone) AS gone FROM songs
         WHERE \(current)
         ORDER BY itunesid
         """, [:]
@@ -76,7 +77,8 @@ package struct AdditionsHistoryQuery: Sendable {
         ListeningHistory.Song(
           id: id, name: try row.string("name"), duration: try row.int("duration"),
           artist: names.artistIndices[try row.int("artistid")] ?? 0,
-          album: names.albumIndices[try row.int("albumid")] ?? 0, added: added))
+          album: names.albumIndices[try row.int("albumid")] ?? 0, added: added,
+          gone: try row.int("gone") != 0))
     }
 
     // The rows are in the order of their dates, and songs added at one time in the order of their

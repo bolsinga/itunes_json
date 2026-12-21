@@ -118,7 +118,8 @@ public struct AddedView: View {
       switch shown {
       case .years:
         AddedContent(
-          years: model.years, soFar: model.soFar, measure: model.measure, failure: model.failure,
+          years: model.years, soFar: model.soFar, gone: model.gone, measure: model.measure,
+          failure: model.failure,
           show: show, copy: copy, export: export, color: color)
       case .months:
         AddedMonthsContent(
@@ -167,7 +168,7 @@ public struct AddedView: View {
     switch shown {
     case .years:
       AddedMarkdown(locale: locale).format(
-        AddedMarkdown.Input(years: model.years, soFar: model.soFar))
+        AddedMarkdown.Input(years: model.years, soFar: model.soFar, gone: model.gone))
     case .months:
       monthsModel.months.map {
         AddedMonthsMarkdown(timeZone: policy.timeZone, locale: locale).format($0)
@@ -186,6 +187,8 @@ public struct AddedView: View {
 struct AddedContent: View {
   let years: [YearAdditions]
   let soFar: AdditionsSoFar?
+  /// The songs counted that are no longer in the library.
+  var gone = 0
   /// The measure of the history shown, which the words come from, and nil until one is shown.
   let measure: ListeningMeasure?
   let failure: String?
@@ -292,7 +295,7 @@ struct AddedContent: View {
         if let note = AddedWording.cutNote(cutYears, first: years.first?.year, locale: locale) {
           Text(note)
         }
-        ForEach(AddedWording.notes(locale: locale), id: \.self) { Text($0) }
+        ForEach(AddedWording.notes(gone: gone, locale: locale), id: \.self) { Text($0) }
       }
       .font(.caption)
       .foregroundStyle(.secondary)
@@ -351,7 +354,7 @@ private let sampleYears = [
 #Preview("Added each year") {
   AddedContent(
     years: sampleYears, soFar: AdditionsSoFar(year: 2007, songs: 140, lastYearSongs: 210),
-    measure: .additions, failure: nil, show: .constant("years"), copy: {}, export: {}
+    gone: 312, measure: .additions, failure: nil, show: .constant("years"), copy: {}, export: {}
   )
   .padding()
 }

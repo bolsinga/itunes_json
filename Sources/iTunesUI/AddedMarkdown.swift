@@ -16,10 +16,13 @@ public struct AddedMarkdown: FormatStyle, Sendable {
   public struct Input: Hashable, Sendable {
     public var years: [YearAdditions]
     public var soFar: AdditionsSoFar?
+    /// The songs counted that are no longer in the library.
+    public var gone: Int
 
-    public init(years: [YearAdditions], soFar: AdditionsSoFar?) {
+    public init(years: [YearAdditions], soFar: AdditionsSoFar?, gone: Int = 0) {
       self.years = years
       self.soFar = soFar
+      self.gone = gone
     }
   }
 
@@ -89,7 +92,7 @@ public struct AddedMarkdown: FormatStyle, Sendable {
     if input.years.contains(where: { $0.bulkSongs > 0 }) {
       lines.append("- \(AddedWording.bulkLegend(locale: locale))")
     }
-    lines += AddedWording.notes(locale: locale).map { "- \($0)" }
+    lines += AddedWording.notes(gone: input.gone, locale: locale).map { "- \($0)" }
     return lines.joined(separator: "\n")
   }
 

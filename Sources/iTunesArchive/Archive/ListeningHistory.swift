@@ -40,6 +40,9 @@ public struct ListeningHistory: Sendable, Equatable {
     /// The date the song was added, which is where the undated plays of its first snapshot start
     /// (RFC 0008, Step 2). nil when the archive has none.
     public var added: Date? = nil
+    /// Whether the song is no longer in the library (RFC 0005, `songsgone`). Only a history of
+    /// `ListeningMeasure.additions` says so.
+    public var gone = false
   }
 
   public struct Album: Sendable, Hashable {
