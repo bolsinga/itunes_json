@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+import iTunesArchive
 
 @testable import iTunesUI
 
@@ -35,6 +36,49 @@ struct LocalizationTests {
   @Test func theNumbersFollowTheLocale() {
     // There is no German in the catalog yet, so the words are English, and the number is German.
     #expect(1_204.formatted(.songs.locale(Locale(identifier: "de_DE"))) == "1.204 songs")
+  }
+
+  @Test func theSharedCountsAndWordsHaveTheirPlurals() {
+    #expect(1.formatted(.snapshots.locale(english)) == "1 snapshot")
+    #expect(1_204.formatted(.snapshots.locale(english)) == "1,204 snapshots")
+    #expect(ReportWording.plays(1, soFar: true, locale: english) == "1 play, so far")
+    #expect(
+      ReportWording.datedAndEstimated(dated: 1_100, estimated: 299.6, locale: english)
+        == "1,100 dated + 300 estimated")
+    #expect(
+      ReportWording.detail(artist: "Artist", album: "Album", locale: english) == "Artist — Album")
+    #expect(ReportWording.detail(artist: nil, album: nil, locale: english) == nil)
+  }
+
+  @Test func theMonthsAndDaysFollowTheLocale() {
+    let german = Locale(identifier: "de_DE")
+    #expect(ReportWording.monthName(3, locale: german) == "März")
+    #expect(ReportWording.monthAndDay(month: 12, day: 6, locale: english) == "December 6")
+    #expect(ReportWording.monthAndDay(month: 12, day: 6, locale: german) == "6. Dezember")
+  }
+
+  @Test func theTopTitleHasItsSubjectMeasureAndPeriod() {
+    let title = TopListSelection(subject: .album, measure: .playTime, year: 0, limit: 10)
+      .title(locale: english)
+    #expect(title == "Top 10 albums by play time of all time")
+  }
+
+  @Test func aGridOfOneSaysItInTheSingular() {
+    func grid(_ rows: Int) -> MonthGrid {
+      MonthGrid(
+        year: 2025, subject: .artist,
+        rows: (0..<rows).map {
+          MonthGridRow(
+            id: $0, title: "A", artist: nil, totalPlays: 1,
+            months: [1] + Array(repeating: 0, count: 11))
+        }, monthTotals: Array(repeating: 1, count: 12), undated: 0, partialMonth: nil)
+    }
+    func title(_ rows: Int) -> String? {
+      MonthGridMarkdown(locale: english).format(grid(rows)).split(separator: "\n").first.map(
+        String.init)
+    }
+    #expect(title(1) == "# The most played artist of 2025, by month")
+    #expect(title(2) == "# The 2 most played artists of 2025, by month")
   }
 
   @Test func aMarkdownTableEscapesItsPipes() {

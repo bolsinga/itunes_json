@@ -16,11 +16,30 @@
     "#" : {
       "comment" : "The heading of the column of the places in a table, 1, 2 and so on."
     },
-    "%@" : {
-
+    "#%lld (%@)" : {
+      "comment" : "A place and its plays in a table of places, such as #3 (120). The first variable is the place; the second is a number of plays.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "#%1$lld (%2$@)"
+          }
+        }
+      }
+    },
+    "%@ — %@" : {
+      "comment" : "The artist and the album of a song. The first variable is the artist; the second is the album.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ — %2$@"
+          }
+        }
+      }
     },
     "%@ (%@)" : {
-      "comment" : "An album and its artist in a table. The first variable is the album; the second is the artist.",
+      "comment" : "A name and what it is of in a table or list, such as a song and its artist and album. The first variable is the name; the second is what it is of.\nAn album and its artist in a table. The first variable is the album; the second is the artist.\nThe busiest day of a month and its plays, such as Jan 6 (7). The first variable is a day; the second is a number of plays.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -77,7 +96,19 @@
     "%@ added" : {
       "comment" : "The songs added to the library in a year. The variable is a number of songs, such as 1,204 songs."
     },
+    "%@ adds a day to %@." : {
+      "comment" : "A note that leap years have one more day. The first variable is the date, February 29; the second is a list of years.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ adds a day to %2$@."
+          }
+        }
+      }
+    },
     "%@ dated + %@ estimated" : {
+      "comment" : "The plays that have a date and the plays that are estimated. The variables are numbers of plays.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -87,8 +118,102 @@
         }
       }
     },
+    "%@ estimated" : {
+      "comment" : "What VoiceOver reads for the part of a bar of the plays that are estimated. The variable is a number of plays, such as 300 plays."
+    },
+    "%@ has the most plays of %@ through %@: %@." : {
+      "comment" : "A note that the newest year has the most plays. The variables are a year, a number of years (such as 3 years), a month and a day, and a number of plays.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ has the most plays of %2$@ through %3$@: %4$@."
+          }
+        }
+      }
+    },
+    "%@ have a time. %@ more are in no month, because Music does not say when they were played." : {
+      "comment" : "A note under the plays of the months of a year. The first variable is a number of plays, such as 1,204 plays; the second is a number.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ have a time. %2$@ more are in no month, because Music does not say when they were played."
+          }
+        }
+      }
+    },
+    "%@ have a time. The others are an estimate of %@, spread evenly over the time since the snapshot before them or since the song was added, so a month of a year with snapshots far apart is the model and not what was played." : {
+      "comment" : "A note under the plays of each month, with the estimate. The variables are numbers of plays, such as 1,204 plays.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ have a time. The others are an estimate of %2$@, spread evenly over the time since the snapshot before them or since the song was added, so a month of a year with snapshots far apart is the model and not what was played."
+          }
+        }
+      }
+    },
+    "%@ in %@" : {
+      "comment" : "The plays of a year. The first variable is a number of plays, such as 1,204 plays; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ in %2$@"
+          }
+        }
+      }
+    },
+    "%@ in a day" : {
+      "comment" : "After the scale of the colors of the calendar. The variable is the most plays of a day, such as 40 plays."
+    },
+    "%@ in the year have a time. %@ more (%@) are in no month, because Music does not say when they were played." : {
+      "comment" : "Under the grid of the most played. The first variable is a number of plays, such as 1,204 plays; the second is a number; the third is a percentage.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ in the year have a time. %2$@ more (%3$@) are in no month, because Music does not say when they were played."
+          }
+        }
+      }
+    },
     "%@ is not over." : {
-
+      "comment" : "A note that a period is not over. The variable is a year, a month or a day."
+    },
+    "%@ is not through %@ yet, so it has the plays so far." : {
+      "comment" : "A note that the current year is not through the day yet. The first variable is a year; the second is a month and a day.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is not through %2$@ yet, so it has the plays so far."
+          }
+        }
+      }
+    },
+    "%@ is place %lld of %@ by plays through %@ (%@). The most is %@ with %@." : {
+      "comment" : "A note of the place of the newest year. The variables are a year, its place, a number of years (such as 3 years), a month and a day, its plays (such as 1,200 plays), the year with the most and its plays.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is place %2$lld of %3$@ by plays through %4$@ (%5$@). The most is %6$@ with %7$@."
+          }
+        }
+      }
+    },
+    "%@ of %@" : {
+      "comment" : "How many days of a month have plays, such as 2 of 31. The variables are numbers of days.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@"
+          }
+        }
+      }
     },
     "%@ of music" : {
       "comment" : "How long the songs added in a period play. The variable is a time, such as 3 days, 4 hours."
@@ -102,46 +227,21 @@
     "%@ of these plays have no time and are estimated, because the snapshots are far apart, so these trends are less sure." : {
       "comment" : "A warning over the drift. The variable is a percentage of the plays."
     },
+    "%@ of this year’s plays have no time, because Music does not say when they were played. They are not in the counts of this date or of any other." : {
+      "comment" : "What the share of a year's plays with no time is, by the year of a date. The variable is a percentage."
+    },
+    "%@ on %@. %@ more (%@) have no time and are in no day." : {
+      "comment" : "A note under the calendar. The variables are a number of plays (such as 300 plays), a number of days (such as 200 days), a number and a percentage.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ on %2$@. %3$@ more (%4$@) have no time and are in no day."
+          }
+        }
+      }
+    },
     "%@ plays" : {
-
-    },
-    "%@ plays estimated" : {
-
-    },
-    "%@ plays in %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ plays in %2$@"
-          }
-        }
-      }
-    },
-    "%@ plays in a day" : {
-
-    },
-    "%@ plays in the year have a time. %@ more (%@) are in no month, because Music does not say when they were played." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ plays in the year have a time. %2$@ more (%3$@) are in no month, because Music does not say when they were played."
-          }
-        }
-      }
-    },
-    "%@ plays so far, not through %@ yet" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ plays so far, not through %2$@ yet"
-          }
-        }
-      }
-    },
-    "%@ plays that have a date" : {
 
     },
     "%@ snapshots" : {
@@ -158,8 +258,33 @@
         }
       }
     },
+    "%@ so far, not through %@ yet" : {
+      "comment" : "What VoiceOver reads for the year that is not through the day. The first variable is a number of plays, such as 50 plays; the second is a month and a day.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ so far, not through %2$@ yet"
+          }
+        }
+      }
+    },
+    "%@ that have a date" : {
+      "comment" : "What VoiceOver reads for the part of a bar of the plays that have a date. The variable is a number of plays, such as 1,204 plays."
+    },
+    "%@ through %@" : {
+      "comment" : "The plays of a year through a day. The first variable is a number of plays, such as 1,200 plays; the second is a month and a day.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ through %2$@"
+          }
+        }
+      }
+    },
     "%@, %@" : {
-      "comment" : "The plays of an artist or album and its years. The first variable is a number of plays, such as 1,234 plays; the second is a range of years.",
+      "comment" : "The name of a cell of a grid. The first variable is an artist or album; the second is a month.\nThe plays of an artist or album and its years. The first variable is a number of plays, such as 1,234 plays; the second is a range of years.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -169,15 +294,33 @@
         }
       }
     },
-    "%@: %@ plays" : {
+    "%@, so far" : {
+      "comment" : "The plays of a period that is not over. The variable is a number of plays, such as 1,204 plays.\nThe plays of the day that is not over. The variable is its plays, such as 42 plays or No plays."
+    },
+    "%@: %@" : {
+      "comment" : "The plays of a cell of a grid. The first variable is an artist or album and a month; the second is a number of plays, such as 12 plays.\nWhat VoiceOver reads for a day of the calendar. The first variable is the day, such as Thursday, November 20, 2025; the second is its plays, such as 42 plays.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@: %2$@ plays"
+            "value" : "%1$@: %2$@"
           }
         }
       }
+    },
+    "%@: %@, so far" : {
+      "comment" : "What VoiceOver reads for the day that is not over. The first variable is the day, such as Saturday, November 22, 2025; the second is its plays.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@, so far"
+          }
+        }
+      }
+    },
+    "%@: not yet" : {
+      "comment" : "What VoiceOver reads for a day of the calendar that has not happened. The variable is the day, such as Sunday, November 23, 2025."
     },
     "%@. %@ plays before, %@ lately." : {
       "comment" : "What VoiceOver reads for a change. The first variable is the change in words; the others are numbers of plays.",
@@ -203,9 +346,6 @@
     },
     "%@×" : {
       "comment" : "How many times as much, such as 1.4×. The variable is a number."
-    },
-    "%lld" : {
-
     },
     "%lld added in bulk, on %@" : {
       "comment" : "The songs of a year that were added to the library in bulk. The first variable is a number of songs; the second is a number of days, such as 12 days.",
@@ -394,6 +534,29 @@
         }
       }
     },
+    "%lld snapshots" : {
+      "comment" : "A number of snapshots of the Music library, which were taken to date the plays.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld snapshot"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld snapshots"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld songs" : {
       "comment" : "A number of songs.",
       "localizations" : {
@@ -477,6 +640,17 @@
         }
       }
     },
+    "%lld. %@ (%@, %@)" : {
+      "comment" : "A line of a list of the most played. The variables are the place, the name, the plays (such as 120 plays) and the play time.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld. %2$@ (%3$@, %4$@)"
+          }
+        }
+      }
+    },
     "%lld. %@, %@" : {
       "comment" : "What VoiceOver reads for a row of an album. The first variable is its place; the second is the album; the third is its artist.",
       "localizations" : {
@@ -489,13 +663,10 @@
       }
     },
     "↓ %lld" : {
-
+      "comment" : "The lowest place of an artist or album, which is below the chart. The variable is the place."
     },
     "<%@" : {
       "comment" : "Less than a number, such as <1. The variable is a number.\nLess than a percentage, such as <1%. The variable is a percentage."
-    },
-    "1" : {
-
     },
     "6 Months" : {
       "comment" : "A choice to follow the drift half-year by half-year."
@@ -597,13 +768,13 @@
       }
     },
     "All plays that month" : {
-
+      "comment" : "The name of the row of all the plays of each month, under the most played."
     },
     "All plays, %@" : {
-
+      "comment" : "What VoiceOver reads for the plays of all of a month. The variable is a month."
     },
     "All Time" : {
-
+      "comment" : "A choice to show the whole history."
     },
     "An album is followed from %@, and is judged once it has %@." : {
       "comment" : "A note under the drift of albums. The first variable is when it is followed from, such as the first full year after its first song was added; the second is a number of periods, such as 7 years.",
@@ -692,8 +863,11 @@
     "Before" : {
       "comment" : "The heading of the column of the plays before, in a table of changes."
     },
+    "Busiest day" : {
+      "comment" : "The heading of the column of the day of a month with the most plays."
+    },
     "By" : {
-
+      "comment" : "The label of the picker of whether a report is by plays or by play time.\nThe label of the picker of whether the places are of years or months."
     },
     "By Month" : {
 
@@ -705,7 +879,7 @@
 
     },
     "Calendar of %@" : {
-
+      "comment" : "What VoiceOver reads for the calendar of a year. The variable is a year."
     },
     "Cancelling…" : {
 
@@ -716,14 +890,20 @@
     "Changes" : {
 
     },
+    "complete" : {
+      "comment" : "The status of a year that is through the day, in a table."
+    },
     "Copy" : {
       "comment" : "A button that copies the report as Markdown."
     },
     "Dated" : {
-
+      "comment" : "The heading of the column of the plays that have a date in a table of months.\nThe heading of the column of the plays that have a date in a table of years.\nThe label of the part of a bar of the plays that have a date."
     },
     "Day" : {
-
+      "comment" : "The label of the picker of the day of a date.\nThe label of the picker of the day the years are compared through."
+    },
+    "Days with plays" : {
+      "comment" : "The heading of the column of how many days of a month have plays."
     },
     "Down to about %@ of the share it had in %@" : {
       "comment" : "How far a share of the listening fell. The first variable is a percentage; the second is a year.",
@@ -751,6 +931,9 @@
     "Each half-year counts an artist’s share of all your listening, so playing more music overall is not drifting toward everything." : {
       "comment" : "A note under the drift of artists by half-year."
     },
+    "Each month shows the place among all of the month, then in brackets the plays that have a time. A dash is a month with none." : {
+      "comment" : "A note over the table of the places of the most played in each month."
+    },
     "Each range holds the real change %lld times in 100, so with hundreds of albums a few may be listed by chance." : {
       "comment" : "A note under the changes of albums. The variable is a number, such as 99."
     },
@@ -775,6 +958,9 @@
     "Each year counts an artist’s share of all your listening, so playing more music overall is not drifting toward everything." : {
       "comment" : "A note under the drift of artists by year."
     },
+    "Each year shows the place among all of the year, then in brackets the plays that have a time. A dash is a year with none." : {
+      "comment" : "A note over the table of the places of the most played in each year."
+    },
     "End of %@" : {
       "comment" : "A choice that the latest days end at the end of a year. The variable is a year."
     },
@@ -785,7 +971,10 @@
 
     },
     "Estimated" : {
-
+      "comment" : "The heading of the column of the estimated plays in a table of months.\nThe heading of the column of the estimated plays in a table of years.\nThe label of the part of a bar of the plays that are estimated."
+    },
+    "Estimated plays have no time. They are spread over the time since the snapshot before them or since the song was added, and are less sure for a year that has snapshots far apart." : {
+      "comment" : "A note under the table of plays of each year."
     },
     "Every" : {
       "comment" : "The label of the picker of how long each period of the drift is."
@@ -800,7 +989,40 @@
 
     },
     "Hours" : {
-
+      "comment" : "The label of the axis of a chart of the hours of play time."
+    },
+    "In %@, %@ or more of the plays have no time and are not ranked, so a place can be off." : {
+      "comment" : "A note under the chart of the places in each month. The first variable is a list of months; the second is a percentage.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "In %1$@, %2$@ or more of the plays have no time and are not ranked, so a place can be off."
+          }
+        }
+      }
+    },
+    "In %@, %@ or more of the plays have no time and are not ranked, so a place can be one or two off." : {
+      "comment" : "A note under the chart of the places in each year. The first variable is a list of years; the second is a percentage.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "In %1$@, %2$@ or more of the plays have no time and are not ranked, so a place can be one or two off."
+          }
+        }
+      }
+    },
+    "In %@, %@ or more of the plays have no time, so they have fewer plays here." : {
+      "comment" : "A note of the years with many plays with no time. The first variable is a list of years; the second is a percentage.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "In %1$@, %2$@ or more of the plays have no time, so they have fewer plays here."
+          }
+        }
+      }
     },
     "In %@, %lld songs were added in bulk, probably when the library was first set up. The scale leaves them out so the other years can be read, and its bar is cut with the real number on top." : {
       "comment" : "A note under a chart with one cut bar, of the first year. The first variable is a year; the second is a number of songs.",
@@ -853,13 +1075,13 @@
       "comment" : "The heading of the column of the plays lately, in a table of changes.\nThe label of the picker of how many of the latest days are compared."
     },
     "Month" : {
-
+      "comment" : "A choice to show the places in each month of a year.\nThe heading of the column of the months in a table.\nThe label of the months of a chart.\nThe label of the picker of the month of a date.\nThe label of the picker of the month of the day the years are compared through."
     },
     "Music" : {
       "comment" : "The heading of the column of how long the songs of a year play."
     },
     "Name" : {
-      "comment" : "The heading of the column of the names of artists or albums in a table."
+      "comment" : "The heading of the column of the names of artists or albums in a table.\nThe label of the artists or albums of a chart."
     },
     "New Artists" : {
       "comment" : "The heading of the column of the artists whose first song was added in a year."
@@ -876,11 +1098,17 @@
     "No artist clearly drifted toward." : {
       "comment" : "What the list of artists drifted toward says when it is empty."
     },
+    "no plays" : {
+      "comment" : "What VoiceOver reads for the plays of a day of the calendar with none."
+    },
     "No plays" : {
-
+      "comment" : "The legend of a day of the calendar with no plays.\nThe tooltip of a day of the calendar with no plays.\nWhat a year says when nothing was played on the date."
     },
     "No Plays" : {
       "comment" : "The title shown when a report has no plays."
+    },
+    "No plays." : {
+      "comment" : "What a year says when nothing was played on the date."
     },
     "No Songs Added" : {
       "comment" : "The title shown when the archive has no songs added."
@@ -903,37 +1131,57 @@
     "On This Date" : {
 
     },
+    "On this date, %@" : {
+      "comment" : "The title of what was played on a date in each year. The variable is a month and a day, such as December 6."
+    },
     "Over Time" : {
 
     },
     "Period" : {
-
+      "comment" : "The label of the picker of the year of the list, or all time.\nThe label of the years or months of a chart of places."
     },
     "Place" : {
-
+      "comment" : "The label of the axis of a chart of the places of artists or albums, 1 at the top."
     },
-    "place %lld in %@, %@ plays" : {
+    "Place %lld in %@, %@" : {
+      "comment" : "The place of an artist or album among all of a period. The first variable is the place; the second is a year or a month; the third is a number of plays, such as 120 plays.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "place %1$lld in %2$@, %3$@ plays"
+            "value" : "Place %1$lld in %2$@, %3$@"
           }
         }
       }
     },
-    "place %lld in %@, below the chart, %@ plays" : {
+    "Place %lld in %@, below the chart, %@" : {
+      "comment" : "The place of an artist or album that is below the chart. The first variable is the place; the second is a year or a month; the third is a number of plays, such as 120 plays.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "place %1$lld in %2$@, below the chart, %3$@ plays"
+            "value" : "Place %1$lld in %2$@, below the chart, %3$@"
           }
         }
       }
+    },
+    "Places are among all of the month and count the plays that have a time. The chart follows the most played of the year." : {
+      "comment" : "A note under the chart of the places in each month."
+    },
+    "Places are among all of the year and count the plays that have a time. The chart follows the most played of the whole range." : {
+      "comment" : "A note under the chart of the places in each year."
+    },
+    "Play time" : {
+      "comment" : "The heading of the column of the play time in a table of years."
     },
     "Play Time" : {
-
+      "comment" : "A choice to rank or chart by how long songs were played."
+    },
+    "Play time per year" : {
+      "comment" : "The title of the report of how long songs were played in each year."
+    },
+    "Play time: %@" : {
+      "comment" : "A line of a tooltip. The variable is a length of time, such as 3 days, 4 hours."
     },
     "Played Less" : {
       "comment" : "The heading of the artists or albums played clearly less lately."
@@ -942,13 +1190,16 @@
       "comment" : "The heading of the artists or albums played clearly more lately."
     },
     "Plays" : {
-      "comment" : "The heading of the column of the plays, in a table of drift.\nThe label of the axis of a chart of the times that songs were played."
+      "comment" : "A choice to rank or chart by the times that songs were played.\nThe heading of the column of the plays in a table of a date.\nThe heading of the column of the plays in a table of months.\nThe heading of the column of the plays in a table of years.\nThe heading of the column of the plays, in a table of drift.\nThe label of the axis of a chart of the times that songs were played."
     },
     "Plays are compared as a share of all your listening, so playing more music overall does not make everything rise." : {
       "comment" : "A note under the changes."
     },
     "Plays by day, %@" : {
-
+      "comment" : "The title of the plays of each day of a year. The variable is a year."
+    },
+    "Plays by month, %@" : {
+      "comment" : "The title of the plays of each month of a year. The variable is a year."
     },
     "Plays come in runs, such as an album played through, so the ranges are as wide as the runs make them." : {
       "comment" : "A note under the changes."
@@ -956,11 +1207,36 @@
     "Plays each year" : {
       "comment" : "The title of a chart of the times that songs were played in each year."
     },
-    "Plays from January 1 through %@, by year" : {
-
+    "Plays from %@ through %@, by year" : {
+      "comment" : "The title of the plays of each year through a day. The variables are a month and a day, such as January 1 and December 6.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Plays from %1$@ through %2$@, by year"
+          }
+        }
+      }
     },
     "plays in a month" : {
-
+      "comment" : "After the scale of the colors of a grid, which goes from 1 to the most plays of a cell."
+    },
+    "Plays per year" : {
+      "comment" : "The title of the report of the times that songs were played in each year."
+    },
+    "Plays that have a time, from %@ through %@ of each year." : {
+      "comment" : "A note under the plays of each year through a day. The variables are a month and a day, such as January 1 and December 6.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Plays that have a time, from %1$@ through %2$@ of each year."
+          }
+        }
+      }
+    },
+    "Plays with no time" : {
+      "comment" : "The heading of the column of the share of the plays of a year with no time."
     },
     "Report" : {
 
@@ -972,44 +1248,259 @@
 
     },
     "Snapshots" : {
-
+      "comment" : "The heading of the column of the snapshots in a table of years.\nThe label of the axis of a chart of how many snapshots were taken."
     },
     "Snapshots Too Far Apart" : {
       "comment" : "The title shown when the snapshots of a year earlier are too far apart."
     },
     "so far" : {
-
+      "comment" : "By a bar or a column of a period that is not over, which has the plays so far."
     },
     "Something with few plays counts as typical until it has more." : {
       "comment" : "A note under the changes."
     },
     "Songs" : {
-      "comment" : "The heading of the column of the songs added in a year.\nThe label of the axis of a chart of the songs added to the library."
+      "comment" : "A choice to show songs.\nThe heading of the column of the songs added in a year.\nThe label of the axis of a chart of the songs added to the library."
     },
     "Songs added each year" : {
       "comment" : "The title of a chart of the songs added to the library in each year."
     },
+    "Start" : {
+      "comment" : "The label of the bottom of a bar of a chart."
+    },
     "Start of the history" : {
 
     },
+    "Status" : {
+      "comment" : "The heading of the column of whether a year is through the day yet."
+    },
     "Striped plays are an estimate. Music did not date them, so they are spread evenly over the time since the snapshot before them or since the song was added. Where snapshots are months or years apart, the months are the model and not what was played, and the seasons are flattened." : {
-
+      "comment" : "A note under the chart of the plays of each month, with the estimate."
     },
     "Striped plays are an estimate. Music did not date them, so they are spread over the time since the snapshot before them or since the song was added. A year that has snapshots far apart is less sure." : {
-
+      "comment" : "A note under the chart of the plays of each year, with the estimate."
     },
-    "The %lld most played %@ of %@, and their plays in each month." : {
+    "The %lld most played albums of %@, and their plays in each month." : {
+      "comment" : "The caption of the grid of the most played albums. The first variable is how many; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%#@count@ of %2$@, and %#@their@ plays in each month."
+          },
+          "substitutions" : {
+            "count" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "The most played album"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "The %arg most played albums"
+                    }
+                  }
+                }
+              }
+            },
+            "their" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "its"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "their"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The %lld most played albums of %@, and where each stood in each month" : {
+      "comment" : "The title of the places of the most played albums of a year in each month. The first variable is how many; the second is a year.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "The %1$lld most played %2$@ of %3$@, and their plays in each month."
+            "value" : "The %1$lld most played albums of %2$@, and where each stood in each month"
+          }
+        }
+      }
+    },
+    "The %lld most played albums of %@, by month" : {
+      "comment" : "The title of the plays of the most played albums of a year in each month. The first variable is how many; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%#@count@ of %2$@, by month"
+          },
+          "substitutions" : {
+            "count" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "The most played album"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "The %arg most played albums"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The %lld most played albums, %@, and where each stood in each year" : {
+      "comment" : "The title of the places of the most played albums in each year. The first variable is how many; the second is a range of years.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The %1$lld most played albums, %2$@, and where each stood in each year"
+          }
+        }
+      }
+    },
+    "The %lld most played artists of %@, and their plays in each month." : {
+      "comment" : "The caption of the grid of the most played artists. The first variable is how many; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%#@count@ of %2$@, and %#@their@ plays in each month."
+          },
+          "substitutions" : {
+            "count" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "The most played artist"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "The %arg most played artists"
+                    }
+                  }
+                }
+              }
+            },
+            "their" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "its"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "their"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The %lld most played artists of %@, and where each stood in each month" : {
+      "comment" : "The title of the places of the most played artists of a year in each month. The first variable is how many; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The %1$lld most played artists of %2$@, and where each stood in each month"
+          }
+        }
+      }
+    },
+    "The %lld most played artists of %@, by month" : {
+      "comment" : "The title of the plays of the most played artists of a year in each month. The first variable is how many; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%#@count@ of %2$@, by month"
+          },
+          "substitutions" : {
+            "count" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "The most played artist"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "The %arg most played artists"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The %lld most played artists, %@, and where each stood in each year" : {
+      "comment" : "The title of the places of the most played artists in each year. The first variable is how many; the second is a range of years.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The %1$lld most played artists, %2$@, and where each stood in each year"
           }
         }
       }
     },
     "The archive has no songs with a date added." : {
       "comment" : "Why the report of the songs added is empty."
+    },
+    "The busiest days:" : {
+      "comment" : "The heading of the list of the days of a year with the most plays."
     },
     "The Days Before" : {
       "comment" : "A choice to compare the latest days with the same number of days before them."
@@ -1050,22 +1541,24 @@
     "The history shown starts after %@. Choose fewer days, a later end, or an earlier start in the settings." : {
       "comment" : "Why the changes cannot be worked out. The variable is a range of days."
     },
-    "The months have the %@ plays that have a time and an estimate of %@ more." : {
+    "The months have the %@ that have a time and an estimate of %@ more." : {
+      "comment" : "Under the chart of the months, with the estimate. The first variable is a number of plays, such as 1,204 plays; the second is a number.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "The months have the %1$@ plays that have a time and an estimate of %2$@ more."
+            "value" : "The months have the %1$@ that have a time and an estimate of %2$@ more."
           }
         }
       }
     },
-    "The months have the %@ plays that have a time. %@ more (%@) are not placed, because Music does not say when they were played." : {
+    "The months have the %@ that have a time. %@ more (%@) are not placed, because Music does not say when they were played." : {
+      "comment" : "Under the chart of the months. The first variable is a number of plays, such as 1,204 plays; the second is a number; the third is a percentage.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "The months have the %1$@ plays that have a time. %2$@ more (%3$@) are not placed, because Music does not say when they were played."
+            "value" : "The months have the %1$@ that have a time. %2$@ more (%3$@) are not placed, because Music does not say when they were played."
           }
         }
       }
@@ -1091,7 +1584,7 @@
       "comment" : "Why the changes are empty."
     },
     "There are no plays with a time in the history that is shown." : {
-
+      "comment" : "Why a report is empty."
     },
     "To Date" : {
 
@@ -1100,10 +1593,97 @@
       "comment" : "A choice that the latest days end today."
     },
     "Top" : {
-      "comment" : "The label of the picker of how many of each list are shown."
+      "comment" : "The label of the picker of how many are shown.\nThe label of the picker of how many of each list are shown."
+    },
+    "Top %lld albums by play time of %@" : {
+      "comment" : "The title of a list of the most played albums by how long they were played of a year. The first variable is how many are in the list; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Top %1$lld albums by play time of %2$@"
+          }
+        }
+      }
+    },
+    "Top %lld albums by play time of all time" : {
+      "comment" : "The title of a list of the most played albums by how long they were played of all time. The variable is how many are in the list."
+    },
+    "Top %lld albums of %@" : {
+      "comment" : "The title of a list of the most played albums of a year. The first variable is how many are in the list; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Top %1$lld albums of %2$@"
+          }
+        }
+      }
+    },
+    "Top %lld albums of all time" : {
+      "comment" : "The title of a list of the most played albums of all time. The variable is how many are in the list."
+    },
+    "Top %lld artists by play time of %@" : {
+      "comment" : "The title of a list of the most played artists by how long they were played of a year. The first variable is how many are in the list; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Top %1$lld artists by play time of %2$@"
+          }
+        }
+      }
+    },
+    "Top %lld artists by play time of all time" : {
+      "comment" : "The title of a list of the most played artists by how long they were played of all time. The variable is how many are in the list."
+    },
+    "Top %lld artists of %@" : {
+      "comment" : "The title of a list of the most played artists of a year. The first variable is how many are in the list; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Top %1$lld artists of %2$@"
+          }
+        }
+      }
+    },
+    "Top %lld artists of all time" : {
+      "comment" : "The title of a list of the most played artists of all time. The variable is how many are in the list."
+    },
+    "Top %lld songs by play time of %@" : {
+      "comment" : "The title of a list of the most played songs by how long they were played of a year. The first variable is how many are in the list; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Top %1$lld songs by play time of %2$@"
+          }
+        }
+      }
+    },
+    "Top %lld songs by play time of all time" : {
+      "comment" : "The title of a list of the most played songs by how long they were played of all time. The variable is how many are in the list."
+    },
+    "Top %lld songs of %@" : {
+      "comment" : "The title of a list of the most played songs of a year. The first variable is how many are in the list; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Top %1$lld songs of %2$@"
+          }
+        }
+      }
+    },
+    "Top %lld songs of all time" : {
+      "comment" : "The title of a list of the most played songs of all time. The variable is how many are in the list."
     },
     "Total" : {
-
+      "comment" : "The heading of the column of the plays of an artist or album in the whole year."
+    },
+    "Total plays" : {
+      "comment" : "The heading of the column of all the plays of an artist or album in a table of places."
     },
     "Up to about %@ the share it had in %@" : {
       "comment" : "How far a share of the listening grew. The first variable is how many times as much, such as 4.2×; the second is a year.",
@@ -1120,7 +1700,7 @@
       "comment" : "The label of the picker of how long to wait after the first song of an artist or album is added before following it."
     },
     "Year" : {
-      "comment" : "A choice to follow the drift year by year.\nThe heading of the column of the years.\nThe name of the axis of the years of a chart."
+      "comment" : "A choice to follow the drift year by year.\nA choice to show the places in each year.\nThe heading of the column of the years in a table.\nThe heading of the column of the years.\nThe label of the picker of the year shown.\nThe label of the years of a chart.\nThe name of the axis of the years of a chart."
     },
     "Years" : {
       "comment" : "A choice of the report of the songs added: the songs added each year."

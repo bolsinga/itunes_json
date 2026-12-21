@@ -134,7 +134,7 @@ struct MonthGridMarkdownTests {
       ], monthTotals: [4, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0], undated: 2, partialMonth: nil)
     let lines = MonthGridMarkdown(locale: Locale(identifier: "en_US")).format(grid)
       .split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-    #expect(lines[0] == "# The 1 most played albums of 2024, by month")
+    #expect(lines[0] == "# The most played album of 2024, by month")
     #expect(lines[2].hasPrefix("| Name | Jan | Feb | Mar |"))
     #expect(lines[2].hasSuffix("| Dec | Total |"))
     #expect(lines[4] == "| Record (Band) | 3 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 |")

@@ -119,7 +119,7 @@ struct PlaysPerYearEstimateTests {
         title: "Plays per year", locale: english, showsSnapshots: false, estimates: estimates))
     let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
     #expect(lines[2] == "| Year | Plays | Dated | Estimated | Play time |")
-    #expect(lines[4].hasPrefix("| 2005 | 2160 | 60 | 2100 |"))
+    #expect(lines[4].hasPrefix("| 2005 | 2,160 | 60 | 2,100 |"))
     // A year with no estimate has its plays as dated.
     #expect(lines[5].hasPrefix("| 2006 | 7 | 7 | 0 |"))
     #expect(lines.last?.hasPrefix("Estimated plays have no time.") == true)

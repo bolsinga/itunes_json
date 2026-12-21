@@ -14,9 +14,19 @@ extension YearsToDate {
 
   /// The last day of the windows, such as "December 6".
   func dayName(locale: Locale = .current) -> String {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.locale = locale
-    return "\(calendar.monthSymbols[through.month - 1]) \(through.day.formatted())"
+    ReportWording.monthAndDay(month: through.month, day: through.day, locale: locale)
+  }
+
+  /// "Plays from January 1 through December 6, by year", the title of the report.
+  func title(locale: Locale = .current) -> String {
+    let start = ReportWording.monthAndDay(month: 1, day: 1, locale: locale)
+    let day = dayName(locale: locale)
+    return String(
+      localized: LocalizedStringResource(
+        "Plays from \(start) through \(day), by year", locale: locale, bundle: #bundle,
+        comment:
+          "The title of the plays of each year through a day. The variables are a month and a day, such as January 1 and December 6."
+      ))
   }
 
   /// The place of the newest year whose window is complete among the years whose windows are, by
@@ -33,39 +43,83 @@ extension YearsToDate {
   /// What the chart does not say by itself: what the windows are, how the newest complete year
   /// compares, and which windows are not over or count fewer plays.
   func notes(locale: Locale = .current) -> [String] {
+    let start = ReportWording.monthAndDay(month: 1, day: 1, locale: locale)
     let day = dayName(locale: locale)
-    var notes = ["Plays that have a time, from January 1 through \(day) of each year."]
+    var notes = [
+      String(
+        localized: LocalizedStringResource(
+          "Plays that have a time, from \(start) through \(day) of each year.", locale: locale,
+          bundle: #bundle,
+          comment:
+            "A note under the plays of each year through a day. The variables are a month and a day, such as January 1 and December 6."
+        ))
+    ]
     // A leap year has a day more in a window that goes through February 29.
     let leapYears = years.filter { ListeningHistory.isLeap($0.year) }.map { String($0.year) }
     if through.month > 2 || (through.month == 2 && through.day == 29), !leapYears.isEmpty {
+      let leap = ReportWording.monthAndDay(month: 2, day: 29, locale: locale)
+      let list = leapYears.formatted(.list(type: .and).locale(locale))
       notes.append(
-        "\(leapYears.formatted(.list(type: .and))) \(leapYears.count == 1 ? "has" : "have") February 29, one more day than the other years."
-      )
+        String(
+          localized: LocalizedStringResource(
+            "\(leap) adds a day to \(list).", locale: locale, bundle: #bundle,
+            comment:
+              "A note that leap years have one more day. The first variable is the date, February 29; the second is a list of years."
+          )))
     }
     if let rank = newestCompletePlace {
-      let plays = rank.year.plays.formatted()
+      let year = String(rank.year.year)
+      let count = rank.of.formatted(.years.locale(locale))
       if rank.place == 1 {
+        let plays = rank.year.plays.formatted(.number.locale(locale))
         notes.append(
-          "\(rank.year.year) has the most plays of \(rank.of) years through \(day): \(plays).")
+          String(
+            localized: LocalizedStringResource(
+              "\(year) has the most plays of \(count) through \(day): \(plays).", locale: locale,
+              bundle: #bundle,
+              comment:
+                "A note that the newest year has the most plays. The variables are a year, a number of years (such as 3 years), a month and a day, and a number of plays."
+            )))
       } else {
+        let plays = rank.year.plays.formatted(.plays.locale(locale))
+        let most = String(rank.most.year)
+        let mostPlays = rank.most.plays.formatted(.number.locale(locale))
         notes.append(
-          "\(rank.year.year) is place \(rank.place) of \(rank.of) years by plays through \(day) (\(plays) plays). The most is \(rank.most.year) with \(rank.most.plays.formatted())."
-        )
+          String(
+            localized: LocalizedStringResource(
+              "\(year) is place \(rank.place) of \(count) by plays through \(day) (\(plays)). The most is \(most) with \(mostPlays).",
+              locale: locale, bundle: #bundle,
+              comment:
+                "A note of the place of the newest year. The variables are a year, its place, a number of years (such as 3 years), a month and a day, its plays (such as 1,200 plays), the year with the most and its plays."
+            )))
       }
     }
     let notOver = years.filter { !$0.complete }.map { String($0.year) }
     if !notOver.isEmpty {
+      let list = notOver.formatted(.list(type: .and).locale(locale))
       notes.append(
-        "\(notOver.formatted(.list(type: .and))) is not through \(day) yet, so it has the plays so far."
-      )
+        String(
+          localized: LocalizedStringResource(
+            "\(list) is not through \(day) yet, so it has the plays so far.", locale: locale,
+            bundle: #bundle,
+            comment:
+              "A note that the current year is not through the day yet. The first variable is a year; the second is a month and a day."
+          )))
     }
     let uncertain = years.filter { $0.complete && $0.undatedShare >= Self.uncertainShare }
       .map { String($0.year) }
     if !uncertain.isEmpty {
-      let share = Self.uncertainShare.formatted(.percent.precision(.fractionLength(0)))
+      let share = Self.uncertainShare.formatted(
+        .percent.precision(.fractionLength(0)).locale(locale))
+      let list = uncertain.formatted(.list(type: .and).locale(locale))
       notes.append(
-        "In \(uncertain.formatted(.list(type: .and))), \(share) or more of the plays have no time, so they have fewer plays here."
-      )
+        String(
+          localized: LocalizedStringResource(
+            "In \(list), \(share) or more of the plays have no time, so they have fewer plays here.",
+            locale: locale, bundle: #bundle,
+            comment:
+              "A note of the years with many plays with no time. The first variable is a list of years; the second is a percentage."
+          )))
     }
     return notes
   }

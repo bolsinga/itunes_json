@@ -110,7 +110,7 @@ struct YearsToDateNotesTests {
       YearToDate(year: 2025, plays: 1_200, undatedShare: 0, complete: true),
     ]).notes(locale: en)
     #expect(notes[0] == "Plays that have a time, from January 1 through December 6 of each year.")
-    #expect(notes[1] == "2024 has February 29, one more day than the other years.")
+    #expect(notes[1] == "February 29 adds a day to 2024.")
     #expect(
       notes[2]
         == "2025 is place 2 of 3 years by plays through December 6 (1,200 plays). The most is 2023 with 1,600."
@@ -131,7 +131,7 @@ struct YearsToDateNotesTests {
       ])
     #expect(
       through.notes(locale: en)[1]
-        == "2020 and 2024 have February 29, one more day than the other years.")
+        == "February 29 adds a day to 2020 and 2024.")
   }
 
   @Test func theNewestCompleteYearCanHaveTheMost() {

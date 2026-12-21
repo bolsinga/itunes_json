@@ -22,29 +22,44 @@ public struct MonthGridMarkdown: FormatStyle, Sendable {
   }
 
   public func format(_ grid: MonthGrid) -> String {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.locale = locale
-    let subjects = grid.subject == .album ? "albums" : "artists"
-    var lines = ["# The \(grid.rows.count) most played \(subjects) of \(grid.year), by month"]
+    let count = grid.rows.count
+    let year = String(grid.year)
+    let title =
+      grid.subject == .album
+      ? String(
+        localized: LocalizedStringResource(
+          "The \(count) most played albums of \(year), by month", locale: locale, bundle: #bundle,
+          comment:
+            "The title of the plays of the most played albums of a year in each month. The first variable is how many; the second is a year."
+        ))
+      : String(
+        localized: LocalizedStringResource(
+          "The \(count) most played artists of \(year), by month", locale: locale, bundle: #bundle,
+          comment:
+            "The title of the plays of the most played artists of a year in each month. The first variable is how many; the second is a year."
+        ))
+    var lines = ["# \(title)"]
     guard !grid.rows.isEmpty else { return lines[0] }
-    let months = calendar.shortMonthSymbols
     lines.append("")
-    lines.append("| Name | " + months.joined(separator: " | ") + " | Total |")
-    lines.append("|---|" + String(repeating: "---:|", count: 13))
+    let number = IntegerFormatStyle<Int>.number.locale(locale)
+    var table = MarkdownTable(
+      columns: [.init(MarkdownWords.name(locale: locale))]
+        + (1...12).map {
+          .init(ReportWording.shortMonthName($0, locale: locale), alignment: .trailing)
+        }
+        + [.init(ReportWording.total(locale: locale), alignment: .trailing)])
     for row in grid.rows {
-      let name = row.artist.map { "\(row.title) (\($0))" } ?? row.title
-      let cells = row.months.map { $0.formatted() }
-      lines.append(
-        "| \(name) | " + cells.joined(separator: " | ") + " | \(row.totalPlays.formatted()) |")
+      table.append(
+        [MarkdownWords.name(row.title, artist: row.artist, locale: locale)]
+          + row.months.map { $0.formatted(number) } + [row.totalPlays.formatted(number)])
     }
-    let totals = grid.monthTotals.map { $0.formatted() }
-    lines.append(
-      "| All plays that month | " + totals.joined(separator: " | ")
-        + " | \(grid.datedPlays.formatted()) |")
+    table.append(
+      [ReportWording.allPlays(locale: locale)] + grid.monthTotals.map { $0.formatted(number) }
+        + [grid.datedPlays.formatted(number)])
+    lines += table.lines
     lines.append("")
     lines.append(
-      "\(grid.datedPlays.formatted()) plays have a time. \(grid.undated.formatted()) more are in no month, because Music does not say when they were played."
-    )
+      ReportWording.inNoMonth(dated: grid.datedPlays, undated: grid.undated, locale: locale))
     return lines.joined(separator: "\n")
   }
 }

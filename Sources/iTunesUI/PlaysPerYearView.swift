@@ -22,6 +22,7 @@ public struct PlaysPerYearView: View {
 
   @Environment(\.copyMarkdown) private var copyMarkdown
   @Environment(\.exportMarkdown) private var exportMarkdown
+  @Environment(\.locale) private var locale
 
   @State private var model: PlaysPerYearModel
   /// The counts of the archive when the chart was asked for. A change of them reads it again.
@@ -63,8 +64,8 @@ public struct PlaysPerYearView: View {
   private var markdown: String {
     model.years.formatted(
       .markdown(
-        title: PlaysPerYearContent.title(of: selectedMeasure), showsSnapshots: showSnapshots,
-        estimates: model.estimates))
+        title: PlaysPerYearContent.title(of: selectedMeasure, locale: locale), locale: locale,
+        showsSnapshots: showSnapshots, estimates: model.estimates))
   }
 }
 
@@ -79,34 +80,51 @@ struct PlaysPerYearContent: View {
   let copy: (() -> Void)?
   let export: (() -> Void)?
 
+  @Environment(\.locale) private var locale
+
   private var selectedMeasure: RankingMeasure {
     RankingMeasure(rawValue: measure) ?? .plays
   }
 
   /// The heading of the Markdown, and the name of the chart.
-  static func title(of measure: RankingMeasure) -> String {
+  static func title(of measure: RankingMeasure, locale: Locale = .current) -> String {
     switch measure {
-    case .plays: "Plays per year"
-    case .playTime: "Play time per year"
+    case .plays:
+      String(
+        localized: LocalizedStringResource(
+          "Plays per year", locale: locale, bundle: #bundle,
+          comment: "The title of the report of the times that songs were played in each year."))
+    case .playTime:
+      String(
+        localized: LocalizedStringResource(
+          "Play time per year", locale: locale, bundle: #bundle,
+          comment: "The title of the report of how long songs were played in each year."))
     }
   }
 
   /// What the pointer on the bar of a year says in the chart of plays, from the year.
   static func playsTooltip(
-    for key: String, in years: [YearPlays], estimates: [Int: YearEstimate] = [:]
+    for key: String, in years: [YearPlays], estimates: [Int: YearEstimate] = [:],
+    locale: Locale = .current
   ) -> ChartTooltipContent? {
     years.first { String($0.year) == key }.map { year in
       guard let estimate = estimates[year.year] else {
         return ChartTooltipContent(
           title: key,
-          lines: ["\(year.plays.formatted()) plays", "Play time: \(year.formattedPlayTime())"])
+          lines: [
+            year.plays.formatted(.plays.locale(locale)),
+            ReportWording.playTime(year.formattedPlayTime(locale: locale), locale: locale),
+          ])
       }
       return ChartTooltipContent(
         title: key,
         lines: [
-          "\(Int(estimate.totalPlays.rounded()).formatted()) plays",
-          "\(estimate.datedPlays.formatted()) dated + \(Int(estimate.estimatedPlays.rounded()).formatted()) estimated",
-          "Play time: \(PlayTime.format(milliseconds: Int(estimate.totalPlayTime)))",
+          Int(estimate.totalPlays.rounded()).formatted(.plays.locale(locale)),
+          ReportWording.datedAndEstimated(
+            dated: estimate.datedPlays, estimated: estimate.estimatedPlays, locale: locale),
+          ReportWording.playTime(
+            PlayTime.format(milliseconds: Int(estimate.totalPlayTime), locale: locale),
+            locale: locale),
         ])
     }
   }
@@ -116,9 +134,11 @@ struct PlaysPerYearContent: View {
   private static let barWidth = 0.8
 
   /// What the pointer on the bar of a year says in the chart of snapshots, from the year.
-  static func snapshotsTooltip(for key: String, in years: [YearPlays]) -> ChartTooltipContent? {
+  static func snapshotsTooltip(for key: String, in years: [YearPlays], locale: Locale = .current)
+    -> ChartTooltipContent?
+  {
     years.first { String($0.year) == key }.map {
-      ChartTooltipContent(title: key, lines: ["\($0.snapshots.formatted()) snapshots"])
+      ChartTooltipContent(title: key, lines: [$0.snapshots.formatted(.snapshots.locale(locale))])
     }
   }
 
@@ -152,7 +172,7 @@ struct PlaysPerYearContent: View {
       AxisGridLine()
       AxisValueLabel {
         if let number = value.as(Double.self) {
-          Text(number, format: .number.notation(.compactName))
+          Text(number, format: .number.notation(.compactName).locale(locale))
             .frame(width: 40, alignment: .trailing)
         }
       }
@@ -192,7 +212,9 @@ struct PlaysPerYearContent: View {
     HStack(alignment: .top, spacing: 8) {
       StripedSwatch().frame(width: 14, height: 14).accessibilityHidden(true)
       Text(
-        "Striped plays are an estimate. Music did not date them, so they are spread over the time since the snapshot before them or since the song was added. A year that has snapshots far apart is less sure."
+        "Striped plays are an estimate. Music did not date them, so they are spread over the time since the snapshot before them or since the song was added. A year that has snapshots far apart is less sure.",
+        bundle: #bundle,
+        comment: "A note under the chart of the plays of each year, with the estimate."
       )
       .font(.caption)
       .foregroundStyle(.secondary)
@@ -203,12 +225,16 @@ struct PlaysPerYearContent: View {
   var body: some View {
     VStack(spacing: 8) {
       HStack {
-        Picker("By", selection: $measure) {
-          Text("Plays").tag(RankingMeasure.plays.rawValue)
-          Text("Play Time").tag(RankingMeasure.playTime.rawValue)
+        Picker(selection: $measure) {
+          ForEach(RankingMeasure.allCases, id: \.self) {
+            Text(ReportWording.measure($0, locale: locale)).tag($0.rawValue)
+          }
+        } label: {
+          Text(
+            "By", bundle: #bundle,
+            comment: "The label of the picker of whether a report is by plays or by play time.")
         }
-        if let copy { Button("Copy", action: copy) }
-        if let export { Button("Export…", action: export) }
+        MarkdownButtons(copy: copy, export: export)
       }
       if let failure {
         Text(failure).foregroundStyle(.red)
@@ -219,32 +245,35 @@ struct PlaysPerYearContent: View {
             // The plays that have a date, with the estimate of the others on top of them.
             let parts = values(of: estimate)
             BarMark(
-              x: .value("Year", String(year.year)), yStart: .value("From", 0),
-              yEnd: .value("Dated", parts.dated), width: .ratio(Self.barWidth)
+              x: .value(ChartLabels.year, String(year.year)), yStart: .value(ChartLabels.start, 0),
+              yEnd: .value(ChartLabels.dated, parts.dated), width: .ratio(Self.barWidth)
             )
             .cornerRadius(0)
             .accessibilityLabel(String(year.year))
-            .accessibilityValue("\(estimate.datedPlays.formatted()) plays that have a date")
+            .accessibilityValue(ReportWording.datedPlays(estimate.datedPlays, locale: locale))
             // The light fill under the stripes, which are drawn over it by the chart.
             BarMark(
-              x: .value("Year", String(year.year)), yStart: .value("Dated", parts.dated),
-              yEnd: .value("Estimated", parts.dated + parts.estimated),
+              x: .value(ChartLabels.year, String(year.year)),
+              yStart: .value(ChartLabels.dated, parts.dated),
+              yEnd: .value(ChartLabels.estimated, parts.dated + parts.estimated),
               width: .ratio(Self.barWidth)
             )
             .cornerRadius(0)
             .foregroundStyle(StripedFill.base)
             .accessibilityLabel(String(year.year))
             .accessibilityValue(
-              "\(Int(estimate.estimatedPlays.rounded()).formatted()) plays estimated")
+              ReportWording.estimatedPlays(estimate.estimatedPlays, locale: locale))
           } else {
             BarMark(
-              x: .value("Year", String(year.year)),
-              y: .value(selectedMeasure == .plays ? "Plays" : "Hours", value(of: year))
+              x: .value(ChartLabels.year, String(year.year)),
+              y: .value(
+                selectedMeasure == .plays ? ChartLabels.plays : ChartLabels.hours, value(of: year))
             )
             .accessibilityLabel(String(year.year))
             .accessibilityValue(
               selectedMeasure == .plays
-                ? "\(year.plays.formatted()) plays" : year.formattedPlayTime())
+                ? year.plays.formatted(.plays.locale(locale))
+                : year.formattedPlayTime(locale: locale))
           }
         }
       }
@@ -253,9 +282,11 @@ struct PlaysPerYearContent: View {
       .animation(estimates.isEmpty ? .smooth : nil, value: measure)
       .chartXAxis { AxisMarks(values: labelledYears) }
       .chartYAxis { yAxis }
-      .chartYAxisLabel(selectedMeasure == .plays ? "Plays" : "Hours")
+      .chartYAxisLabel {
+        Text(selectedMeasure == .plays ? ChartLabels.plays : ChartLabels.hours)
+      }
       .chartOverlay { proxy in stripes(over: proxy) }
-      .barHover { Self.playsTooltip(for: $0, in: years, estimates: estimates) }
+      .barHover { Self.playsTooltip(for: $0, in: years, estimates: estimates, locale: locale) }
       .frame(minHeight: 160, maxHeight: 280)
       if !estimates.isEmpty { estimateNote }
       if showSnapshots {
@@ -263,16 +294,17 @@ struct PlaysPerYearContent: View {
         // with few snapshots has its plays dated by few readings.
         Chart(years) { year in
           BarMark(
-            x: .value("Year", String(year.year)), y: .value("Snapshots", Double(year.snapshots))
+            x: .value(ChartLabels.year, String(year.year)),
+            y: .value(ChartLabels.snapshots, Double(year.snapshots))
           )
           .foregroundStyle(.secondary)
           .accessibilityLabel(String(year.year))
-          .accessibilityValue("\(year.snapshots.formatted()) snapshots")
+          .accessibilityValue(year.snapshots.formatted(.snapshots.locale(locale)))
         }
         .chartXAxis { AxisMarks(values: labelledYears) }
         .chartYAxis { yAxis }
-        .chartYAxisLabel("Snapshots")
-        .barHover { Self.snapshotsTooltip(for: $0, in: years) }
+        .chartYAxisLabel { Text(ChartLabels.snapshots) }
+        .barHover { Self.snapshotsTooltip(for: $0, in: years, locale: locale) }
         .frame(height: 100)
       }
       List(years.reversed()) { year in
@@ -282,11 +314,11 @@ struct PlaysPerYearContent: View {
           VStack(alignment: .trailing) {
             let estimate = estimates[year.year]
             let plays = Text(
-              estimate.map { Int($0.totalPlays.rounded()) }.map { $0.formatted() }
-                ?? year.plays.formatted())
+              (estimate.map { Int($0.totalPlays.rounded()) } ?? year.plays).formatted(
+                .number.locale(locale)))
             let time = Text(
-              estimate.map { PlayTime.format(milliseconds: Int($0.totalPlayTime)) }
-                ?? year.formattedPlayTime())
+              estimate.map { PlayTime.format(milliseconds: Int($0.totalPlayTime), locale: locale) }
+                ?? year.formattedPlayTime(locale: locale))
             if selectedMeasure == .plays {
               plays
               time.font(.caption).foregroundStyle(.secondary)
@@ -296,12 +328,13 @@ struct PlaysPerYearContent: View {
             }
             if let estimate {
               Text(
-                "\(estimate.datedPlays.formatted()) dated + \(Int(estimate.estimatedPlays.rounded()).formatted()) estimated"
+                ReportWording.datedAndEstimated(
+                  dated: estimate.datedPlays, estimated: estimate.estimatedPlays, locale: locale)
               )
               .font(.caption).foregroundStyle(.secondary)
             }
             if showSnapshots {
-              Text("\(year.snapshots.formatted()) snapshots")
+              Text(year.snapshots.formatted(.snapshots.locale(locale)))
                 .font(.caption).foregroundStyle(.secondary)
             }
           }

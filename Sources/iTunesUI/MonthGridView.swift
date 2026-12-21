@@ -30,6 +30,7 @@ public struct MonthGridView: View {
 
   @Environment(\.copyMarkdown) private var copyMarkdown
   @Environment(\.exportMarkdown) private var exportMarkdown
+  @Environment(\.locale) private var locale
 
   @State private var model: MonthGridModel
   private let counts: ArchiveCounts?
@@ -73,7 +74,7 @@ public struct MonthGridView: View {
   }
 
   private var markdown: String {
-    model.grid.map { MonthGridMarkdown().format($0) } ?? ""
+    model.grid.map { MonthGridMarkdown(locale: locale).format($0) } ?? ""
   }
 }
 
@@ -83,6 +84,7 @@ struct MonthGridContent: View {
   static let defaultLimit = 20
 
   @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.locale) private var locale
 
   let grid: MonthGrid?
   let years: [Int]
@@ -106,11 +108,6 @@ struct MonthGridContent: View {
     PlaysRamp.shade(plays: plays, busiest: busiest)
   }
 
-  /// The key of the row of the plays of all the items in a month, which is no item's index.
-  private static let totalKey = "total"
-  /// The key of the column of the plays of an item in the year.
-  private static let totalColumn = "Total"
-
   private func fill(_ shade: Double) -> Color {
     PlaysRamp.fill(shade, dark: colorScheme == .dark)
   }
@@ -120,24 +117,32 @@ struct MonthGridContent: View {
   }
 
   private func monthName(_ month: Int) -> String {
-    OverTimeContent.shortMonthName(month, timeZone: timeZone)
+    ReportWording.shortMonthName(month, locale: locale)
   }
 
   var body: some View {
     VStack(spacing: 8) {
       HStack {
-        Picker("Year", selection: $selectedYear) {
+        Picker(selection: $selectedYear) {
           ForEach(years.reversed(), id: \.self) { Text(String($0)).tag($0) }
+        } label: {
+          Text("Year", bundle: #bundle, comment: "The label of the picker of the year shown.")
         }
-        Picker("Show", selection: $subject) {
-          Text("Artists").tag(RankingSubject.artist.rawValue)
-          Text("Albums").tag(RankingSubject.album.rawValue)
+        Picker(selection: $subject) {
+          ForEach([RankingSubject.artist, .album], id: \.self) {
+            Text(ReportWording.subjects($0, locale: locale)).tag($0.rawValue)
+          }
+        } label: {
+          Text(
+            "Show", bundle: #bundle, comment: "The label of the picker of what the report shows.")
         }
-        Picker("Top", selection: $selectedLimit) {
-          ForEach(Self.limits, id: \.self) { Text($0.formatted()).tag($0) }
+        Picker(selection: $selectedLimit) {
+          ForEach(Self.limits, id: \.self) { Text($0.formatted(.number.locale(locale))).tag($0) }
+        } label: {
+          Text(
+            "Top", bundle: #bundle, comment: "The label of the picker of how many are shown.")
         }
-        if let copy, grid != nil { Button("Copy", action: copy) }
-        if let export, grid != nil { Button("Export…", action: export) }
+        MarkdownButtons(copy: grid != nil ? copy : nil, export: grid != nil ? export : nil)
       }
       if let failure {
         Text(failure).foregroundStyle(.red)
@@ -147,9 +152,7 @@ struct MonthGridContent: View {
         legend(of: grid)
         caption(of: grid)
       } else if failure == nil {
-        ContentUnavailableView(
-          "No Plays", systemImage: "square.grid.3x3",
-          description: Text("There are no plays with a time in the history that is shown."))
+        NoPlaysView(systemImage: "square.grid.3x3")
       }
     }
   }
@@ -163,14 +166,36 @@ struct MonthGridContent: View {
       .frame(maxWidth: .infinity, minHeight: 30)
       .overlay {
         if plays > 0 {
-          Text(plays.formatted()).font(.callout).monospacedDigit().foregroundStyle(
-            textColor(shade))
+          Text(plays.formatted(.number.locale(locale))).font(.callout).monospacedDigit()
+            .foregroundStyle(
+              textColor(shade))
         }
       }
-      .help("\(label): \(plays.formatted()) plays")
+      .help(Self.help(label, plays: plays, locale: locale))
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(label)
-      .accessibilityValue("\(plays.formatted()) plays")
+      .accessibilityValue(plays.formatted(.plays.locale(locale)))
+  }
+
+  /// "Stereolab, Mar: 12 plays", what the pointer on a cell says.
+  static func help(_ label: String, plays: Int, locale: Locale) -> String {
+    let count = plays.formatted(.plays.locale(locale))
+    return String(
+      localized: LocalizedStringResource(
+        "\(label): \(count)", locale: locale, bundle: #bundle,
+        comment:
+          "The plays of a cell of a grid. The first variable is an artist or album and a month; the second is a number of plays, such as 12 plays."
+      ))
+  }
+
+  /// "Stereolab, Mar", the name of a cell of an item and a month.
+  static func cellName(_ title: String, month: String, locale: Locale) -> String {
+    String(
+      localized: LocalizedStringResource(
+        "\(title), \(month)", locale: locale, bundle: #bundle,
+        comment:
+          "The name of a cell of a grid. The first variable is an artist or album; the second is a month."
+      ))
   }
 
   /// The names of the items and of the months, and a cell for each. The plays of the year of an
@@ -184,11 +209,13 @@ struct MonthGridContent: View {
         ForEach(1...12, id: \.self) { month in
           VStack(spacing: 0) {
             Text(monthName(month))
-            if month == grid.partialMonth { Text("so far").font(.caption2) }
+            if month == grid.partialMonth {
+              Text(ReportWording.soFar(locale: locale)).font(.caption2)
+            }
           }
           .font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity)
         }
-        Text("Total").font(.caption).foregroundStyle(.secondary)
+        Text(ReportWording.total(locale: locale)).font(.caption).foregroundStyle(.secondary)
       }
       ForEach(grid.rows) { row in
         GridRow {
@@ -197,21 +224,28 @@ struct MonthGridContent: View {
           ForEach(1...12, id: \.self) { month in
             cell(
               plays: row.months[month - 1], busiest: busiest,
-              label: "\(row.title), \(monthName(month))")
+              label: Self.cellName(row.title, month: monthName(month), locale: locale))
           }
-          Text(row.totalPlays.formatted()).font(.callout.bold()).foregroundStyle(.secondary)
+          Text(row.totalPlays.formatted(.number.locale(locale))).font(.callout.bold())
+            .foregroundStyle(.secondary)
             .gridColumnAlignment(.trailing)
         }
       }
       GridRow {
-        Text("All plays that month").font(.callout).foregroundStyle(.secondary)
+        Text(ReportWording.allPlays(locale: locale)).font(.callout).foregroundStyle(.secondary)
           .frame(alignment: .trailing)
         ForEach(1...12, id: \.self) { month in
-          Text(grid.monthTotals[month - 1].formatted()).font(.callout.bold())
+          Text(grid.monthTotals[month - 1].formatted(.number.locale(locale))).font(.callout.bold())
             .foregroundStyle(.secondary).frame(maxWidth: .infinity)
-            .accessibilityLabel("All plays, \(monthName(month))")
+            .accessibilityLabel(
+              Text(
+                "All plays, \(monthName(month))", bundle: #bundle,
+                comment:
+                  "What VoiceOver reads for the plays of all of a month. The variable is a month."
+              ))
         }
-        Text(grid.datedPlays.formatted()).font(.callout.bold()).foregroundStyle(.secondary)
+        Text(grid.datedPlays.formatted(.number.locale(locale))).font(.callout.bold())
+          .foregroundStyle(.secondary)
       }
     }
     .padding(.horizontal, 8)
@@ -220,36 +254,71 @@ struct MonthGridContent: View {
   /// The colors, from the fewest plays that a cell has to the most.
   private func legend(of grid: MonthGrid) -> some View {
     HStack(spacing: 6) {
-      Text("1").font(.caption2)
+      Text(1.formatted(.number.locale(locale))).font(.caption2)
       LinearGradient(
         colors: (0...10).map { fill(Double($0) / 10) }, startPoint: .leading, endPoint: .trailing
       )
       .frame(width: 120, height: 8).clipShape(.capsule)
-      Text(grid.busiestCell.formatted()).font(.caption2)
-      Text("plays in a month").font(.caption2).foregroundStyle(.secondary)
+      Text(grid.busiestCell.formatted(.number.locale(locale))).font(.caption2)
+      Text(
+        "plays in a month", bundle: #bundle,
+        comment:
+          "After the scale of the colors of a grid, which goes from 1 to the most plays of a cell."
+      ).font(.caption2).foregroundStyle(.secondary)
     }
     .accessibilityHidden(true)
   }
 
   /// How many plays the grid does not have, and why, in text so that it is read too.
   private func caption(of grid: MonthGrid) -> some View {
-    let total = grid.datedPlays + grid.undated
-    let share = total == 0 ? 0 : Double(grid.undated) / Double(total)
-    return VStack(alignment: .leading, spacing: 2) {
-      Text(
-        "The \(grid.rows.count) most played \(grid.subject == .album ? "albums" : "artists") of \(String(grid.year)), and their plays in each month."
-      )
-      .bold()
-      Text(
-        "\(grid.datedPlays.formatted()) plays in the year have a time. \(grid.undated.formatted()) more (\(share.formatted(.percent.precision(.fractionLength(0))))) are in no month, because Music does not say when they were played."
-      )
+    VStack(alignment: .leading, spacing: 2) {
+      Text(Self.caption(of: grid, locale: locale)).bold()
+      Text(Self.undated(of: grid, locale: locale))
       if let partial = grid.partialMonth {
-        Text("\(OnThisDateContent.monthName(partial, timeZone: timeZone)) is not over.")
+        Text(
+          ReportWording.notOver(ReportWording.monthName(partial, locale: locale), locale: locale))
       }
     }
     .font(.caption)
     .foregroundStyle(.secondary)
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  /// "The 20 most played artists of 2025, and their plays in each month."
+  static func caption(of grid: MonthGrid, locale: Locale = .current) -> String {
+    let count = grid.rows.count
+    let year = String(grid.year)
+    return grid.subject == .album
+      ? String(
+        localized: LocalizedStringResource(
+          "The \(count) most played albums of \(year), and their plays in each month.",
+          locale: locale, bundle: #bundle,
+          comment:
+            "The caption of the grid of the most played albums. The first variable is how many; the second is a year."
+        ))
+      : String(
+        localized: LocalizedStringResource(
+          "The \(count) most played artists of \(year), and their plays in each month.",
+          locale: locale, bundle: #bundle,
+          comment:
+            "The caption of the grid of the most played artists. The first variable is how many; the second is a year."
+        ))
+  }
+
+  /// How many plays of the year are in the grid, and how many are in no month.
+  static func undated(of grid: MonthGrid, locale: Locale = .current) -> String {
+    let total = grid.datedPlays + grid.undated
+    let share = (total == 0 ? 0 : Double(grid.undated) / Double(total)).formatted(
+      .percent.precision(.fractionLength(0)).locale(locale))
+    let dated = grid.datedPlays.formatted(.plays.locale(locale))
+    let undated = grid.undated.formatted(.number.locale(locale))
+    return String(
+      localized: LocalizedStringResource(
+        "\(dated) in the year have a time. \(undated) more (\(share)) are in no month, because Music does not say when they were played.",
+        locale: locale, bundle: #bundle,
+        comment:
+          "Under the grid of the most played. The first variable is a number of plays, such as 1,204 plays; the second is a number; the third is a percentage."
+      ))
   }
 }
 

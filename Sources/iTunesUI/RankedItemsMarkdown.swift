@@ -24,9 +24,17 @@ public struct RankedItemsMarkdown: FormatStyle, Sendable {
     var lines = ["# \(title)"]
     if !items.isEmpty { lines.append("") }
     for item in items {
-      let name = [item.title, item.artist, item.album].compactMap { $0 }.joined(separator: ", ")
-      let plays = "\(item.plays) \(item.plays == 1 ? "play" : "plays")"
-      lines.append("\(item.rank). \(name) (\(plays), \(item.formattedPlayTime(locale: locale)))")
+      let name = [item.title, item.artist, item.album].compactMap { $0 }
+        .formatted(.list(type: .and, width: .narrow).locale(locale))
+      let plays = item.plays.formatted(.plays.locale(locale))
+      let time = item.formattedPlayTime(locale: locale)
+      lines.append(
+        String(
+          localized: LocalizedStringResource(
+            "\(item.rank). \(name) (\(plays), \(time))", locale: locale, bundle: #bundle,
+            comment:
+              "A line of a list of the most played. The variables are the place, the name, the plays (such as 120 plays) and the play time."
+          )))
     }
     return lines.joined(separator: "\n")
   }

@@ -32,6 +32,7 @@ public struct OverTimeView: View {
 
   @Environment(\.copyMarkdown) private var copyMarkdown
   @Environment(\.exportMarkdown) private var exportMarkdown
+  @Environment(\.locale) private var locale
 
   @State private var model: RankingOverTimeModel
   private let counts: ArchiveCounts?
@@ -84,7 +85,9 @@ public struct OverTimeView: View {
   private var markdown: String {
     model.ranking.map {
       RankingMarkdown(
-        title: OverTimeContent.title(of: $0, limit: shownLimit, timeZone: policy.timeZone)
+        title: OverTimeContent.title(
+          of: $0, limit: shownLimit, timeZone: policy.timeZone, locale: locale),
+        locale: locale
       ).format($0)
     } ?? ""
   }
@@ -96,6 +99,7 @@ struct OverTimeContent: View {
   static let defaultLimit = 5
 
   @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.locale) private var locale
   /// The dot that the pointer is on.
   @State private var hovered: Hovered?
 
@@ -159,26 +163,63 @@ struct OverTimeContent: View {
   /// The short name of a month for the axis.
   static func shortMonthName(_ month: Int, timeZone: TimeZone, locale: Locale = .current) -> String
   {
+    ReportWording.shortMonthName(month, locale: locale)
+  }
+
+  /// The years of a ranking, as "2020 – 2025".
+  private static func span(of ranking: RankingOverTime, locale: Locale) -> String {
+    let years = ranking.periods.map(\.year)
+    guard let first = years.min(), let last = years.max() else { return "" }
     var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = timeZone
-    calendar.locale = locale
-    return calendar.shortMonthSymbols[month - 1]
+    calendar.timeZone = .gmt
+    guard let start = calendar.date(from: DateComponents(year: first, month: 1, day: 1)),
+      let end = calendar.date(from: DateComponents(year: last + 1, month: 1, day: 1))
+    else { return "" }
+    return DateInterval(start: start, end: end).formatted(
+      PeriodSpanFormatStyle(timeZone: .gmt, locale: locale))
   }
 
   static func title(
     of ranking: RankingOverTime, limit: Int, timeZone: TimeZone = .current,
     locale: Locale = .current
   ) -> String {
-    let subjects = ranking.subject == .album ? "albums" : "artists"
-    switch ranking.scope {
-    case .years:
-      let range =
-        [ranking.periods.first, ranking.periods.last].compactMap { $0?.year }.map(String.init)
-        .joined(separator: " to ")
-      return "The \(limit) most played \(subjects), \(range), and where each stood in each year"
-    case .months(let year):
-      return
-        "The \(limit) most played \(subjects) of \(year), and where each stood in each month"
+    switch (ranking.subject == .album, ranking.scope) {
+    case (false, .years):
+      let span = span(of: ranking, locale: locale)
+      return String(
+        localized: LocalizedStringResource(
+          "The \(limit) most played artists, \(span), and where each stood in each year",
+          locale: locale, bundle: #bundle,
+          comment:
+            "The title of the places of the most played artists in each year. The first variable is how many; the second is a range of years."
+        ))
+    case (true, .years):
+      let span = span(of: ranking, locale: locale)
+      return String(
+        localized: LocalizedStringResource(
+          "The \(limit) most played albums, \(span), and where each stood in each year",
+          locale: locale, bundle: #bundle,
+          comment:
+            "The title of the places of the most played albums in each year. The first variable is how many; the second is a range of years."
+        ))
+    case (false, .months(let year)):
+      let year = String(year)
+      return String(
+        localized: LocalizedStringResource(
+          "The \(limit) most played artists of \(year), and where each stood in each month",
+          locale: locale, bundle: #bundle,
+          comment:
+            "The title of the places of the most played artists of a year in each month. The first variable is how many; the second is a year."
+        ))
+    case (true, .months(let year)):
+      let year = String(year)
+      return String(
+        localized: LocalizedStringResource(
+          "The \(limit) most played albums of \(year), and where each stood in each month",
+          locale: locale, bundle: #bundle,
+          comment:
+            "The title of the places of the most played albums of a year in each month. The first variable is how many; the second is a year."
+        ))
     }
   }
 
@@ -186,21 +227,45 @@ struct OverTimeContent: View {
   /// reliable or not over.
   static func notes(of ranking: RankingOverTime, locale: Locale = .current) -> [String] {
     let months = ranking.scope != .years
-    let unit = months ? "month" : "year"
     var notes = [
-      "Places are among all of the \(unit) and count the plays that have a time. The chart follows the most played of the \(months ? "year" : "whole range")."
+      months
+        ? String(
+          localized: LocalizedStringResource(
+            "Places are among all of the month and count the plays that have a time. The chart follows the most played of the year.",
+            locale: locale, bundle: #bundle,
+            comment: "A note under the chart of the places in each month."))
+        : String(
+          localized: LocalizedStringResource(
+            "Places are among all of the year and count the plays that have a time. The chart follows the most played of the whole range.",
+            locale: locale, bundle: #bundle,
+            comment: "A note under the chart of the places in each year."
+          ))
     ]
     let uncertain = ranking.periods.filter { $0.undatedShare >= uncertainShare }.map {
       name(of: $0, locale: locale)
     }
     if !uncertain.isEmpty {
-      let share = uncertainShare.formatted(.percent.precision(.fractionLength(0)))
+      let share = uncertainShare.formatted(.percent.precision(.fractionLength(0)).locale(locale))
+      let periods = uncertain.formatted(.list(type: .and).locale(locale))
       notes.append(
-        "In \(uncertain.formatted(.list(type: .and))), \(share) or more of the plays have no time and are not ranked, so a place can be \(months ? "off" : "one or two off")."
-      )
+        months
+          ? String(
+            localized: LocalizedStringResource(
+              "In \(periods), \(share) or more of the plays have no time and are not ranked, so a place can be off.",
+              locale: locale, bundle: #bundle,
+              comment:
+                "A note under the chart of the places in each month. The first variable is a list of months; the second is a percentage."
+            ))
+          : String(
+            localized: LocalizedStringResource(
+              "In \(periods), \(share) or more of the plays have no time and are not ranked, so a place can be one or two off.",
+              locale: locale, bundle: #bundle,
+              comment:
+                "A note under the chart of the places in each year. The first variable is a list of years; the second is a percentage."
+            )))
     }
     if let partial = ranking.partialPeriod {
-      notes.append("\(name(of: partial, locale: locale)) is not over.")
+      notes.append(ReportWording.notOver(name(of: partial, locale: locale), locale: locale))
     }
     return notes
   }
@@ -277,24 +342,42 @@ struct OverTimeContent: View {
   var body: some View {
     VStack(spacing: 8) {
       HStack {
-        Picker("Show", selection: $subject) {
-          Text("Artists").tag(RankingSubject.artist.rawValue)
-          Text("Albums").tag(RankingSubject.album.rawValue)
+        Picker(selection: $subject) {
+          ForEach([RankingSubject.artist, .album], id: \.self) {
+            Text(ReportWording.subjects($0, locale: locale)).tag($0.rawValue)
+          }
+        } label: {
+          Text(
+            "Show", bundle: #bundle, comment: "The label of the picker of what the report shows.")
         }
-        Picker("By", selection: $by) {
-          Text("Year").tag(Self.years)
-          Text("Month").tag(Self.months)
+        Picker(selection: $by) {
+          Text("Year", bundle: #bundle, comment: "A choice to show the places in each year.")
+            .tag(Self.years)
+          Text(
+            "Month", bundle: #bundle,
+            comment: "A choice to show the places in each month of a year."
+          )
+          .tag(Self.months)
+        } label: {
+          Text(
+            "By", bundle: #bundle,
+            comment: "The label of the picker of whether the places are of years or months.")
         }
         if by == Self.months {
-          Picker("Year", selection: $selectedYear) {
+          Picker(selection: $selectedYear) {
             ForEach(years.reversed(), id: \.self) { Text(String($0)).tag($0) }
+          } label: {
+            Text("Year", bundle: #bundle, comment: "The label of the picker of the year shown.")
           }
         }
-        Picker("Top", selection: $selectedLimit) {
-          ForEach(Self.limits, id: \.self) { Text($0.formatted()).tag($0) }
+        Picker(selection: $selectedLimit) {
+          ForEach(Self.limits, id: \.self) { Text($0.formatted(.number.locale(locale))).tag($0) }
+        } label: {
+          Text(
+            "Top", bundle: #bundle, comment: "The label of the picker of how many are shown.")
         }
-        if let copy, ranking != nil { Button("Copy", action: copy) }
-        if let export, ranking != nil { Button("Export…", action: export) }
+        MarkdownButtons(
+          copy: ranking != nil ? copy : nil, export: ranking != nil ? export : nil)
       }
       if let failure {
         Text(failure).foregroundStyle(.red)
@@ -303,16 +386,15 @@ struct OverTimeContent: View {
         chart(of: ranking)
         legend(of: ranking)
         VStack(alignment: .leading, spacing: 2) {
-          Text(Self.title(of: ranking, limit: limit, timeZone: timeZone)).font(.caption.bold())
-          ForEach(Self.notes(of: ranking), id: \.self) { Text($0) }
+          Text(Self.title(of: ranking, limit: limit, timeZone: timeZone, locale: locale))
+            .font(.caption.bold())
+          ForEach(Self.notes(of: ranking, locale: locale), id: \.self) { Text($0) }
         }
         .font(.caption)
         .foregroundStyle(.secondary)
         .frame(maxWidth: .infinity, alignment: .leading)
       } else if failure == nil {
-        ContentUnavailableView(
-          "No Plays", systemImage: "chart.line.uptrend.xyaxis",
-          description: Text("There are no plays with a time in the history that is shown."))
+        NoPlaysView(systemImage: "chart.line.uptrend.xyaxis")
       }
     }
   }
@@ -326,9 +408,13 @@ struct OverTimeContent: View {
         HStack(spacing: 4) {
           swatch(at: index)
           Text(item.title).lineLimit(1)
-          Text("\(item.totalPlays.formatted())").foregroundStyle(.secondary)
+          Text(item.totalPlays.formatted(.number.locale(locale))).foregroundStyle(.secondary)
           if let lowest = Self.lowestPlaceBelowChart(of: item, limit: limit) {
-            Text("↓ \(lowest)").foregroundStyle(.secondary)
+            Text(
+              "↓ \(lowest)", bundle: #bundle,
+              comment:
+                "The lowest place of an artist or album, which is below the chart. The variable is the place."
+            ).foregroundStyle(.secondary)
           }
         }
         .font(.caption)
@@ -339,9 +425,23 @@ struct OverTimeContent: View {
 
   /// A place's period for VoiceOver: the year, or the month and its year.
   private func label(of place: PeriodRank) -> String {
-    place.month.map {
-      "\(Self.shortMonthName($0, timeZone: timeZone)) \(place.year)"
-    } ?? String(place.year)
+    guard let month = place.month else { return String(place.year) }
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = .gmt
+    let date = calendar.date(from: DateComponents(year: place.year, month: month)) ?? .now
+    return date.formatted(
+      Date.FormatStyle(locale: locale, timeZone: .gmt).month(.abbreviated).year())
+  }
+
+  /// What VoiceOver reads for a place that is below the chart.
+  static func belowChart(_ place: Int, in period: String, plays: Int, locale: Locale) -> String {
+    let count = plays.formatted(.plays.locale(locale))
+    return String(
+      localized: LocalizedStringResource(
+        "Place \(place) in \(period), below the chart, \(count)", locale: locale, bundle: #bundle,
+        comment:
+          "The place of an artist or album that is below the chart. The first variable is the place; the second is a year or a month; the third is a number of plays, such as 120 plays."
+      ))
   }
 
   /// A dot of a line, and where it is in the chart.
@@ -399,8 +499,11 @@ struct OverTimeContent: View {
     let item = ranking.items[hovered.item]
     let place = item.ranks[hovered.place]
     return ChartTooltipContent(
-      title: item.artist.map { "\(item.title) (\($0))" } ?? item.title,
-      lines: ["Place \(place.rank ?? 0) in \(label(of: place)), \(place.plays.formatted()) plays"])
+      title: MarkdownWords.name(item.title, artist: item.artist, locale: locale),
+      lines: [
+        ReportWording.place(
+          place.rank ?? 0, in: label(of: place), plays: place.plays, locale: locale)
+      ])
   }
 
   /// The pointer picks a dot, which gets a ring and says what it is.
@@ -448,30 +551,37 @@ struct OverTimeContent: View {
             // Rank 1 is at the top, so the places are plotted as negative numbers.
             let height = -Double(min(rank, lowest))
             LineMark(
-              x: .value("Period", Double(place.position)), y: .value("Place", height),
-              series: .value("Name", Self.key(of: item))
+              x: .value(ChartLabels.period, Double(place.position)),
+              y: .value(ChartLabels.place, height),
+              series: .value(ChartLabels.name, Self.key(of: item))
             )
-            .foregroundStyle(by: .value("Name", Self.key(of: item)))
+            .foregroundStyle(by: .value(ChartLabels.name, Self.key(of: item)))
             .lineStyle(StrokeStyle(lineWidth: 2, dash: Self.look(at: index).dash))
             if rank > lowest {
               // A place below the chart is an arrow at the bottom, with no text that can run into
               // the others. The place is in the legend, in the table and read out.
-              PointMark(x: .value("Period", Double(place.position)), y: .value("Place", height))
-                .symbol {
-                  Image(systemName: "arrow.down").font(.caption.bold()).foregroundStyle(
-                    color(at: index))
-                }
-                .accessibilityLabel(item.title)
-                .accessibilityValue(
-                  "place \(rank) in \(label(of: place)), below the chart, \(place.plays.formatted()) plays"
-                )
+              PointMark(
+                x: .value(ChartLabels.period, Double(place.position)),
+                y: .value(ChartLabels.place, height)
+              )
+              .symbol {
+                Image(systemName: "arrow.down").font(.caption.bold()).foregroundStyle(
+                  color(at: index))
+              }
+              .accessibilityLabel(item.title)
+              .accessibilityValue(
+                Self.belowChart(rank, in: label(of: place), plays: place.plays, locale: locale))
             } else {
-              PointMark(x: .value("Period", Double(place.position)), y: .value("Place", height))
-                .foregroundStyle(by: .value("Name", Self.key(of: item)))
-                .symbol(by: .value("Name", Self.key(of: item)))
-                .accessibilityLabel(item.title)
-                .accessibilityValue(
-                  "place \(rank) in \(label(of: place)), \(place.plays.formatted()) plays")
+              PointMark(
+                x: .value(ChartLabels.period, Double(place.position)),
+                y: .value(ChartLabels.place, height)
+              )
+              .foregroundStyle(by: .value(ChartLabels.name, Self.key(of: item)))
+              .symbol(by: .value(ChartLabels.name, Self.key(of: item)))
+              .accessibilityLabel(item.title)
+              .accessibilityValue(
+                ReportWording.place(rank, in: label(of: place), plays: place.plays, locale: locale)
+              )
             }
           }
         }
@@ -489,7 +599,8 @@ struct OverTimeContent: View {
           if let position = value.as(Double.self) {
             Text(
               isMonths
-                ? Self.shortMonthName(Int(position), timeZone: timeZone) : String(Int(position)))
+                ? Self.shortMonthName(Int(position), timeZone: timeZone, locale: locale)
+                : String(Int(position)))
           }
         }
       }
@@ -499,11 +610,13 @@ struct OverTimeContent: View {
         value in
         AxisGridLine()
         AxisValueLabel {
-          if let place = value.as(Double.self) { Text(String(Int(-place))) }
+          if let place = value.as(Double.self) {
+            Text(Int(-place).formatted(.number.locale(locale)))
+          }
         }
       }
     }
-    .chartYAxisLabel("Place")
+    .chartYAxisLabel { Text(ChartLabels.place) }
     .chartOverlay { proxy in hoverOverlay(of: ranking, proxy: proxy) }
     // The scales do not change with the data, and nothing animates when a picker changes.
     .transaction { $0.animation = nil }

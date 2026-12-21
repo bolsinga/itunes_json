@@ -253,7 +253,10 @@ struct OverTimeContentTests {
 
   @Test func theTitleNamesTheSubjectTheLimitAndTheRange() {
     let title = OverTimeContent.title(of: ranking(shares: [0, 0, 0], partial: nil), limit: 10)
-    #expect(title == "The 10 most played artists, 2020 to 2022, and where each stood in each year")
+    #expect(
+      title
+        == "The 10 most played artists, 2020\u{2009}–\u{2009}2022, and where each stood in each year"
+    )
   }
 }
 

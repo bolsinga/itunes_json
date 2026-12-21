@@ -24,6 +24,7 @@ public struct TopListView: View {
 
   @Environment(\.copyMarkdown) private var copyMarkdown
   @Environment(\.exportMarkdown) private var exportMarkdown
+  @Environment(\.locale) private var locale
 
   @State private var model: TopListModel
   /// The counts of the archive when the list was asked for. A change of them reads it again.
@@ -57,7 +58,7 @@ public struct TopListView: View {
   }
 
   private var markdown: String {
-    model.items.formatted(.markdown(title: selection.title))
+    model.items.formatted(.markdown(title: selection.title(locale: locale), locale: locale))
   }
 }
 
@@ -74,46 +75,67 @@ struct TopListContent: View {
   let copy: (() -> Void)?
   let export: (() -> Void)?
 
+  @Environment(\.locale) private var locale
+
   var body: some View {
     VStack(spacing: 8) {
       HStack {
-        Picker("Show", selection: $subject) {
-          Text("Artists").tag(RankingSubject.artist.rawValue)
-          Text("Albums").tag(RankingSubject.album.rawValue)
-          Text("Songs").tag(RankingSubject.song.rawValue)
+        Picker(selection: $subject) {
+          ForEach(RankingSubject.allCases, id: \.self) {
+            Text(ReportWording.subjects($0, locale: locale)).tag($0.rawValue)
+          }
+        } label: {
+          Text(
+            "Show", bundle: #bundle, comment: "The label of the picker of what the report shows.")
         }
-        Picker("By", selection: $measure) {
-          Text("Plays").tag(RankingMeasure.plays.rawValue)
-          Text("Play Time").tag(RankingMeasure.playTime.rawValue)
+        Picker(selection: $measure) {
+          ForEach(RankingMeasure.allCases, id: \.self) {
+            Text(ReportWording.measure($0, locale: locale)).tag($0.rawValue)
+          }
+        } label: {
+          Text(
+            "By", bundle: #bundle,
+            comment: "The label of the picker of whether a report is by plays or by play time.")
         }
-        Picker("Period", selection: $year) {
-          Text("All Time").tag(0)
+        Picker(selection: $year) {
+          Text("All Time", bundle: #bundle, comment: "A choice to show the whole history.").tag(0)
           ForEach(TopListSelection.yearOptions(years, including: year), id: \.self) {
             Text(String($0)).tag($0)
           }
+        } label: {
+          Text(
+            "Period", bundle: #bundle,
+            comment: "The label of the picker of the year of the list, or all time.")
         }
-        Picker("Top", selection: $limit) {
-          ForEach(TopListSelection.limits, id: \.self) { Text($0.formatted()).tag($0) }
+        Picker(selection: $limit) {
+          ForEach(TopListSelection.limits, id: \.self) {
+            Text($0.formatted(.number.locale(locale))).tag($0)
+          }
+        } label: {
+          Text(
+            "Top", bundle: #bundle, comment: "The label of the picker of how many are shown.")
         }
-        if let copy { Button("Copy", action: copy) }
-        if let export { Button("Export…", action: export) }
+        MarkdownButtons(copy: copy, export: export)
       }
       if let failure {
         Text(failure).foregroundStyle(.red)
       }
       List(items) { item in
         HStack {
-          Text("\(item.rank)").monospacedDigit().foregroundStyle(.secondary)
+          Text(item.rank.formatted(.number.locale(locale))).monospacedDigit()
+            .foregroundStyle(.secondary)
           VStack(alignment: .leading) {
             Text(item.title)
-            if let detail = Self.detail(of: item) {
+            if let detail = ReportWording.detail(
+              artist: item.artist, album: item.album, locale: locale)
+            {
               Text(detail).font(.caption).foregroundStyle(.secondary)
             }
           }
           Spacer()
           VStack(alignment: .trailing) {
-            let plays = Text(item.plays.formatted())
-            let time = Text(item.formattedPlayTime())
+            let plays = Text(item.plays.formatted(.number.locale(locale)))
+            let time = Text(item.formattedPlayTime(locale: locale))
             if selection.measure == .plays {
               plays
               time.font(.caption).foregroundStyle(.secondary)
@@ -126,12 +148,6 @@ struct TopListContent: View {
         }
       }
     }
-  }
-
-  /// The artist of an album, and the artist and album of a song.
-  private static func detail(of item: RankedItem) -> String? {
-    let parts = [item.artist, item.album].compactMap { $0 }
-    return parts.isEmpty ? nil : parts.joined(separator: " — ")
   }
 }
 
