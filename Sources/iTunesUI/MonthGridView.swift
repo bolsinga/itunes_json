@@ -314,7 +314,7 @@ struct MonthGridContent: View {
     let undated = grid.undated.formatted(.number.locale(locale))
     return String(
       localized: LocalizedStringResource(
-        "\(dated) in the year have a time. \(undated) more (\(share)) are in no month, because Music does not say when they were played.",
+        "\(dated) in the year have a time. \(undated) more (\(share)) are in no month: when a song is played more than once between two snapshots, Music keeps the time of only the last play.",
         locale: locale, bundle: #bundle,
         comment:
           "Under the grid of the most played. The first variable is a number of plays, such as 1,204 plays; the second is a number; the third is a percentage."

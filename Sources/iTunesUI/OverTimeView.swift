@@ -263,6 +263,7 @@ struct OverTimeContent: View {
               comment:
                 "A note under the chart of the places in each year. The first variable is a list of years; the second is a percentage."
             )))
+      notes.append(ReportWording.timeOfLastPlay(locale: locale))
     }
     if let partial = ranking.partialPeriod {
       notes.append(ReportWording.notOver(name(of: partial, locale: locale), locale: locale))

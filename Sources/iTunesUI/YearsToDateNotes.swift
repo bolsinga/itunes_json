@@ -120,6 +120,7 @@ extension YearsToDate {
             comment:
               "A note of the years with many plays with no time. The first variable is a list of years; the second is a percentage."
           )))
+      notes.append(ReportWording.timeOfLastPlay(locale: locale))
     }
     return notes
   }

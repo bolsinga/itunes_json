@@ -245,7 +245,7 @@ enum LongRunWording {
     let share = ChangesWording.estimatedShare(of: longRun.estimatedShare, locale: locale)
     return String(
       localized: LocalizedStringResource(
-        "\(share) of these plays have no time and are estimated, because the snapshots are far apart, so these trends are less sure.",
+        "\(share) of these plays have no time and are estimated, because the snapshots are far apart, so these trends are less sure. When a song is played more than once between two snapshots, Music keeps the time of only the last play.",
         locale: locale, bundle: #bundle,
         comment: "A warning over the drift. The variable is a percentage of the plays."))
   }
@@ -510,7 +510,7 @@ enum LongRunWording {
       notes.append(
         String(
           localized: LocalizedStringResource(
-            "\(share) of these plays have no time and are estimated from the snapshots.",
+            "\(share) of these plays have no time and are estimated from the snapshots. When a song is played more than once between two snapshots, Music keeps the time of only the last play.",
             locale: locale, bundle: #bundle,
             comment:
               "A note under the changes or the drift. The variable is a percentage of the plays."

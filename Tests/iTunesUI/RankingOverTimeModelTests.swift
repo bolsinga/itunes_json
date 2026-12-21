@@ -217,9 +217,10 @@ struct OverTimeContentTests {
   @Test func theNotesNameTheYearsThatAreNotReliableAndTheYearThatIsNotOver() {
     let notes = OverTimeContent.notes(
       of: ranking(shares: [0.14, 0.01, 0.06, 0.049], partial: 2023))
-    #expect(notes.count == 3)
+    #expect(notes.count == 4)
     #expect(notes[1].hasPrefix("In 2020 and 2022, 5% or more"))
-    #expect(notes[2] == "2023 is not over.")
+    #expect(notes[2].hasPrefix("When a song is played more than once between two snapshots"))
+    #expect(notes[3] == "2023 is not over.")
   }
 
   @Test func aRangeWithNoUncertainYearAndNoPartialYearHasOnlyTheFirstNote() {
@@ -243,7 +244,7 @@ struct OverTimeContentTests {
     #expect(notes[0].hasPrefix("Places are among all of the month"))
     #expect(notes[0].hasSuffix("most played of the year."))
     #expect(notes[1].hasPrefix("In January and March, 5% or more"))
-    #expect(notes[2] == "March is not over.")
+    #expect(notes[3] == "March is not over.")
   }
 
   @Test func theTitleOfMonthsNamesTheYear() {

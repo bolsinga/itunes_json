@@ -182,17 +182,28 @@ enum ReportWording {
         comment: "A note that a period is not over. The variable is a year, a month or a day."))
   }
 
-  /// "1,204 plays have a time. 120 more are in no month, because Music does not say when they were
-  /// played."
+  /// "1,204 plays have a time. 120 more are in no month: when a song is played more than once
+  /// between two snapshots, Music keeps the time of only the last play."
   static func inNoMonth(dated: Int, undated: Int, locale: Locale = .current) -> String {
     let dated = dated.formatted(.plays.locale(locale))
     let undated = undated.formatted(.number.locale(locale))
     return String(
       localized: LocalizedStringResource(
-        "\(dated) have a time. \(undated) more are in no month, because Music does not say when they were played.",
+        "\(dated) have a time. \(undated) more are in no month: when a song is played more than once between two snapshots, Music keeps the time of only the last play.",
         locale: locale, bundle: #bundle,
         comment:
           "A note under the plays of the months of a year. The first variable is a number of plays, such as 1,204 plays; the second is a number."
+      ))
+  }
+
+  /// Why some plays have no time: "When a song is played more than once between two snapshots, Music keeps the time of only the last play." It goes beside every note that counts such plays.
+  static func timeOfLastPlay(locale: Locale = .current) -> String {
+    String(
+      localized: LocalizedStringResource(
+        "When a song is played more than once between two snapshots, Music keeps the time of only the last play.",
+        locale: locale, bundle: #bundle,
+        comment:
+          "Why some plays have no time. A snapshot is a copy of the library taken now and then. Music is the name of the app."
       ))
   }
 

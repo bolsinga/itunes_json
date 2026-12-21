@@ -47,7 +47,7 @@ public struct ListeningSettingsView: View {
       }
       caption(
         Text(
-          "A play that Music did not date is spread over the time it was played in, and is shown beside the plays that have a date. It is an estimate, and less sure for the years that have snapshots far apart. By Month then shows every year, whatever the start of the history is.",
+          "When a song is played more than once between two snapshots, Music keeps the time of only the last play. The others are spread over the time they were played in, and shown beside the plays that have a time. It is an estimate, and less sure for the years that have snapshots far apart. By Month then shows every year, whatever the start of the history is.",
           bundle: #bundle, comment: "What the setting of the estimate does."))
       Toggle(isOn: $showSnapshots) {
         Text(

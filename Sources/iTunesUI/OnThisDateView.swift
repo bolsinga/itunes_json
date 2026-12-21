@@ -232,7 +232,7 @@ struct OnThisDateContent: View {
           .percent.precision(.fractionLength(0)).locale(locale))
         let detail = String(
           localized: LocalizedStringResource(
-            "\(share) of this year’s plays have no time, because Music does not say when they were played. They are not in the counts of this date or of any other.",
+            "\(share) of this year’s plays have no time: when a song is played more than once between two snapshots, Music keeps the time of only the last play. They are not in the counts of this date or of any other.",
             locale: locale, bundle: #bundle,
             comment:
               "What the share of a year's plays with no time is, by the year of a date. The variable is a percentage."

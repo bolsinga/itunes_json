@@ -98,6 +98,7 @@ extension YearCalendar {
             "A note under the calendar. The variables are a number of plays (such as 300 plays), a number of days (such as 200 days), a number and a percentage."
         ))
     ]
+    if undated > 0 { notes.append(ReportWording.timeOfLastPlay(locale: locale)) }
     if let index = partialDay {
       notes.append(
         ReportWording.notOver(
