@@ -163,6 +163,78 @@ enum DayLikelihoodWording {
     }
   }
 
+  /// The heading of the grid of the chance by weekday and month.
+  static func gridHeading(locale: Locale = .current) -> String {
+    String(
+      localized: LocalizedStringResource(
+        "By Weekday and Month", locale: locale, bundle: #bundle,
+        comment: "The heading of the grid of the share of days with a play by weekday and month."))
+  }
+
+  /// The heading of the column of each weekday over all of the months.
+  static func allMonths(locale: Locale = .current) -> String {
+    String(
+      localized: LocalizedStringResource(
+        "All Months", locale: locale, bundle: #bundle,
+        comment: "The heading of the column of the share of days with a play of each weekday."))
+  }
+
+  /// The name of the row of each month over all of the weekdays.
+  static func allWeekdays(locale: Locale = .current) -> String {
+    String(
+      localized: LocalizedStringResource(
+        "All Weekdays", locale: locale, bundle: #bundle,
+        comment: "The name of the row of the share of days with a play of each month."))
+  }
+
+  /// The name of a weekday, as "Sat".
+  static func shortWeekdayName(_ weekday: Int, locale: Locale = .current) -> String {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.locale = locale
+    return calendar.shortStandaloneWeekdaySymbols[weekday - 1]
+  }
+
+  /// "Saturday, March", the name of a cell of the grid.
+  static func cellName(weekday: Int, month: Int, locale: Locale = .current) -> String {
+    let weekday = name(of: .weekday(weekday), locale: locale)
+    let month = name(of: .month(month), locale: locale)
+    return String(
+      localized: LocalizedStringResource(
+        "\(weekday), \(month)", locale: locale, bundle: #bundle,
+        comment:
+          "The name of a cell of the grid of weekdays and months. The variables are a weekday and a month."
+      ))
+  }
+
+  /// The share of the days of a cell, a weekday or a month with a play, as "40%".
+  static func share(_ share: Double, locale: Locale = .current) -> String {
+    share > 0
+      ? share.formatted(RoughPercentFormatStyle(locale: locale))
+      : 0.formatted(
+        .percent.locale(locale))
+  }
+
+  /// What the grid says under it.
+  static func gridNote(locale: Locale = .current) -> String {
+    String(
+      localized: LocalizedStringResource(
+        "Each cell is the share of its days with a play. A cell has only a few days, about 4 in each year, so one dark cell can be chance; the weekdays and the months above say which are clearly different.",
+        locale: locale, bundle: #bundle, comment: "A note under the grid of weekdays and months."))
+  }
+
+  /// The weekday and month cells added up for a weekday (`month` nil) or a month (`weekday`
+  /// nil).
+  static func total(of likelihood: DayLikelihood, weekday: Int? = nil, month: Int? = nil)
+    -> DayGridCell
+  {
+    let cells = likelihood.grid.filter {
+      (weekday == nil || $0.weekday == weekday) && (month == nil || $0.month == month)
+    }
+    return DayGridCell(
+      weekday: weekday ?? 0, month: month ?? 0, days: cells.reduce(0) { $0 + $1.days },
+      played: cells.reduce(0) { $0 + $1.played })
+  }
+
   /// Why there are no factors, or nil when there are.
   static func unavailable(_ likelihood: DayLikelihood, locale: Locale = .current) -> String? {
     guard likelihood.window != nil else { return DayChanceWording.noDays(locale: locale) }
@@ -255,5 +327,11 @@ enum DayLikelihoodSection: CaseIterable {
   private func order(of factor: DayFactor, firstWeekday: Int) -> Int {
     guard case .weekday(let weekday) = factor else { return 0 }
     return (weekday - firstWeekday + 7) % 7
+  }
+
+  /// The weekdays, 1 for Sunday to 7 for Saturday, in the order of a week that starts on
+  /// `firstWeekday`.
+  static func weekdays(firstWeekday: Int) -> [Int] {
+    (0..<7).map { (firstWeekday - 1 + $0) % 7 + 1 }
   }
 }

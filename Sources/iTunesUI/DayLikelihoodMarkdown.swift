@@ -73,6 +73,31 @@ public struct DayLikelihoodMarkdown: FormatStyle, Sendable {
       }
       lines += table.lines + [""]
     }
+    if !likelihood.grid.isEmpty {
+      lines += ["## \(DayLikelihoodWording.gridHeading(locale: locale))", ""]
+      let months = 1...12
+      var table = MarkdownTable(
+        columns: [.init("")]
+          + months.map {
+            .init(ReportWording.shortMonthName($0, locale: locale), alignment: .trailing)
+          }
+          + [.init(DayLikelihoodWording.allMonths(locale: locale), alignment: .trailing)])
+      func share(_ cell: DayGridCell?) -> String {
+        guard let cell, cell.days > 0 else { return "" }
+        return DayLikelihoodWording.share(cell.share, locale: locale)
+      }
+      for weekday in DayLikelihoodSection.weekdays(firstWeekday: calendar.firstWeekday) {
+        table.append(
+          [DayLikelihoodWording.shortWeekdayName(weekday, locale: locale)]
+            + months.map { share(likelihood.cell(weekday: weekday, month: $0)) }
+            + [share(DayLikelihoodWording.total(of: likelihood, weekday: weekday))])
+      }
+      table.append(
+        [DayLikelihoodWording.allWeekdays(locale: locale)]
+          + months.map { share(DayLikelihoodWording.total(of: likelihood, month: $0)) }
+          + [share(DayLikelihoodWording.total(of: likelihood))])
+      lines += table.lines + ["", DayLikelihoodWording.gridNote(locale: locale), ""]
+    }
     lines += DayLikelihoodWording.notes(for: likelihood, locale: locale).map { "- \($0)" }
     return lines.joined(separator: "\n")
   }

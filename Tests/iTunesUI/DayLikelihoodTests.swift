@@ -55,7 +55,12 @@ struct DayLikelihoodTests {
       weekdays: (1...7).map {
         $0 == 7 ? factor(.weekday(7), 1.8, 1.2...2.6) : factor(.weekday($0), 0.9, 0.6...1.3)
       },
-      lately: [factor(.afterPlay, 2.6, 2...3.4), factor(.afterQuiet, 0.4, 0.2...0.7)])
+      lately: [factor(.afterPlay, 2.6, 2...3.4), factor(.afterQuiet, 0.4, 0.2...0.7)],
+      grid: [
+        DayGridCell(weekday: 7, month: 3, days: 5, played: 2),
+        DayGridCell(weekday: 7, month: 4, days: 4, played: 0),
+        DayGridCell(weekday: 1, month: 3, days: 4, played: 1),
+      ])
   }
 
   // MARK: The model
@@ -116,6 +121,20 @@ struct DayLikelihoodTests {
     #expect(DayLikelihoodWording.unavailable(likelihood, locale: english) == nil)
   }
 
+  @Test func theGridSaysEachCellAndAddsThemUp() {
+    let cell = DayGridCell(weekday: 7, month: 3, days: 5, played: 2)
+    #expect(
+      DayLikelihoodWording.cellName(weekday: cell.weekday, month: cell.month, locale: english)
+        == "Saturday, March")
+    #expect(DayLikelihoodWording.share(cell.share, locale: english) == "40%")
+    #expect(DayLikelihoodWording.share(0, locale: english) == "0%")
+    let saturdays = DayLikelihoodWording.total(of: likelihood, weekday: 7)
+    #expect(saturdays.days == 9 && saturdays.played == 2)
+    let march = DayLikelihoodWording.total(of: likelihood, month: 3)
+    #expect(march.days == 9 && march.played == 3)
+    #expect(DayLikelihoodSection.weekdays(firstWeekday: 2) == [2, 3, 4, 5, 6, 7, 1])
+  }
+
   // MARK: The Markdown
 
   @Test func theMarkdownHasATableForEachList() {
@@ -127,5 +146,8 @@ struct DayLikelihoodTests {
     #expect(lines.contains("## The Days Before"))
     #expect(lines.contains { $0.hasPrefix("| Saturday | On 20 of 52 days | About 1.8× as likely") })
     #expect(lines.contains { $0.hasPrefix("- The months need 1,095 days") })
+    #expect(lines.contains("## By Weekday and Month"))
+    #expect(lines.contains { $0.hasPrefix("| Sat |  |  | 40% | 0% |") })
+    #expect(lines.contains { $0.hasPrefix("| All Weekdays |  |  | 33% | 0% |") })
   }
 }
