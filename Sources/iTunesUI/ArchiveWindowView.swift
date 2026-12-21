@@ -53,6 +53,9 @@ public struct ArchiveWindowView: View {
       case .ready(let counts):
         CountsView(counts: counts)
         if let archive { ReportsView(reader: archive, counts: counts) }
+        // The counts and the picker of the reports stay at the top, and the buttons at the bottom,
+        // so they do not move when a report that is shorter or taller is chosen.
+        Spacer(minLength: 0)
         buttons
       case .working(let progress, let last):
         if let last { CountsView(counts: last) }
