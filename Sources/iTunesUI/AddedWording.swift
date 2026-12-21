@@ -179,15 +179,27 @@ enum AddedWording {
       ))
   }
 
-  static func notes(locale: Locale = .current) -> [String] {
-    [
-      countedOnce(locale: locale),
+  /// The notes under the chart of the songs added each year.
+  /// - Parameter gone: The songs counted that are no longer in the library.
+  static func notes(gone: Int = 0, locale: Locale = .current) -> [String] {
+    var notes = [countedOnce(locale: locale)]
+    if gone > 0 {
+      let songs = gone.formatted(.songs.locale(locale))
+      notes.append(
+        String(
+          localized: LocalizedStringResource(
+            "Counted: \(songs) no longer in the library.", locale: locale, bundle: #bundle,
+            comment:
+              "A note under the chart of the songs added: songs that were removed from the library are still counted. The variable is a number of songs, such as 312 songs."
+          )))
+    }
+    return notes + [
       String(
         localized: LocalizedStringResource(
           "Albums and new artists are those whose first song was added in the year.",
           locale: locale, bundle: #bundle,
           comment: "A note under the chart of the songs added to the library."
-        )),
+        ))
     ]
   }
 }

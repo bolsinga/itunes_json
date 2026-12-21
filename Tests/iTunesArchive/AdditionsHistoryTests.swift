@@ -129,6 +129,8 @@ struct AdditionsHistoryTests {
       ),
     ])
     #expect(rows(history) == ["1 2004-01-01T00:00:00Z", "2 2006-01-01T00:00:00Z"])
+    #expect(history.songs.map(\.gone) == [false, true])
+    #expect(history.songsGone == 1)
   }
 
   @Test func anEmptyArchiveHasNoSongs() async throws {
@@ -164,7 +166,7 @@ struct AdditionsHistoryTests {
       [
         columns([
           "itunesid": .string("1"), "name": .string("S"), "duration": .integer(1000),
-          "artistid": .integer(1), "albumid": .integer(1),
+          "artistid": .integer(1), "albumid": .integer(1), "gone": .integer(0),
         ])
       ],
       dates.map { columns(["itunesid": .string("1"), "date": .string($0)]) },

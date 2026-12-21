@@ -19,6 +19,8 @@ public final class AddedModel {
   public private(set) var years: [YearAdditions] = []
   /// The songs added this year so far, and by this date last year.
   public private(set) var soFar: AdditionsSoFar?
+  /// The songs counted that are no longer in the library.
+  public private(set) var gone = 0
   /// The measure of the history that is shown, which the words come from. It is nil until one is.
   public private(set) var measure: ListeningMeasure?
   public private(set) var failure: String?
@@ -47,6 +49,7 @@ public final class AddedModel {
         // The years of another archive or time zone are not shown while this one is read.
         years = []
         soFar = nil
+        gone = 0
         measure = nil
         shownSource = source
       }
@@ -56,6 +59,7 @@ public final class AddedModel {
       guard call == latest else { return }
       years = worked.years
       soFar = worked.soFar
+      gone = history.songsGone
       measure = history.measure
       failure = nil
     } catch is CancellationError {

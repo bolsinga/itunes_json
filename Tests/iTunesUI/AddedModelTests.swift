@@ -100,6 +100,30 @@ struct AddedModelTests {
     #expect(model.soFar == AdditionsSoFar(year: 2027, songs: 0, lastYearSongs: 0))
   }
 
+  @Test func theSongsNoLongerInTheLibraryAreCountedAndSaid() async throws {
+    var builder = ListeningHistory.Builder(
+      additionsIn: .gmt,
+      songs: [
+        ListeningHistory.Song(id: "1", name: "S", duration: 1, artist: 0, album: 0),
+        ListeningHistory.Song(id: "2", name: "T", duration: 1, artist: 0, album: 0, gone: true),
+      ],
+      albums: [ListeningHistory.Album(name: "A", owner: 0, compilation: false)], artists: ["X"])
+    builder.appendAddition(date: try #require("2020-01-01T00:00:00Z".iso8601Date), song: 0)
+    builder.appendAddition(date: try #require("2020-02-01T00:00:00Z".iso8601Date), song: 1)
+    let reader = StubReader()
+    await reader.setAdditions(builder.finish())
+    let model = AddedModel(store: ListeningHistoryStore(reader: reader))
+    await model.load(policy: first, counts: nil, now: now)
+    #expect(model.years.map(\.songs) == [2] && model.gone == 1)
+    #expect(
+      AddedWording.notes(gone: 312, locale: english)[1]
+        == "Counted: 312 songs no longer in the library.")
+    #expect(AddedWording.notes(locale: english).count == 2)
+    let markdown = AddedMarkdown(locale: english).format(
+      AddedMarkdown.Input(years: model.years, soFar: nil, gone: model.gone))
+    #expect(markdown.contains("- Counted: 1 song no longer in the library."))
+  }
+
   @Test func aLoadThatIsNotTheLastDoesNotShowItsResult() async throws {
     let reader = StubReader()
     await reader.setAdditions(try additions(["2010-01-01T00:00:00Z"]))

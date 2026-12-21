@@ -124,6 +124,9 @@ extension ListeningHistory {
   /// The share of the songs already added that a day added in bulk has at least.
   public static let bulkShare = 0.02
 
+  /// The songs that are no longer in the library. They are counted, since this is what was added.
+  public var songsGone: Int { songs.reduce(0) { $0 + ($1.gone ? 1 : 0) } }
+
   /// The days that songs were added in bulk on, oldest first. A day is added in bulk when it has at
   /// least `bulkSongs`, and at least `bulkShare` of the songs added before it. The first catches
   /// the first day, when there are none before it, and the second leaves out a day of an ordinary
