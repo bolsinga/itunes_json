@@ -39,7 +39,7 @@
       }
     },
     "%@ (%@)" : {
-      "comment" : "A name and what it is of in a table or list, such as a song and its artist and album. The first variable is the name; the second is what it is of.\nAn album and its artist in a table. The first variable is the album; the second is the artist.\nThe busiest day of a month and its plays, such as Jan 6 (7). The first variable is a day; the second is a number of plays.",
+      "comment" : "A name and what it is of in a table or list, such as a song and its artist and album. The first variable is the name; the second is what it is of.\nAn album and its artist in a table. The first variable is the album; the second is the artist.\nThe busiest day of a month and its plays, such as Jan 6 (7). The first variable is a day; the second is a number of plays.\nThe busiest day of a month and its songs added, such as Jan 6 (7). The first variable is a day; the second is a number of songs.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -94,7 +94,18 @@
       }
     },
     "%@ added" : {
-      "comment" : "The songs added to the library in a year. The variable is a number of songs, such as 1,204 songs."
+      "comment" : "The songs added to the library in a year or on a day. The variable is a number of songs, such as 1,204 songs."
+    },
+    "%@ added on %@." : {
+      "comment" : "A note under the calendar of the songs added. The first variable is a number of songs, such as 1,204 songs; the second is a number of days, such as 85 days.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ added on %2$@."
+          }
+        }
+      }
     },
     "%@ adds a day to %@." : {
       "comment" : "A note that leap years have one more day. The first variable is the date, February 29; the second is a list of years.",
@@ -205,7 +216,7 @@
       }
     },
     "%@ of %@" : {
-      "comment" : "How far an update of the archive database is. The first variable is a number; the second is a number of snapshots, such as 800 snapshots.\nHow many days of a month have plays, such as 2 of 31. The variables are numbers of days.",
+      "comment" : "How far an update of the archive database is. The first variable is a number; the second is a number of snapshots, such as 800 snapshots.\nHow many days of a month have plays, such as 2 of 31. The variables are numbers of days.\nHow many days of a month songs were added on, such as 2 of 31. The variables are numbers of days.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -283,6 +294,17 @@
         }
       }
     },
+    "%@ were added in bulk, on %@, and the colors leave them out." : {
+      "comment" : "A note under the calendar of the songs added. The first variable is a number of songs, such as 3,700 songs; the second is a number of days, such as 2 days.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ were added in bulk, on %2$@, and the colors leave them out."
+          }
+        }
+      }
+    },
     "%@, %@" : {
       "comment" : "The name of a cell of a grid. The first variable is an artist or album; the second is a month.\nThe plays of an artist or album and its years. The first variable is a number of plays, such as 1,234 plays; the second is a range of years.",
       "localizations" : {
@@ -298,12 +320,34 @@
       "comment" : "The plays of a period that is not over. The variable is a number of plays, such as 1,204 plays.\nThe plays of the day that is not over. The variable is its plays, such as 42 plays or No plays."
     },
     "%@: %@" : {
-      "comment" : "The plays of a cell of a grid. The first variable is an artist or album and a month; the second is a number of plays, such as 12 plays.\nWhat VoiceOver reads for a day of the calendar. The first variable is the day, such as Thursday, November 20, 2025; the second is its plays, such as 42 plays.",
+      "comment" : "A day that songs were added in bulk on. The first variable is the day, such as Sunday, March 3, 2019; the second is a number of songs, such as 3,700 songs.\nThe plays of a cell of a grid. The first variable is an artist or album and a month; the second is a number of plays, such as 12 plays.\nWhat VoiceOver reads for a day of the calendar. The first variable is the day, such as Thursday, November 20, 2025; the second is its plays, such as 42 plays.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "%@: %@ added" : {
+      "comment" : "What VoiceOver reads for a day that songs were added to the library on. The first variable is the day, such as Sunday, March 3, 2019; the second is its songs and albums, such as 12 songs, 1 album.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@ added"
+          }
+        }
+      }
+    },
+    "%@: %@ added in bulk" : {
+      "comment" : "What VoiceOver reads for a day that songs were added to the library in bulk on. The first variable is the day, such as Sunday, March 3, 2019; the second is its songs and albums, such as 212 songs, 3 albums.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@ added in bulk"
           }
         }
       }
@@ -321,6 +365,9 @@
     },
     "%@: not yet" : {
       "comment" : "What VoiceOver reads for a day of the calendar that has not happened. The variable is the day, such as Sunday, November 23, 2025."
+    },
+    "%@: nothing added" : {
+      "comment" : "What VoiceOver reads for a day of the calendar when no songs were added to the library. The variable is the day, such as Sunday, March 3, 2019."
     },
     "%@. %@ plays before, %@ lately." : {
       "comment" : "What VoiceOver reads for a change. The first variable is the change in words; the others are numbers of plays.",
@@ -717,6 +764,9 @@
     "Added" : {
       "comment" : "The name of the report of the songs added to the library."
     },
+    "Added in bulk" : {
+      "comment" : "A line of the tooltip of a day that songs were added to the library in bulk on."
+    },
     "Added in bulk (%lld+ songs in a day, and at least %@ of the library then)" : {
       "comment" : "The legend of the dotted part of a bar. The first variable is the fewest songs of a day added in bulk; the second is a percentage of the songs already in the library.",
       "localizations" : {
@@ -732,7 +782,7 @@
       "comment" : "The label of the picker of what the latest days are compared with."
     },
     "Albums" : {
-      "comment" : "A choice to show albums.\nThe heading of the column of the albums added in a year."
+      "comment" : "A choice to show albums.\nThe heading of the column of the albums added in a month.\nThe heading of the column of the albums added in a year."
     },
     "Albums and new artists are those whose first song was added in the year." : {
       "comment" : "A note under the chart of the songs added to the library."
@@ -768,6 +818,9 @@
     },
     "All Time" : {
       "comment" : "A choice to show the whole history."
+    },
+    "An album is counted on the day its first song was added." : {
+      "comment" : "A note under the calendar of the songs added to the library."
     },
     "An album is followed from %@, and is judged once it has %@." : {
       "comment" : "A note under the drift of albums. The first variable is when it is followed from, such as the first full year after its first song was added; the second is a number of periods, such as 7 years.",
@@ -857,7 +910,7 @@
       "comment" : "The heading of the column of the plays before, in a table of changes."
     },
     "Busiest day" : {
-      "comment" : "The heading of the column of the day of a month with the most plays."
+      "comment" : "The heading of the column of the day of a month that the most songs were added on.\nThe heading of the column of the day of a month with the most plays."
     },
     "By" : {
       "comment" : "The label of the picker of whether a report is by plays or by play time.\nThe label of the picker of whether the places are of years or months."
@@ -869,7 +922,7 @@
       "comment" : "The name of the report of the plays of each year."
     },
     "Calendar" : {
-      "comment" : "The name of the report of the plays of each day of a year."
+      "comment" : "A choice of the report of the songs added: the songs added on each day of a year.\nThe name of the report of the plays of each day of a year."
     },
     "Calendar of %@" : {
       "comment" : "What VoiceOver reads for the calendar of a year. The variable is a year."
@@ -906,6 +959,9 @@
     },
     "Days with plays" : {
       "comment" : "The heading of the column of how many days of a month have plays."
+    },
+    "Days with songs added" : {
+      "comment" : "The heading of the column of how many days of a month songs were added on."
     },
     "Down to about %@ of the share it had in %@" : {
       "comment" : "How far a share of the listening fell. The first variable is a percentage; the second is a year.",
@@ -1127,6 +1183,9 @@
     "Not Enough History" : {
       "comment" : "The title shown when the history does not reach back far enough."
     },
+    "Nothing added" : {
+      "comment" : "The legend of a day of the calendar when no songs were added to the library.\nThe tooltip of a day of the calendar when no songs were added to the library."
+    },
     "Nothing was clearly played less." : {
       "comment" : "What the list of things played less says when it is empty."
     },
@@ -1265,7 +1324,10 @@
       "comment" : "A note under the changes."
     },
     "Songs" : {
-      "comment" : "A choice to show songs.\nThe heading of the column of the songs added in a year.\nThe label of the axis of a chart of the songs added to the library."
+      "comment" : "A choice to show songs.\nThe heading of the column of the songs added in a month.\nThe heading of the column of the songs added in a year.\nThe label of the axis of a chart of the songs added to the library."
+    },
+    "Songs added by day, %@" : {
+      "comment" : "The title of the songs added to the library on each day of a year. The variable is a year."
     },
     "Songs added each year" : {
       "comment" : "The title of a chart of the songs added to the library in each year."
@@ -1513,6 +1575,9 @@
     "The busiest days:" : {
       "comment" : "The heading of the list of the days of a year with the most plays."
     },
+    "The days added in bulk:" : {
+      "comment" : "The heading of the list of the days of a year that songs were added in bulk on."
+    },
     "The Days Before" : {
       "comment" : "A choice to compare the latest days with the same number of days before them."
     },
@@ -1701,6 +1766,9 @@
     },
     "Total plays" : {
       "comment" : "The heading of the column of all the plays of an artist or album in a table of places."
+    },
+    "Up to %@ in a day" : {
+      "comment" : "After the scale of the colors of the calendar of the songs added. The variable is the most songs added on a day not in bulk, such as 40 songs."
     },
     "Up to about %@ the share it had in %@" : {
       "comment" : "How far a share of the listening grew. The first variable is how many times as much, such as 4.2×; the second is a year.",

@@ -117,22 +117,45 @@ enum AddedWording {
     return String(localized: resource)
   }
 
+  /// "1,204 songs added", the songs added in a year or on a day.
+  static func added(_ songs: Int, locale: Locale = .current) -> String {
+    let songs = songs.formatted(.songs.locale(locale))
+    return String(
+      localized: LocalizedStringResource(
+        "\(songs) added", locale: locale, bundle: #bundle,
+        comment:
+          "The songs added to the library in a year or on a day. The variable is a number of songs, such as 1,204 songs."
+      ))
+  }
+
+  /// "Added in bulk", of a day.
+  static func inBulk(locale: Locale = .current) -> String {
+    String(
+      localized: LocalizedStringResource(
+        "Added in bulk", locale: locale, bundle: #bundle,
+        comment: "A line of the tooltip of a day that songs were added to the library in bulk on."))
+  }
+
+  /// The notes under the calendar of the songs added, which count an album on a day.
+  static func calendarNotes(locale: Locale = .current) -> [String] {
+    [
+      countedOnce(locale: locale),
+      String(
+        localized: LocalizedStringResource(
+          "An album is counted on the day its first song was added.", locale: locale,
+          bundle: #bundle, comment: "A note under the calendar of the songs added to the library.")),
+    ]
+  }
+
   /// What the pointer on the bar of a year says.
   static func tooltip(for key: String, in years: [YearAdditions], locale: Locale = .current)
     -> ChartTooltipContent?
   {
     years.first { String($0.year) == key }.map { year in
-      let songs = year.songs.formatted(.songs.locale(locale))
-      let added = String(
-        localized: LocalizedStringResource(
-          "\(songs) added", locale: locale, bundle: #bundle,
-          comment:
-            "The songs added to the library in a year. The variable is a number of songs, such as 1,204 songs."
-        ))
-      return ChartTooltipContent(
+      ChartTooltipContent(
         title: key,
         lines: [
-          added, year.albums.formatted(.albums.locale(locale)),
+          added(year.songs, locale: locale), year.albums.formatted(.albums.locale(locale)),
           year.newArtists.formatted(.newArtists.locale(locale)),
           music(year.duration, locale: locale),
         ] + [bulk(of: year, locale: locale)].compactMap { $0 })
@@ -144,15 +167,20 @@ enum AddedWording {
     ListeningWording(measure: .additions, locale: locale).eachYear
   }
 
+  /// "A song is counted once, …", which every chart of the songs added says.
+  static func countedOnce(locale: Locale = .current) -> String {
+    String(
+      localized: LocalizedStringResource(
+        "A song is counted once, at the first date it was added, even when Music replaced it with another.",
+        locale: locale, bundle: #bundle,
+        comment:
+          "A note under the chart of the songs added to the library. Music is the name of the app."
+      ))
+  }
+
   static func notes(locale: Locale = .current) -> [String] {
     [
-      String(
-        localized: LocalizedStringResource(
-          "A song is counted once, at the first date it was added, even when Music replaced it with another.",
-          locale: locale, bundle: #bundle,
-          comment:
-            "A note under the chart of the songs added to the library. Music is the name of the app."
-        )),
+      countedOnce(locale: locale),
       String(
         localized: LocalizedStringResource(
           "Albums and new artists are those whose first song was added in the year.",

@@ -65,8 +65,6 @@ public struct YearCalendarView: View {
 struct YearCalendarContent: View {
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.locale) private var locale
-  /// The day that the pointer is on.
-  @State private var hovered: Date?
 
   let calendar: YearCalendar?
   let years: [Int]
@@ -75,59 +73,6 @@ struct YearCalendarContent: View {
   @Binding var selectedYear: Int
   let copy: (() -> Void)?
   let export: (() -> Void)?
-
-  /// The days of a year in weeks, as columns of seven days that start on `firstWeekday` (1 is
-  /// Sunday), each as its index in the days of the year. The days of the first and last week that
-  /// are not in the year are nil.
-  static func weeks(of calendar: YearCalendar, firstWeekday: Int, timeZone: TimeZone) -> [[Int?]] {
-    var gregorian = Calendar(identifier: .gregorian)
-    gregorian.timeZone = timeZone
-    var weeks = [[Int?]]()
-    for (index, day) in calendar.days.enumerated() {
-      let row = (gregorian.component(.weekday, from: day.date) - firstWeekday + 7) % 7
-      if weeks.isEmpty || row == 0 { weeks.append([Int?](repeating: nil, count: 7)) }
-      weeks[weeks.count - 1][row] = index
-    }
-    return weeks
-  }
-
-  /// The name of the month over the first week that has a day 1 in it, and nil over the others. The
-  /// first week has the name of its month, which is January.
-  static func monthLabels(
-    of weeks: [[Int?]], in calendar: YearCalendar, timeZone: TimeZone, locale: Locale = .current
-  ) -> [String?] {
-    var gregorian = Calendar(identifier: .gregorian)
-    gregorian.timeZone = timeZone
-    gregorian.locale = locale
-    return weeks.enumerated().map { index, week in
-      let dates = week.compactMap { $0 }.map { calendar.days[$0].date }
-      guard
-        let first = dates.first(where: { gregorian.component(.day, from: $0) == 1 })
-          ?? (index == 0 ? dates.first : nil)
-      else { return nil }
-      return gregorian.shortMonthSymbols[gregorian.component(.month, from: first) - 1]
-    }
-  }
-
-  /// The labels of some weekdays on the left, in the order of the rows: every other one, so that
-  /// they do not crowd.
-  static func weekdayLabels(firstWeekday: Int, locale: Locale = .current) -> [String?] {
-    var gregorian = Calendar(identifier: .gregorian)
-    gregorian.locale = locale
-    return (0..<7).map { row in
-      row % 2 == 1 ? gregorian.shortWeekdaySymbols[(firstWeekday - 1 + row) % 7] : nil
-    }
-  }
-
-  /// The widest a day is, so that a calendar in a wide window is not made of huge squares. A day is
-  /// as wide as it is tall.
-  static let largestCell: CGFloat = 24
-
-  private var firstWeekday: Int {
-    var gregorian = Calendar(identifier: .gregorian)
-    gregorian.locale = locale
-    return gregorian.firstWeekday
-  }
 
   var body: some View {
     VStack(spacing: 8) {
@@ -146,7 +91,11 @@ struct YearCalendarContent: View {
         Text(failure).foregroundStyle(.red)
       }
       if let calendar, !calendar.days.isEmpty {
-        grid(of: calendar)
+        CalendarGrid(
+          dates: calendar.days.map(\.date), year: calendar.year, timeZone: timeZone,
+          cell: { cell($0, in: calendar) },
+          label: { calendar.description(of: $0, timeZone: timeZone, locale: locale) },
+          hover: { calendar.hover(for: $0, timeZone: timeZone, locale: locale) })
         legend(of: calendar)
         notes(of: calendar)
       } else if failure == nil {
@@ -174,62 +123,6 @@ struct YearCalendarContent: View {
       }
     }
     .overlay { if index == calendar.partialDay { shape.stroke(Color.primary, lineWidth: 1.5) } }
-    .aspectRatio(1, contentMode: .fit)
-    .frame(maxWidth: Self.largestCell)
-    .modifier(HoverModifier(hovered: $hovered, date: day.date))
-    // The cell that the pointer is on says where it is, for the tooltip.
-    .anchorPreference(key: HoveredDayKey.self, value: .bounds) { hovered == day.date ? $0 : nil }
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(calendar.description(of: index, timeZone: timeZone, locale: locale))
-  }
-
-  private func grid(of calendar: YearCalendar) -> some View {
-    let weeks = Self.weeks(of: calendar, firstWeekday: firstWeekday, timeZone: timeZone)
-    let labels = Self.monthLabels(of: weeks, in: calendar, timeZone: timeZone, locale: locale)
-    let weekdays = Self.weekdayLabels(firstWeekday: firstWeekday, locale: locale)
-    return Grid(horizontalSpacing: 2, verticalSpacing: 2) {
-      GridRow {
-        Color.clear.frame(width: 28, height: 0)
-        ForEach(weeks.indices, id: \.self) { week in
-          // A month name is wider than a week, and is over the empty headers that follow.
-          Text(labels[week] ?? "").font(.caption2).foregroundStyle(.secondary).fixedSize()
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-      }
-      ForEach(0..<7, id: \.self) { row in
-        GridRow {
-          Text(weekdays[row] ?? "").font(.caption2).foregroundStyle(.secondary)
-            .frame(width: 28, alignment: .trailing)
-          ForEach(weeks.indices, id: \.self) { week in
-            if let index = weeks[week][row] {
-              cell(index, in: calendar)
-            } else {
-              Color.clear.aspectRatio(1, contentMode: .fit).frame(maxWidth: Self.largestCell)
-            }
-          }
-        }
-      }
-    }
-    .frame(maxWidth: .infinity)
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(
-      Text(
-        "Calendar of \(String(calendar.year))", bundle: #bundle,
-        comment: "What VoiceOver reads for the calendar of a year. The variable is a year.")
-    )
-    .overlayPreferenceValue(HoveredDayKey.self) { anchor in
-      GeometryReader { geometry in
-        if let anchor, let hovered,
-          let index = calendar.days.firstIndex(where: { $0.date == hovered }),
-          let content = calendar.hover(for: index, timeZone: timeZone, locale: locale)
-        {
-          let frame = geometry[anchor]
-          PlacedTooltip(
-            content: content, anchor: CGPoint(x: frame.midX, y: frame.minY),
-            container: geometry.size)
-        }
-      }
-    }
   }
 
   /// The colors of the plays, and a day with none.
@@ -273,36 +166,6 @@ struct YearCalendarContent: View {
     .font(.caption)
     .foregroundStyle(.secondary)
     .frame(maxWidth: .infinity, alignment: .leading)
-  }
-}
-
-/// Sets the day that the pointer is on while it is on a view. tvOS has no pointer, so it does
-/// nothing there.
-private struct HoverModifier: ViewModifier {
-  @Binding var hovered: Date?
-  let date: Date
-
-  func body(content: Content) -> some View {
-    #if os(tvOS)
-      content
-    #else
-      content.onHover { inside in
-        if inside {
-          hovered = date
-        } else if hovered == date {
-          hovered = nil
-        }
-      }
-    #endif
-  }
-}
-
-/// The bounds of the cell that the pointer is on.
-private struct HoveredDayKey: PreferenceKey {
-  static let defaultValue: Anchor<CGRect>? = nil
-
-  static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
-    value = value ?? nextValue()
   }
 }
 

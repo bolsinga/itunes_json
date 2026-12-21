@@ -12,15 +12,33 @@ import iTunesArchive
 /// What the Added report shows. More come with later steps.
 enum AddedShow: String, CaseIterable {
   case years
+  case calendar
+
+  var name: LocalizedStringResource {
+    switch self {
+    case .years:
+      LocalizedStringResource(
+        "Years", bundle: #bundle,
+        comment: "A choice of the report of the songs added: the songs added each year.")
+    case .calendar:
+      LocalizedStringResource(
+        "Calendar", bundle: #bundle,
+        comment: "A choice of the report of the songs added: the songs added on each day of a year."
+      )
+    }
+  }
 }
 
 /// The songs added to the library over time (RFC 0008, Step 7). It is of the whole history,
 /// whatever the start of the plays in the settings is.
 public struct AddedView: View {
-  /// A change of the archive or of the time zone reads again.
+  /// A change of the archive, of the time zone, of what is shown or of the year of the calendar
+  /// reads again.
   private struct LoadID: Hashable {
     let timeZone: TimeZone
     let counts: ArchiveCounts?
+    let show: AddedShow
+    let year: Int
   }
 
   /// The start of the plays is for the whole app. Only its time zone is used here.
@@ -28,6 +46,8 @@ public struct AddedView: View {
     .defaultSinceYear
   /// This is per window, so it is `@SceneStorage`, and it is stored as its raw value.
   @SceneStorage("added.show") private var show = AddedShow.years.rawValue
+  /// The year of the calendar, per window. 0 is the newest year that songs were added in.
+  @SceneStorage("added.calendar.year") private var calendarYear = 0
 
   @Environment(\.copyMarkdown) private var copyMarkdown
   @Environment(\.exportMarkdown) private var exportMarkdown
@@ -38,6 +58,7 @@ public struct AddedView: View {
   public static let defaultColor = Color.green
 
   @State private var model: AddedModel
+  @State private var calendarModel: AddedCalendarModel
   private let counts: ArchiveCounts?
   private let color: Color
 
@@ -47,6 +68,7 @@ public struct AddedView: View {
     color: Color = AddedView.defaultColor
   ) {
     _model = State(initialValue: AddedModel(store: history))
+    _calendarModel = State(initialValue: AddedCalendarModel(store: history))
     self.counts = counts
     self.color = color
   }
@@ -55,22 +77,49 @@ public struct AddedView: View {
     ListeningSettings.policy(sinceYear: sinceYear)
   }
 
+  private var shown: AddedShow { AddedShow(rawValue: show) ?? .years }
+
   public var body: some View {
-    AddedContent(
-      years: model.years, soFar: model.soFar, measure: model.measure, failure: model.failure,
-      show: $show.showing { AddedShow.validRaw($0, fallback: .years) },
-      copy: copyMarkdown.map { action in { action.perform(markdown) } },
-      export: exportMarkdown.map { action in { action.perform(markdown) } },
-      color: color
-    )
-    .task(id: LoadID(timeZone: policy.timeZone, counts: counts)) {
-      await model.load(policy: policy, counts: counts)
+    let show = $show.showing { AddedShow.validRaw($0, fallback: .years) }
+    let copy = copyMarkdown.map { action in { action.perform(markdown) } }
+    let export = exportMarkdown.map { action in { action.perform(markdown) } }
+    Group {
+      switch shown {
+      case .years:
+        AddedContent(
+          years: model.years, soFar: model.soFar, measure: model.measure, failure: model.failure,
+          show: show, copy: copy, export: export, color: color)
+      case .calendar:
+        AddedCalendarContent(
+          calendar: calendarModel.calendar, years: calendarModel.years,
+          failure: calendarModel.failure, timeZone: policy.timeZone, show: show,
+          selectedYear: $calendarYear.showing { [years = calendarModel.years] in
+            years.contains($0) ? $0 : (years.last ?? 0)
+          },
+          copy: copy, export: export, color: color)
+      }
+    }
+    .task(
+      id: LoadID(timeZone: policy.timeZone, counts: counts, show: shown, year: calendarYear)
+    ) {
+      switch shown {
+      case .years: await model.load(policy: policy, counts: counts)
+      case .calendar:
+        await calendarModel.load(policy: policy, counts: counts, year: calendarYear)
+      }
     }
   }
 
   private var markdown: String {
-    AddedMarkdown(locale: locale).format(
-      AddedMarkdown.Input(years: model.years, soFar: model.soFar))
+    switch shown {
+    case .years:
+      AddedMarkdown(locale: locale).format(
+        AddedMarkdown.Input(years: model.years, soFar: model.soFar))
+    case .calendar:
+      calendarModel.calendar.map {
+        AddedCalendarMarkdown(timeZone: policy.timeZone, locale: locale).format($0)
+      } ?? ""
+    }
   }
 }
 
@@ -102,16 +151,7 @@ struct AddedContent: View {
   var body: some View {
     VStack(spacing: 8) {
       HStack {
-        // The picker is shown once there is more than one thing to show.
-        if AddedShow.allCases.count > 1 {
-          Picker(selection: $show) {
-            ForEach(AddedShow.allCases, id: \.rawValue) { Text(name(of: $0)).tag($0.rawValue) }
-          } label: {
-            Text(
-              "Show", bundle: #bundle, comment: "The label of the picker of what the report shows.")
-          }
-          .fixedSize()
-        }
+        AddedShowPicker(show: $show)
         if let copy, !years.isEmpty {
           Button(action: copy) {
             Text("Copy", bundle: #bundle, comment: "A button that copies the report as Markdown.")
@@ -129,32 +169,11 @@ struct AddedContent: View {
       }
       if years.isEmpty {
         if failure == nil {
-          ContentUnavailableView {
-            Label {
-              Text(
-                "No Songs Added", bundle: #bundle,
-                comment: "The title shown when the archive has no songs added.")
-            } icon: {
-              Image(systemName: "music.note.list")
-            }
-          } description: {
-            Text(
-              "The archive has no songs with a date added.", bundle: #bundle,
-              comment: "Why the report of the songs added is empty.")
-          }
+          NoSongsAddedView()
         }
       } else {
         report
       }
-    }
-  }
-
-  private func name(of show: AddedShow) -> LocalizedStringResource {
-    switch show {
-    case .years:
-      LocalizedStringResource(
-        "Years", bundle: #bundle,
-        comment: "A choice of the report of the songs added: the songs added each year.")
     }
   }
 
@@ -314,6 +333,42 @@ struct AddedContent: View {
       }
       .font(.caption)
       .foregroundStyle(.secondary)
+    }
+  }
+}
+
+/// The picker of what the Added report shows, which is hidden while there is only one thing.
+struct AddedShowPicker: View {
+  /// The raw value of an `AddedShow`.
+  @Binding var show: String
+
+  var body: some View {
+    if AddedShow.allCases.count > 1 {
+      Picker(selection: $show) {
+        ForEach(AddedShow.allCases, id: \.rawValue) { Text($0.name).tag($0.rawValue) }
+      } label: {
+        Text("Show", bundle: #bundle, comment: "The label of the picker of what the report shows.")
+      }
+      .fixedSize()
+    }
+  }
+}
+
+/// What the Added report shows when the archive has no songs with a date added.
+struct NoSongsAddedView: View {
+  var body: some View {
+    ContentUnavailableView {
+      Label {
+        Text(
+          "No Songs Added", bundle: #bundle,
+          comment: "The title shown when the archive has no songs added.")
+      } icon: {
+        Image(systemName: "music.note.list")
+      }
+    } description: {
+      Text(
+        "The archive has no songs with a date added.", bundle: #bundle,
+        comment: "Why the report of the songs added is empty.")
     }
   }
 }
