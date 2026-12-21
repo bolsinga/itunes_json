@@ -1,6 +1,29 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "…and %lld more albums." : {
+      "comment" : "Under a list of albums cut short. The variable is how many more there are.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "…and %lld more album."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "…and %lld more albums."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "…and %lld more clearly drifted away." : {
       "comment" : "Under a list cut short. The variable is how many more were drifted away from."
     },
@@ -289,6 +312,9 @@
     "%@ of these plays have no time and are estimated, because the snapshots are far apart, so these changes are less sure. When a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
       "comment" : "A warning over the changes. The variable is a percentage of the plays."
     },
+    "%@ of these plays have no time and are estimated, because the snapshots are far apart, so these half-lives are less sure. When a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
+      "comment" : "A warning over how fast albums fade. The variable is a percentage of the plays."
+    },
     "%@ of these plays have no time and are estimated, because the snapshots are far apart, so these trends are less sure. When a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
       "comment" : "A warning over the drift. The variable is a percentage of the plays."
     },
@@ -316,6 +342,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ range %2$@ to %3$@"
+          }
+        }
+      }
+    },
+    "%@ since %@" : {
+      "comment" : "The plays of an album since it was added. The first variable is a number of plays, such as 1,234 plays; the second is a month, such as Mar 2021.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ since %2$@"
           }
         }
       }
@@ -355,6 +392,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ through %2$@"
+          }
+        }
+      }
+    },
+    "%@ to %@" : {
+      "comment" : "The range of a half-life. The variables are numbers of months, such as 2 months and 9 months.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ to %2$@"
           }
         }
       }
@@ -468,7 +516,7 @@
       }
     },
     "%@. %@. %@." : {
-      "comment" : "What VoiceOver reads for a drift: the drift, its change each year, and its plays and years.",
+      "comment" : "What VoiceOver reads for a drift: the drift, its change each year, and its plays and years.\nWhat VoiceOver reads for an album that fades: its half-life, where it settles, and its plays since it was added.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -561,6 +609,29 @@
         }
       }
     },
+    "%lld months" : {
+      "comment" : "A number of months, such as how long an album takes to fade halfway.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld month"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld months"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld Months" : {
       "comment" : "A choice of how long to wait after the first song of an artist or album is added. The variable is a number of months.",
       "localizations" : {
@@ -577,6 +648,62 @@
                 "stringUnit" : {
                   "state" : "machine_translated",
                   "value" : "%lld Months"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld more albums have fewer than %@ or too few plays to fit." : {
+      "comment" : "A note under how fast albums fade. The first variable is a number of albums; the second is a number of months, such as 6 months.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%#@albums@ fewer than %2$@ or too few plays to fit."
+          },
+          "substitutions" : {
+            "albums" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg more album has"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg more albums have"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld more albums were added before these months, so their start is not seen." : {
+      "comment" : "A note under how fast albums fade. The variable is a number of albums.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld more album was added before these months, so its start is not seen."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld more albums were added before these months, so their start is not seen."
                 }
               }
             }
@@ -812,6 +939,9 @@
         }
       }
     },
+    "A typical album’s share of your listening falls halfway to where it settles in about %@." : {
+      "comment" : "The half-life of a typical album. The variable is a number of months, such as 4 months."
+    },
     "A usual day: %@. %@." : {
       "comment" : "The chance of a usual day with a play. The first variable is a chance, such as About 1 day in 4; the second is days, such as On 91 of 365 days.",
       "localizations" : {
@@ -869,7 +999,7 @@
       "comment" : "The chance of a day with a play of an artist or album, such as 1 day in 4. The variable is a number of days."
     },
     "Added" : {
-      "comment" : "The name of the report of the songs added to the library."
+      "comment" : "The heading of the column of the month an album was added, in a table of fading albums.\nThe name of the report of the songs added to the library."
     },
     "Added earlier" : {
       "comment" : "The legend of the plays of songs added to the library before the year before they were played."
@@ -913,7 +1043,10 @@
       "comment" : "The heading of the column of the albums in a table of the songs added."
     },
     "Albums" : {
-      "comment" : "A choice to show albums.\nThe heading of the column of the albums added in a month.\nThe heading of the column of the albums added in a year."
+      "comment" : "A choice to show albums.\nThe heading of the column of the albums added in a month.\nThe heading of the column of the albums added in a year.\nThe title of how fast albums fade, when there are no months."
+    },
+    "Albums added %@" : {
+      "comment" : "The title of how fast albums fade. The variable is a range of months, such as Jan 2020 – Jun 2022."
     },
     "Albums and new artists are those whose first song was added in the month." : {
       "comment" : "A note under the chart of the songs added to the library in each month."
@@ -1173,6 +1306,9 @@
     "Each is against a usual day of these days, with the rest of the day as it was, so the weekday, the month and the days before are each taken apart from the others." : {
       "comment" : "A note under how likely kinds of day are."
     },
+    "Each month counts an album’s share of all your listening from the month it was added, so playing more music overall is not fading. The share is fitted to a part that halves every half-life and a part that stays." : {
+      "comment" : "A note under how fast albums fade."
+    },
     "Each month shows the place among all of the month, then in brackets the plays that have a time. A dash is a month with none." : {
       "comment" : "A note over the table of the places of the most played in each month."
     },
@@ -1184,6 +1320,9 @@
     },
     "Each range holds the real change %lld times in 100, so with hundreds of artists a few may be listed by chance." : {
       "comment" : "A note under the changes of artists. The variable is a number, such as 99."
+    },
+    "Each range holds the real half-life %lld times in 100, so with hundreds of albums a few ranges miss." : {
+      "comment" : "A note under how fast albums fade. The variable is a number, such as 95."
     },
     "Each range holds the real ratio %lld times in 100. One with 1× in it is not clearly different from a usual day." : {
       "comment" : "A note under how likely kinds of day are. The variable is a number, such as 99."
@@ -1236,11 +1375,51 @@
     "Export…" : {
       "comment" : "A button that saves the report as Markdown."
     },
+    "Fades to almost nothing" : {
+      "comment" : "An album whose share of the listening falls to almost none."
+    },
+    "Fading" : {
+      "comment" : "The name of the report of how fast albums fade after they are added."
+    },
+    "Fitting how albums fade needs at least %@ in full. Choose an earlier start in the settings." : {
+      "comment" : "Why how fast albums fade cannot be worked out. The variable is a number of months, such as 6 months."
+    },
     "From" : {
       "comment" : "The heading of the column of the years an artist or album was followed, in a table of drift."
     },
     "Grid" : {
       "comment" : "The name of the report of a grid of the plays of the most played in each month."
+    },
+    "Half-Life" : {
+      "comment" : "The heading of the column of how long an album takes to fade halfway, in a table of fading albums."
+    },
+    "Half-life not known" : {
+      "comment" : "An album whose plays are too few or too steady to tell how fast it fades. A half-life is how long its share of the listening takes to fall halfway."
+    },
+    "Half-life not known (%@ range %@)" : {
+      "comment" : "An album whose half-life cannot be told. The variables are the level (95%) and the range of months (2 months to 120 months).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Half-life not known (%1$@ range %2$@)"
+          }
+        }
+      }
+    },
+    "Halfway in about %@" : {
+      "comment" : "How long an album's share of the listening takes to fall halfway to where it settles. The variable is a number of months, such as 4 months."
+    },
+    "Halfway in about %@ (%@ range %@)" : {
+      "comment" : "How long an album's share of the listening takes to fall halfway to where it settles. The variables are a number of months (4 months), the level (95%) and the range of months (2 months to 9 months).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Halfway in about %1$@ (%2$@ range %3$@)"
+          }
+        }
+      }
     },
     "Hours" : {
       "comment" : "The label of the axis of a chart of the hours of play time."
@@ -1383,6 +1562,9 @@
     "In Bulk" : {
       "comment" : "The heading of the column of the songs of a month that were added in bulk.\nThe heading of the column of the songs of a year that were added in bulk."
     },
+    "In the chart, the line is the album’s share each month and the dashed line is the fit." : {
+      "comment" : "A note under how fast albums fade."
+    },
     "Lately" : {
       "comment" : "The heading of the column of the plays lately, in a table of changes.\nThe label of the picker of how many of the latest days are compared."
     },
@@ -1394,6 +1576,9 @@
     },
     "Left out: %@ with no time." : {
       "comment" : "A note of the plays that are not counted. The variable is a number of plays, such as 120 plays."
+    },
+    "less than a month" : {
+      "comment" : "A half-life shorter than a month, put into a sentence."
     },
     "Likely" : {
       "comment" : "The heading of the column of how likely a kind of day is to have a play."
@@ -1422,11 +1607,17 @@
     "New or Old" : {
       "comment" : "The name of the report of whether the plays of each year are of songs added lately or long ago."
     },
+    "No album added during the history that is shown has enough months and plays to fit." : {
+      "comment" : "Why how fast albums fade is empty."
+    },
     "No album clearly drifted away." : {
       "comment" : "What the list of albums drifted away from says when it is empty."
     },
     "No album clearly drifted toward." : {
       "comment" : "What the list of albums drifted toward says when it is empty."
+    },
+    "No Albums to Fit" : {
+      "comment" : "The title shown when no album added during the history can be fitted."
     },
     "No artist clearly drifted away." : {
       "comment" : "What the list of artists drifted away from says when it is empty."
@@ -1586,7 +1777,7 @@
       "comment" : "The heading of the artists or albums played clearly more lately."
     },
     "Plays" : {
-      "comment" : "A choice to rank or chart by the times that songs were played.\nThe heading of the column of the plays in a table of a date.\nThe heading of the column of the plays in a table of months.\nThe heading of the column of the plays in a table of years.\nThe heading of the column of the plays of a year of songs that have a date added.\nThe heading of the column of the plays, in a table of drift.\nThe label of the axis of a chart of the times that songs were played."
+      "comment" : "A choice to rank or chart by the times that songs were played.\nThe heading of the column of the plays in a table of a date.\nThe heading of the column of the plays in a table of months.\nThe heading of the column of the plays in a table of years.\nThe heading of the column of the plays of a year of songs that have a date added.\nThe heading of the column of the plays, in a table of drift.\nThe heading of the column of the plays, in a table of fading albums.\nThe label of the axis of a chart of the times that songs were played."
     },
     "Plays are compared as a share of all your listening, so playing more music overall does not make everything rise." : {
       "comment" : "A note under the changes."
@@ -1639,6 +1830,12 @@
     },
     "Report" : {
       "comment" : "The label of the picker of the report shown."
+    },
+    "Settles" : {
+      "comment" : "The heading of the column of where an album's share of the listening settles, in a table of fading albums."
+    },
+    "Settles at about %@ of its start" : {
+      "comment" : "Where an album's share of the listening settles, as a part of its share when it was added. The variable is a percentage."
     },
     "Show" : {
       "comment" : "The label of the picker of what the report shows."
@@ -1926,6 +2123,9 @@
         }
       }
     },
+    "The albums are fitted together, so an album with few plays is drawn toward a typical album. A half-life is not known when its range is more than three doublings wide, or longer than the album has been followed." : {
+      "comment" : "A note under how fast albums fade."
+    },
     "The archive database is of another version. Create it again." : {
       "comment" : "What the window says when the archive database has an older schema."
     },
@@ -2050,7 +2250,7 @@
       "comment" : "A choice that the latest days end today."
     },
     "Top" : {
-      "comment" : "The label of the picker of how many are shown.\nThe label of the picker of how many of each list are shown.\nThe name of the report of the most played."
+      "comment" : "The label of the picker of how many albums are shown.\nThe label of the picker of how many are shown.\nThe label of the picker of how many of each list are shown.\nThe name of the report of the most played."
     },
     "Top %lld albums by play time of %@" : {
       "comment" : "The title of a list of the most played albums by how long they were played of a year. The first variable is how many are in the list; the second is a year.",
