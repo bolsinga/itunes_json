@@ -309,6 +309,17 @@
     "%@ plays" : {
 
     },
+    "%@ range %@ to %@" : {
+      "comment" : "The range of the chance of a day. The variables are the level (95%) and the ends of the range (22%, 28%).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ range %2$@ to %3$@"
+          }
+        }
+      }
+    },
     "%@ snapshots" : {
 
     },
@@ -366,6 +377,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@, %@. %@." : {
+      "comment" : "What VoiceOver reads for the chance of a day. The variables are the chance, its range and its days.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@. %3$@."
           }
         }
       }
@@ -826,6 +848,12 @@
         }
       }
     },
+    "About %@ of days" : {
+      "comment" : "The chance of a day with a play of an artist or album. The variable is a percentage."
+    },
+    "About 1 day in %lld" : {
+      "comment" : "The chance of a day with a play of an artist or album, such as 1 day in 4. The variable is a number of days."
+    },
     "Added" : {
       "comment" : "The name of the report of the songs added to the library."
     },
@@ -885,6 +913,9 @@
     "Albums by year, %@" : {
       "comment" : "The title of the drift of albums by year. The variable is a range of years."
     },
+    "Albums, %@" : {
+      "comment" : "The title of the chance of a day with each album. The variable is a range of days."
+    },
     "Albums, %@, against %@" : {
       "comment" : "The title of the changes of albums. The variables are ranges of days, lately and before.",
       "localizations" : {
@@ -895,6 +926,9 @@
           }
         }
       }
+    },
+    "All Days With Times" : {
+      "comment" : "A choice to count all of the days whose plays have times."
     },
     "All plays that month" : {
       "comment" : "The name of the row of all the plays of each month, under the most played."
@@ -947,6 +981,9 @@
     },
     "Artists by year, %@" : {
       "comment" : "The title of the drift of artists by year. The variable is a range of years."
+    },
+    "Artists, %@" : {
+      "comment" : "The title of the chance of a day with each artist. The variable is a range of days."
     },
     "Artists, %@, against %@" : {
       "comment" : "The title of the changes of artists. The variables are ranges of days, lately and before.",
@@ -1022,6 +1059,9 @@
     "Cancelling…" : {
       "comment" : "What the window says while an update of the archive database stops."
     },
+    "Chance" : {
+      "comment" : "The heading of the column of the chance of a day with a play.\nThe name of the report of how likely a day is to have a play of each artist or album."
+    },
     "Change" : {
       "comment" : "The heading of the column of the change in words, in a table of changes."
     },
@@ -1048,6 +1088,9 @@
     },
     "Day" : {
       "comment" : "The label of the picker of the day of a date.\nThe label of the picker of the day the years are compared through."
+    },
+    "Days" : {
+      "comment" : "The heading of the column of the days with a play of an artist or album."
     },
     "Days with plays" : {
       "comment" : "The heading of the column of how many days of a month have plays."
@@ -1083,6 +1126,9 @@
     },
     "Each month shows the place among all of the month, then in brackets the plays that have a time. A dash is a month with none." : {
       "comment" : "A note over the table of the places of the most played in each month."
+    },
+    "Each range holds the real chance %lld times in 100." : {
+      "comment" : "A note under the chances. The variable is a number, such as 95."
     },
     "Each range holds the real change %lld times in 100, so with hundreds of albums a few may be listed by chance." : {
       "comment" : "A note under the changes of albums. The variable is a number, such as 99."
@@ -1288,8 +1334,14 @@
     "Left out: %@ of songs with no date added." : {
       "comment" : "A note of the plays that are not counted. The variable is a number of plays, such as 3 plays."
     },
+    "Left out: %@ of the plays of these days, which have no time." : {
+      "comment" : "A note under the chances. The variable is a percentage of the plays."
+    },
     "Left out: %@ with no time." : {
       "comment" : "A note of the plays that are not counted. The variable is a number of plays, such as 120 plays."
+    },
+    "Listening comes in runs, so the ranges are widened by how much the weeks vary." : {
+      "comment" : "A note under the chances."
     },
     "Month" : {
       "comment" : "A choice to show the places in each month of a year.\nThe heading of the column of the months in a table.\nThe label of the months of a chart.\nThe label of the picker of the month of a date.\nThe label of the picker of the month of the day the years are compared through.\nThe name of the axis of the months of a chart."
@@ -1333,6 +1385,9 @@
     "No Plays" : {
       "comment" : "The title shown when a report has no plays."
     },
+    "No plays have their days: the snapshots are never within %@ of each other in the history that is shown." : {
+      "comment" : "Why the chances are empty. The variable is a number of days, such as 7 days."
+    },
     "No plays." : {
       "comment" : "What a year says when nothing was played on the date."
     },
@@ -1344,6 +1399,9 @@
     },
     "None" : {
       "comment" : "A choice not to wait after the first song of an artist or album is added."
+    },
+    "Not Enough Days" : {
+      "comment" : "The title shown when too few days have plays with times."
     },
     "Not Enough History" : {
       "comment" : "The title shown when the history does not reach back far enough."
@@ -1360,11 +1418,39 @@
     "Nothing was clearly played more." : {
       "comment" : "What the list of things played more says when it is empty."
     },
+    "On %@ of %@" : {
+      "comment" : "The days with a play of an artist or album. The first variable is a number; the second is a number of days, such as 365 days.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "On %1$@ of %2$@"
+          }
+        }
+      }
+    },
     "On This Date" : {
       "comment" : "A choice of the report of the songs added: the songs added on a date in each year.\nThe name of the report of what was played on a date in each year."
     },
     "On this date, %@" : {
       "comment" : "The title of what was played on a date in each year. The variable is a month and a day, such as December 6."
+    },
+    "Only %@ have plays with times, and a chance needs %@." : {
+      "comment" : "Why the chances are empty. The variables are numbers of days, such as 12 days and 28 days.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Only %1$@ have plays with times, and a chance needs %2$@."
+          }
+        }
+      }
+    },
+    "Only days whose plays have times are counted: from the last time the snapshots were more than %@ apart, through the last snapshot. Today is not over, so it is not counted." : {
+      "comment" : "A note under the chances. The variable is a number of days, such as 7 days."
+    },
+    "Over" : {
+      "comment" : "The label of the picker of how many of the latest days are counted."
     },
     "Over Time" : {
       "comment" : "The name of the report of the places of the most played in each period."
@@ -1469,6 +1555,9 @@
     },
     "Plays with no time" : {
       "comment" : "The heading of the column of the share of the plays of a year with no time."
+    },
+    "Range" : {
+      "comment" : "The heading of the column of the range of the chance of a day."
     },
     "Report" : {
       "comment" : "The label of the picker of the report shown."
