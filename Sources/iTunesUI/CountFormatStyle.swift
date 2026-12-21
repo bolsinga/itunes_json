@@ -23,6 +23,7 @@ struct CountFormatStyle: FormatStyle {
     case days
     case years
     case halfYears
+    case months
     case snapshots
   }
 
@@ -67,6 +68,10 @@ struct CountFormatStyle: FormatStyle {
       LocalizedStringResource(
         "\(value) half-years", locale: locale, bundle: #bundle,
         comment: "A number of half-years, six month periods of a trend.")
+    case .months:
+      LocalizedStringResource(
+        "\(value) months", locale: locale, bundle: #bundle,
+        comment: "A number of months, such as how long an album takes to fade halfway.")
     case .snapshots:
       LocalizedStringResource(
         "\(value) snapshots", locale: locale, bundle: #bundle,
@@ -83,6 +88,7 @@ extension FormatStyle where Self == CountFormatStyle {
   static var days: Self { CountFormatStyle(noun: .days) }
   static var years: Self { CountFormatStyle(noun: .years) }
   static var halfYears: Self { CountFormatStyle(noun: .halfYears) }
+  static var months: Self { CountFormatStyle(noun: .months) }
   static var snapshots: Self { CountFormatStyle(noun: .snapshots) }
 }
 
