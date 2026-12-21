@@ -9,14 +9,14 @@ import Foundation
 
 extension ListeningHistory {
   /// The probability that the range of a half-life holds it.
-  public static let fadeLevel = 0.95
+  static let fadeLevel = 0.95
   /// The fewest months that an album is followed for it to be fitted.
-  public static let fadeMinimumMonths = 6
+  package static let fadeMinimumMonths = 6
   /// The fewest plays that an album has in its months for it to be fitted.
-  public static let fadeMinimumPlays = 5.0
+  static let fadeMinimumPlays = 5.0
   /// The most times longer the end of the range of a known half-life is than its start: three
   /// doublings.
-  public static let fadeKnownSpread = 8.0
+  static let fadeKnownSpread = 8.0
   /// The days of a month, on average.
   static let daysPerMonth = 365.2425 / 12
 
@@ -26,7 +26,7 @@ extension ListeningHistory {
   /// policy, from the first that starts on or after the start of the history to the last that has
   /// ended by `now` and by the end of the day of the last snapshot. The undated plays are spread
   /// in, as the long run does.
-  public func albumFading(now: Date = .now) -> AlbumFading {
+  package func albumFading(now: Date = .now) -> AlbumFading {
     let calendar = calendar
     let level = Self.fadeLevel
     let end = min(calendar.startOfDay(for: now), endOfLastSnapshot(in: calendar) ?? .distantFuture)

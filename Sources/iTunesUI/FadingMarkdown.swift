@@ -12,26 +12,26 @@ import iTunesArchive
 /// numbers of `locale`.
 ///
 ///     FadingMarkdown(limit: 20, timeZone: .current).format(fading)
-public struct FadingMarkdown: FormatStyle, Sendable {
+struct FadingMarkdown: FormatStyle, Sendable {
   /// How many albums are in the table.
-  public var limit: Int
+  var limit: Int
   /// The zone of the months.
-  public var timeZone: TimeZone
-  public var locale: Locale
+  var timeZone: TimeZone
+  var locale: Locale
 
-  public init(limit: Int, timeZone: TimeZone, locale: Locale = .current) {
+  init(limit: Int, timeZone: TimeZone, locale: Locale = .current) {
     self.limit = limit
     self.timeZone = timeZone
     self.locale = locale
   }
 
-  public func locale(_ locale: Locale) -> Self {
+  func locale(_ locale: Locale) -> Self {
     var style = self
     style.locale = locale
     return style
   }
 
-  public func format(_ fading: AlbumFading) -> String {
+  func format(_ fading: AlbumFading) -> String {
     var lines = ["# \(FadingWording.title(of: fading, timeZone: timeZone, locale: locale))"]
     if let warning = FadingWording.warning(for: fading, locale: locale) {
       lines += ["", "**\(warning)**"]

@@ -9,7 +9,7 @@ import SwiftUI
 import iTunesArchive
 
 /// How fast each album added during the history fades (RFC 0008, Step 5).
-public struct FadingView: View {
+struct FadingView: View {
   /// A change of the start or of the archive fits the albums again. The limit only cuts the list,
   /// so it does not.
   private struct LoadID: Hashable {
@@ -28,14 +28,14 @@ public struct FadingView: View {
   @Environment(\.locale) private var locale
 
   /// The color of the charts, unless another is given.
-  public static let defaultColor = Color.orange
+  static let defaultColor = Color.orange
 
   @State private var model: FadingModel
   private let counts: ArchiveCounts?
   private let color: Color
 
   /// - Parameter color: The color of the charts.
-  public init(
+  init(
     history: ListeningHistoryStore, counts: ArchiveCounts? = nil,
     color: Color = FadingView.defaultColor
   ) {
@@ -50,7 +50,7 @@ public struct FadingView: View {
 
   private var shownLimit: Int { FadingContent.validLimit(limit) }
 
-  public var body: some View {
+  var body: some View {
     FadingContent(
       fading: model.fading, failure: model.failure, limit: shownLimit,
       timeZone: policy.timeZone,
@@ -72,7 +72,7 @@ public struct FadingView: View {
 }
 
 /// The controls and the list, from values only.
-struct FadingContent: View {
+private struct FadingContent: View {
   static let limits = [10, 20, 40]
   static let defaultLimit = 20
 

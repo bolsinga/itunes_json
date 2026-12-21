@@ -13,9 +13,9 @@ import iTunesArchive
 /// history from the store, and fits the albums when they are asked for.
 @Observable
 @MainActor
-public final class FadingModel {
-  public private(set) var fading: AlbumFading?
-  public private(set) var failure: String?
+final class FadingModel {
+  private(set) var fading: AlbumFading?
+  private(set) var failure: String?
 
   private let store: ListeningHistoryStore
   /// What the fading shown is of. Fading of another source is not shown.
@@ -23,7 +23,7 @@ public final class FadingModel {
   /// The number of the last call of `load`. A call that is not the last does not show its result.
   @ObservationIgnored private var latest = 0
 
-  public init(store: ListeningHistoryStore) {
+  init(store: ListeningHistoryStore) {
     self.store = store
   }
 
@@ -31,7 +31,7 @@ public final class FadingModel {
   /// archive.
   /// - Parameter counts: What the archive had when the plays were asked for.
   /// - Parameter now: Today. The months end no later than the start of its day.
-  public func load(policy: ListeningPolicy, counts: ArchiveCounts?, now: Date = .now) async {
+  func load(policy: ListeningPolicy, counts: ArchiveCounts?, now: Date = .now) async {
     latest += 1
     let call = latest
     let source = ListeningHistoryStore.Source(policy: policy, counts: counts)

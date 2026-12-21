@@ -8,23 +8,23 @@
 import Foundation
 
 /// How fast the albums added during the history fade.
-public struct AlbumFading: Sendable, Hashable {
+package struct AlbumFading: Sendable, Hashable {
   /// The months that are counted, or nil when there are none.
-  public var window: DateInterval?
+  package var window: DateInterval?
   /// The probability that a range holds its half-life.
-  public var level: Double
+  package var level: Double
   /// The middle half-life of the prior that the albums are fitted with, a typical album's.
-  public var typicalHalfLife: Double?
+  package var typicalHalfLife: Double?
   /// The share, 0 to 1, of the plays of the albums that are estimated.
-  public var estimatedShare: Double
+  package var estimatedShare: Double
   /// The albums that are fitted, the most played first.
-  public var albums: [AlbumFade]
+  package var albums: [AlbumFade]
   /// The albums with plays that were added before the months, so their start is not seen.
-  public var addedBefore: Int
+  package var addedBefore: Int
   /// The albums added during the months with too few months or plays to fit.
-  public var tooFew: Int
+  package var tooFew: Int
 
-  public init(
+  package init(
     window: DateInterval?, level: Double, typicalHalfLife: Double? = nil,
     estimatedShare: Double = 0, albums: [AlbumFade] = [], addedBefore: Int = 0, tooFew: Int = 0
   ) {
