@@ -22,6 +22,7 @@ public struct ReportsView: View {
     case calendar
     case changes
     case longRun
+    case newOrOld
     case added
   }
 
@@ -58,6 +59,7 @@ public struct ReportsView: View {
       case .calendar: YearCalendarView(history: history, counts: counts)
       case .changes: ChangesView(history: history, counts: counts)
       case .longRun: LongRunView(history: history, counts: counts)
+      case .newOrOld: NewOrOldView(history: history, counts: counts)
       case .added: AddedView(history: history, counts: counts)
       }
     }
@@ -114,6 +116,12 @@ extension ReportsView.Report {
       LocalizedStringResource(
         "Drift", bundle: #bundle,
         comment: "The name of the report of what you drifted away from and toward over the years.")
+    case .newOrOld:
+      LocalizedStringResource(
+        "New or Old", bundle: #bundle,
+        comment:
+          "The name of the report of whether the plays of each year are of songs added lately or long ago."
+      )
     case .added:
       LocalizedStringResource(
         "Added", bundle: #bundle,
