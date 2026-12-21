@@ -87,3 +87,28 @@ struct LocalizationTests {
     #expect(table.lines == ["| Name | Plays |", "|---|---:|", "| AC\\|DC | 3 |"])
   }
 }
+
+@MainActor
+struct WindowLocalizationTests {
+  @Test func theProgressCountsTheSnapshots() {
+    let english = Locale(identifier: "en_US")
+    #expect(
+      ArchiveWindowView.progress(ArchiveProgress(applied: 120, total: 1_800), locale: english)
+        == "120 of 1,800 snapshots")
+    #expect(
+      ArchiveWindowView.progress(ArchiveProgress(applied: 0, total: 1), locale: english)
+        == "0 of 1 snapshot")
+  }
+
+  @Test func everyReportHasAName() {
+    let english = Locale(identifier: "en_US")
+    let names = ReportsView.Report.allCases.map {
+      var name = $0.name
+      name.locale = english
+      return String(localized: name)
+    }
+    #expect(names.first == "Top")
+    #expect(names.last == "Added")
+    #expect(Set(names).count == ReportsView.Report.allCases.count)
+  }
+}

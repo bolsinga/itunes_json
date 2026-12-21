@@ -17,11 +17,23 @@ struct ArchiveCommands: Commands {
   @FocusedValue(\.archiveActions) private var actions
 
   var body: some Commands {
-    CommandMenu("Archive") {
-      Button("Create Archive Database…") { actions?.create?() }
-        .disabled(actions?.create == nil)
-      Button("Update Archive Database") { actions?.update?() }
-        .disabled(actions?.update == nil)
+    CommandMenu(Text("Archive", comment: "The menu of the archive database.")) {
+      Button {
+        actions?.create?()
+      } label: {
+        Text(
+          "Create Archive Database…",
+          comment: "A menu item that creates the archive database from the snapshots.")
+      }
+      .disabled(actions?.create == nil)
+      Button {
+        actions?.update?()
+      } label: {
+        Text(
+          "Update Archive Database",
+          comment: "A menu item that updates the archive database with the newer snapshots.")
+      }
+      .disabled(actions?.update == nil)
     }
   }
 }

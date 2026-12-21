@@ -1,0 +1,65 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@: %@" : {
+      "comment" : "Why a folder cannot be used. The first variable is its name; the second is the error.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Archive" : {
+      "comment" : "The menu of the archive database."
+    },
+    "Choose Database Location…" : {
+      "comment" : "A button that chooses the folder of the archive database."
+    },
+    "Choose Repository…" : {
+      "comment" : "A button that chooses the git repository of the snapshots."
+    },
+    "Choose the git repository that has the snapshots." : {
+      "comment" : "What the window asks for when no repository is chosen."
+    },
+    "Choose where the archive database is, or will be." : {
+      "comment" : "What the window asks for when no folder of the archive database is chosen."
+    },
+    "Create" : {
+      "comment" : "A button that creates the archive database again."
+    },
+    "Create Archive Database…" : {
+      "comment" : "A menu item that creates the archive database from the snapshots."
+    },
+    "Create the archive database again?" : {
+      "comment" : "Asks before the archive database is created again."
+    },
+    "It is built again from every snapshot. The database that is there stays until the new one is complete." : {
+      "comment" : "What creating the archive database again does."
+    },
+    "Keep Running" : {
+      "comment" : "A button that keeps the app running during an update."
+    },
+    "Locations" : {
+      "comment" : "The menu of the folders of the snapshots and of the archive database."
+    },
+    "Quit" : {
+      "comment" : "A button that quits the app during an update."
+    },
+    "Quitting now stops it. The snapshots already applied are kept." : {
+      "comment" : "What quitting during an update does."
+    },
+    "The archive is being updated." : {
+      "comment" : "The title of the alert when the app is quit during an update."
+    },
+    "Top Plays.md" : {
+      "comment" : "The name a report is saved as, unless another is chosen."
+    },
+    "Update Archive Database" : {
+      "comment" : "A menu item that updates the archive database with the newer snapshots."
+    }
+  },
+  "version" : "1.0"
+}
