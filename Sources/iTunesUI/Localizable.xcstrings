@@ -205,7 +205,7 @@
       }
     },
     "%@ of %@" : {
-      "comment" : "How many days of a month have plays, such as 2 of 31. The variables are numbers of days.",
+      "comment" : "How far an update of the archive database is. The first variable is a number; the second is a number of snapshots, such as 800 snapshots.\nHow many days of a month have plays, such as 2 of 31. The variables are numbers of days.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -501,16 +501,6 @@
         }
       }
     },
-    "%lld of %lld snapshots" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld of %2$lld snapshots"
-          }
-        }
-      }
-    },
     "%lld plays" : {
       "comment" : "A number of times that songs were played.",
       "localizations" : {
@@ -671,6 +661,9 @@
     "6 Months" : {
       "comment" : "A choice to follow the drift half-year by half-year."
     },
+    "A play that Music did not date is spread over the time it was played in, and is shown beside the plays that have a date. It is an estimate, and less sure for the years that have snapshots far apart. By Month then shows every year, whatever the start of the history is." : {
+      "comment" : "What the setting of the estimate does."
+    },
     "A song is counted once, at the first date it was added, even when Music replaced it with another." : {
       "comment" : "A note under the chart of the songs added to the library. Music is the name of the app."
     },
@@ -722,7 +715,7 @@
       }
     },
     "Added" : {
-
+      "comment" : "The name of the report of the songs added to the library."
     },
     "Added in bulk (%lld+ songs in a day, and at least %@ of the library then)" : {
       "comment" : "The legend of the dotted part of a bar. The first variable is the fewest songs of a day added in bulk; the second is a percentage of the songs already in the library.",
@@ -870,31 +863,40 @@
       "comment" : "The label of the picker of whether a report is by plays or by play time.\nThe label of the picker of whether the places are of years or months."
     },
     "By Month" : {
-
+      "comment" : "The name of the report of the plays of each month of a year."
     },
     "By Year" : {
-
+      "comment" : "The name of the report of the plays of each year."
     },
     "Calendar" : {
-
+      "comment" : "The name of the report of the plays of each day of a year."
     },
     "Calendar of %@" : {
       "comment" : "What VoiceOver reads for the calendar of a year. The variable is a year."
     },
+    "Cancel" : {
+      "comment" : "A button that stops the update of the archive database."
+    },
     "Cancelling…" : {
-
+      "comment" : "What the window says while an update of the archive database stops."
     },
     "Change" : {
       "comment" : "The heading of the column of the change in words, in a table of changes."
     },
     "Changes" : {
-
+      "comment" : "The name of the report of what was played more and less lately."
     },
     "complete" : {
       "comment" : "The status of a year that is through the day, in a table."
     },
     "Copy" : {
       "comment" : "A button that copies the report as Markdown."
+    },
+    "Create Again" : {
+      "comment" : "A button that creates the archive database again from every snapshot."
+    },
+    "Create Archive Database" : {
+      "comment" : "A button that creates the archive database from the snapshots."
     },
     "Dated" : {
       "comment" : "The heading of the column of the plays that have a date in a table of months.\nThe heading of the column of the plays that have a date in a table of years.\nThe label of the part of a bar of the plays that have a date."
@@ -917,7 +919,7 @@
       }
     },
     "Drift" : {
-      "comment" : "The heading of the column of the drift in words, in a table of drift."
+      "comment" : "The heading of the column of the drift in words, in a table of drift.\nThe name of the report of what you drifted away from and toward over the years."
     },
     "Drifted Away" : {
       "comment" : "The heading of the artists or albums whose share of the listening shrank over the years."
@@ -968,7 +970,7 @@
       "comment" : "The label of the picker of when the latest days end."
     },
     "Estimate the plays that have no time in By Year and By Month" : {
-
+      "comment" : "The setting that estimates when the plays with no time were played."
     },
     "Estimated" : {
       "comment" : "The heading of the column of the estimated plays in a table of months.\nThe heading of the column of the estimated plays in a table of years.\nThe label of the part of a bar of the plays that are estimated."
@@ -986,10 +988,13 @@
       "comment" : "The heading of the column of the years an artist or album was followed, in a table of drift."
     },
     "Grid" : {
-
+      "comment" : "The name of the report of a grid of the plays of the most played in each month."
     },
     "Hours" : {
       "comment" : "The label of the axis of a chart of the hours of play time."
+    },
+    "How many snapshots were made in each year, as a chart, in the list and in the Markdown, to see how the plays were found." : {
+      "comment" : "What the setting of the snapshots does."
     },
     "In %@, %@ or more of the plays have no time and are not ranked, so a place can be off." : {
       "comment" : "A note under the chart of the places in each month. The first variable is a list of months; the second is a percentage.",
@@ -1129,13 +1134,13 @@
       "comment" : "What the list of things played more says when it is empty."
     },
     "On This Date" : {
-
+      "comment" : "The name of the report of what was played on a date in each year."
     },
     "On this date, %@" : {
       "comment" : "The title of what was played on a date in each year. The variable is a month and a day, such as December 6."
     },
     "Over Time" : {
-
+      "comment" : "The name of the report of the places of the most played in each period."
     },
     "Period" : {
       "comment" : "The label of the picker of the year of the list, or all time.\nThe label of the years or months of a chart of places."
@@ -1239,13 +1244,13 @@
       "comment" : "The heading of the column of the share of the plays of a year with no time."
     },
     "Report" : {
-
+      "comment" : "The label of the picker of the report shown."
     },
     "Show" : {
       "comment" : "The label of the picker of what the report shows."
     },
     "Show the snapshots in By Year" : {
-
+      "comment" : "The setting that shows how many snapshots were made in each year."
     },
     "Snapshots" : {
       "comment" : "The heading of the column of the snapshots in a table of years.\nThe label of the axis of a chart of how many snapshots were taken."
@@ -1269,7 +1274,7 @@
       "comment" : "The label of the bottom of a bar of a chart."
     },
     "Start of the history" : {
-
+      "comment" : "The label of the setting of the year the reports start in."
     },
     "Status" : {
       "comment" : "The heading of the column of whether a year is through the day yet."
@@ -1496,6 +1501,12 @@
         }
       }
     },
+    "The archive database is of another version. Create it again." : {
+      "comment" : "What the window says when the archive database has an older schema."
+    },
+    "The archive database was left in the middle of an update. Updating it repairs it." : {
+      "comment" : "What the window says when an update of the archive database was stopped."
+    },
     "The archive has no songs with a date added." : {
       "comment" : "Why the report of the songs added is empty."
     },
@@ -1563,6 +1574,9 @@
         }
       }
     },
+    "The reports of what was listened to over time start in this year." : {
+      "comment" : "What the setting of the start of the history does."
+    },
     "The snapshots around %@ are more than %lld days apart, so too many of its plays have no time. Choose another end, or compare with the days before." : {
       "comment" : "Why a year earlier cannot be compared. The first variable is a range of days; the second is a number of days.",
       "localizations" : {
@@ -1586,14 +1600,17 @@
     "There are no plays with a time in the history that is shown." : {
       "comment" : "Why a report is empty."
     },
+    "There is no archive database yet." : {
+      "comment" : "What the window says when there is no archive database."
+    },
     "To Date" : {
-
+      "comment" : "The name of the report of the plays of each year through a day."
     },
     "Today" : {
       "comment" : "A choice that the latest days end today."
     },
     "Top" : {
-      "comment" : "The label of the picker of how many are shown.\nThe label of the picker of how many of each list are shown."
+      "comment" : "The label of the picker of how many are shown.\nThe label of the picker of how many of each list are shown.\nThe name of the report of the most played."
     },
     "Top %lld albums by play time of %@" : {
       "comment" : "The title of a list of the most played albums by how long they were played of a year. The first variable is how many are in the list; the second is a year.",
@@ -1695,6 +1712,12 @@
           }
         }
       }
+    },
+    "Update" : {
+      "comment" : "A button that updates the archive database with the newer snapshots."
+    },
+    "Update Archive Database" : {
+      "comment" : "A button that updates the archive database with the newer snapshots."
     },
     "Wait After Adding" : {
       "comment" : "The label of the picker of how long to wait after the first song of an artist or album is added before following it."

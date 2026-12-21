@@ -17,10 +17,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
     guard Self.coordinator?.isWorking == true else { return .terminateNow }
     let alert = NSAlert()
-    alert.messageText = "The archive is being updated."
-    alert.informativeText = "Quitting now stops it. The snapshots already applied are kept."
-    alert.addButton(withTitle: "Keep Running")
-    alert.addButton(withTitle: "Quit")
+    alert.messageText = String(
+      localized: "The archive is being updated.",
+      comment: "The title of the alert when the app is quit during an update.")
+    alert.informativeText = String(
+      localized: "Quitting now stops it. The snapshots already applied are kept.",
+      comment: "What quitting during an update does.")
+    alert.addButton(
+      withTitle: String(
+        localized: "Keep Running", comment: "A button that keeps the app running during an update.")
+    )
+    alert.addButton(
+      withTitle: String(localized: "Quit", comment: "A button that quits the app during an update.")
+    )
     return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
   }
 }

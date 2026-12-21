@@ -21,7 +21,9 @@
     static let saveToFile = MarkdownAction { markdown in
       let panel = NSSavePanel()
       panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
-      panel.nameFieldStringValue = "Top Plays.md"
+      panel.nameFieldStringValue = String(
+        localized: "Top Plays.md",
+        comment: "The name a report is saved as, unless another is chosen.")
       guard panel.runModal() == .OK, let url = panel.url else { return }
       do {
         try markdown.write(to: url, atomically: true, encoding: .utf8)

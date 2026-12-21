@@ -28,14 +28,28 @@ public struct ArchiveWindowView: View {
     VStack(spacing: 16) {
       switch state {
       case .noDatabase:
-        Message("There is no archive database yet.")
-        button("Create Archive Database", actions.create)
+        Message(
+          LocalizedStringResource(
+            "There is no archive database yet.", bundle: #bundle,
+            comment: "What the window says when there is no archive database."))
+        button(createDatabase, actions.create)
       case .needsRecreate:
-        Message("The archive database is of another version. Create it again.")
-        button("Create Archive Database", actions.create)
+        Message(
+          LocalizedStringResource(
+            "The archive database is of another version. Create it again.", bundle: #bundle,
+            comment: "What the window says when the archive database has an older schema."))
+        button(createDatabase, actions.create)
       case .interruptedUpdate:
-        Message("The archive database was left in the middle of an update. Updating it repairs it.")
-        button("Update Archive Database", actions.update)
+        Message(
+          LocalizedStringResource(
+            "The archive database was left in the middle of an update. Updating it repairs it.",
+            bundle: #bundle,
+            comment: "What the window says when an update of the archive database was stopped."))
+        button(
+          LocalizedStringResource(
+            "Update Archive Database", bundle: #bundle,
+            comment: "A button that updates the archive database with the newer snapshots."),
+          actions.update)
       case .ready(let counts):
         CountsView(counts: counts)
         if let archive { ReportsView(reader: archive, counts: counts) }
@@ -43,16 +57,23 @@ public struct ArchiveWindowView: View {
       case .working(let progress, let last):
         if let last { CountsView(counts: last) }
         ProgressView(value: Double(progress.applied), total: Double(max(progress.total, 1)))
-        Text("\(progress.applied) of \(progress.total) snapshots")
+        Text(Self.progress(progress, locale: locale))
           .font(.caption)
           .foregroundStyle(.secondary)
-        button("Cancel", actions.cancel)
+        button(
+          LocalizedStringResource(
+            "Cancel", bundle: #bundle,
+            comment: "A button that stops the update of the archive database."),
+          actions.cancel)
       case .cancelling:
         ProgressView()
-        Text("Cancelling…")
-          .foregroundStyle(.secondary)
+        Text(
+          "Cancelling…", bundle: #bundle,
+          comment: "What the window says while an update of the archive database stops."
+        )
+        .foregroundStyle(.secondary)
       case .failed(let message):
-        Message(message)
+        Text(message).multilineTextAlignment(.center)
         buttons
       }
     }
@@ -60,26 +81,54 @@ public struct ArchiveWindowView: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 
+  @Environment(\.locale) private var locale
+
+  /// "120 of 800 snapshots", how far an update is.
+  static func progress(_ progress: ArchiveProgress, locale: Locale = .current) -> String {
+    let applied = progress.applied.formatted(.number.locale(locale))
+    let total = progress.total.formatted(.snapshots.locale(locale))
+    return String(
+      localized: LocalizedStringResource(
+        "\(applied) of \(total)", locale: locale, bundle: #bundle,
+        comment:
+          "How far an update of the archive database is. The first variable is a number; the second is a number of snapshots, such as 800 snapshots."
+      ))
+  }
+
+  private var createDatabase: LocalizedStringResource {
+    LocalizedStringResource(
+      "Create Archive Database", bundle: #bundle,
+      comment: "A button that creates the archive database from the snapshots.")
+  }
+
   @ViewBuilder
   private var buttons: some View {
     HStack {
-      button("Update", actions.update)
-      button("Create Again", actions.create)
+      button(
+        LocalizedStringResource(
+          "Update", bundle: #bundle,
+          comment: "A button that updates the archive database with the newer snapshots."),
+        actions.update)
+      button(
+        LocalizedStringResource(
+          "Create Again", bundle: #bundle,
+          comment: "A button that creates the archive database again from every snapshot."),
+        actions.create)
     }
   }
 
   @ViewBuilder
-  private func button(_ title: String, _ action: (() -> Void)?) -> some View {
+  private func button(_ title: LocalizedStringResource, _ action: (() -> Void)?) -> some View {
     if let action {
-      Button(title, action: action)
+      Button(action: action) { Text(title) }
     }
   }
 }
 
 private struct Message: View {
-  let text: String
+  let text: LocalizedStringResource
 
-  init(_ text: String) { self.text = text }
+  init(_ text: LocalizedStringResource) { self.text = text }
 
   var body: some View {
     Text(text)
@@ -93,18 +142,20 @@ private struct CountsView: View {
 
   var body: some View {
     HStack(spacing: 24) {
-      item("Artists", counts.artists)
-      item("Albums", counts.albums)
-      item("Songs", counts.songs)
-      item("Plays", counts.plays)
+      item(ReportWording.subjects(.artist, locale: locale), counts.artists)
+      item(ReportWording.subjects(.album, locale: locale), counts.albums)
+      item(ReportWording.subjects(.song, locale: locale), counts.songs)
+      item(ReportWording.measure(.plays, locale: locale), counts.plays)
     }
     .frame(maxWidth: .infinity)
   }
 
+  @Environment(\.locale) private var locale
+
   private func item(_ title: String, _ value: Int) -> some View {
     HStack(spacing: 6) {
       Text(title).foregroundStyle(.secondary)
-      Text(value.formatted()).monospacedDigit()
+      Text(value.formatted(.number.locale(locale))).monospacedDigit()
     }
     .accessibilityElement(children: .combine)
   }

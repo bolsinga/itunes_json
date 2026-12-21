@@ -64,18 +64,60 @@ public struct ReportsView: View {
   }
 
   private var picker: some View {
-    Picker("Report", selection: $selected.showing { Report.validRaw($0, fallback: .top) }) {
-      Text("Top").tag(Report.top.rawValue)
-      Text("By Year").tag(Report.years.rawValue)
-      Text("By Month").tag(Report.months.rawValue)
-      Text("On This Date").tag(Report.onThisDate.rawValue)
-      Text("Over Time").tag(Report.overTime.rawValue)
-      Text("Grid").tag(Report.monthGrid.rawValue)
-      Text("To Date").tag(Report.yearToDate.rawValue)
-      Text("Calendar").tag(Report.calendar.rawValue)
-      Text("Changes").tag(Report.changes.rawValue)
-      Text("Drift").tag(Report.longRun.rawValue)
-      Text("Added").tag(Report.added.rawValue)
+    Picker(selection: $selected.showing { Report.validRaw($0, fallback: .top) }) {
+      ForEach(Report.allCases, id: \.self) { Text($0.name).tag($0.rawValue) }
+    } label: {
+      Text("Report", bundle: #bundle, comment: "The label of the picker of the report shown.")
+    }
+  }
+}
+
+extension ReportsView.Report {
+  /// The name of the report in the picker.
+  var name: LocalizedStringResource {
+    switch self {
+    case .top:
+      LocalizedStringResource(
+        "Top", bundle: #bundle, comment: "The name of the report of the most played.")
+    case .years:
+      LocalizedStringResource(
+        "By Year", bundle: #bundle, comment: "The name of the report of the plays of each year.")
+    case .months:
+      LocalizedStringResource(
+        "By Month", bundle: #bundle,
+        comment: "The name of the report of the plays of each month of a year.")
+    case .onThisDate:
+      LocalizedStringResource(
+        "On This Date", bundle: #bundle,
+        comment: "The name of the report of what was played on a date in each year.")
+    case .overTime:
+      LocalizedStringResource(
+        "Over Time", bundle: #bundle,
+        comment: "The name of the report of the places of the most played in each period.")
+    case .monthGrid:
+      LocalizedStringResource(
+        "Grid", bundle: #bundle,
+        comment: "The name of the report of a grid of the plays of the most played in each month.")
+    case .yearToDate:
+      LocalizedStringResource(
+        "To Date", bundle: #bundle,
+        comment: "The name of the report of the plays of each year through a day.")
+    case .calendar:
+      LocalizedStringResource(
+        "Calendar", bundle: #bundle,
+        comment: "The name of the report of the plays of each day of a year.")
+    case .changes:
+      LocalizedStringResource(
+        "Changes", bundle: #bundle,
+        comment: "The name of the report of what was played more and less lately.")
+    case .longRun:
+      LocalizedStringResource(
+        "Drift", bundle: #bundle,
+        comment: "The name of the report of what you drifted away from and toward over the years.")
+    case .added:
+      LocalizedStringResource(
+        "Added", bundle: #bundle,
+        comment: "The name of the report of the songs added to the library.")
     }
   }
 }

@@ -35,9 +35,25 @@ struct ContentView: View {
     content
       .toolbar {
         ToolbarItem {
-          Menu("Locations", systemImage: "folder") {
-            Button("Choose Repository…") { present(.repository) }
-            Button("Choose Database Location…") { present(.databaseDirectory) }
+          Menu {
+            Button {
+              present(.repository)
+            } label: {
+              Text(Self.chooseRepository)
+            }
+            Button {
+              present(.databaseDirectory)
+            } label: {
+              Text(Self.chooseDatabaseLocation)
+            }
+          } label: {
+            Label {
+              Text(
+                "Locations",
+                comment: "The menu of the folders of the snapshots and of the archive database.")
+            } icon: {
+              Image(systemName: "folder")
+            }
           }
         }
       }
@@ -49,13 +65,20 @@ struct ContentView: View {
         choose(url, for: choosing)
       }
       .confirmationDialog(
-        "Create the archive database again?", isPresented: $confirmingCreate
+        Text(
+          "Create the archive database again?",
+          comment: "Asks before the archive database is created again."),
+        isPresented: $confirmingCreate
       ) {
-        Button("Create", role: .destructive) { coordinator.create() }
+        Button(role: .destructive) {
+          coordinator.create()
+        } label: {
+          Text("Create", comment: "A button that creates the archive database again.")
+        }
       } message: {
         Text(
-          "It is built again from every snapshot. The database that is there stays until the new one is complete."
-        )
+          "It is built again from every snapshot. The database that is there stays until the new one is complete.",
+          comment: "What creating the archive database again does.")
       }
       .task(id: [repository, file]) {
         guard let repository, let file else { return }
@@ -68,13 +91,17 @@ struct ContentView: View {
   private var content: some View {
     if repository == nil {
       Prompt(
-        "Choose the git repository that has the snapshots.", button: "Choose Repository…",
-        problem: problem
+        LocalizedStringResource(
+          "Choose the git repository that has the snapshots.",
+          comment: "What the window asks for when no repository is chosen."),
+        button: Self.chooseRepository, problem: problem
       ) { present(.repository) }
     } else if databaseDirectory == nil {
       Prompt(
-        "Choose where the archive database is, or will be.", button: "Choose Database Location…",
-        problem: problem
+        LocalizedStringResource(
+          "Choose where the archive database is, or will be.",
+          comment: "What the window asks for when no folder of the archive database is chosen."),
+        button: Self.chooseDatabaseLocation, problem: problem
       ) { present(.databaseDirectory) }
     } else if let model = coordinator.model {
       ArchiveWindowView(
@@ -86,6 +113,13 @@ struct ContentView: View {
       ProgressView()
     }
   }
+
+  private static let chooseRepository = LocalizedStringResource(
+    "Choose Repository…", comment: "A button that chooses the git repository of the snapshots.")
+  private static let chooseDatabaseLocation = LocalizedStringResource(
+    "Choose Database Location…",
+    comment: "A button that chooses the folder of the archive database."
+  )
 
   /// The window's buttons ask first before a create replaces a database.
   private func windowActions(for model: ArchiveWindowModel) -> ArchiveActions {
@@ -116,7 +150,12 @@ struct ContentView: View {
           problem = nil
           repository = url
         } catch {
-          problem = "\(url.lastPathComponent): \(error)"
+          problem = String(
+            localized:
+              "\(url.lastPathComponent): \(String(describing: error))",
+            comment:
+              "Why a folder cannot be used. The first variable is its name; the second is the error."
+          )
         }
       }
     case .databaseDirectory:
@@ -129,12 +168,15 @@ struct ContentView: View {
 }
 
 private struct Prompt: View {
-  let message: String
-  let button: String
+  let message: LocalizedStringResource
+  let button: LocalizedStringResource
   let problem: String?
   let action: () -> Void
 
-  init(_ message: String, button: String, problem: String?, action: @escaping () -> Void) {
+  init(
+    _ message: LocalizedStringResource, button: LocalizedStringResource, problem: String?,
+    action: @escaping () -> Void
+  ) {
     self.message = message
     self.button = button
     self.problem = problem
@@ -147,7 +189,7 @@ private struct Prompt: View {
       if let problem {
         Text(problem).foregroundStyle(.red)
       }
-      Button(button, action: action)
+      Button(action: action) { Text(button) }
     }
     .padding()
     .frame(maxWidth: .infinity, maxHeight: .infinity)
