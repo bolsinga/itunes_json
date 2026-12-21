@@ -8,6 +8,11 @@ var products: [Product] = [
   .executable(name: "tunes", targets: ["tunes"]),
 ]
 
+/// Every Swift target treats its warnings as errors, in `swift build`, `swift test` and Xcode, so a
+/// warning cannot land. This covers the warnings inside a macro such as `#expect`, which
+/// `-warnings-as-errors` on the command line does not.
+let strict: [SwiftSetting] = [.treatAllWarnings(as: .error)]
+
 var targets: [Target] = [
   // SQLite3 is in the SDK on Apple platforms. Elsewhere it is the system library.
   .systemLibrary(name: "CSQLite", providers: [.apt(["libsqlite3-dev"])]),
@@ -18,6 +23,7 @@ var targets: [Target] = [
       .product(name: "Logging", package: "swift-log", condition: .when(platforms: [.linux])),
       .target(name: "CSQLite", condition: .when(platforms: [.linux])),
     ],
+    swiftSettings: strict,
     plugins: [.plugin(name: "PackageBuildInfoPlugin", package: "PackageBuildInfo")]),
   .target(
     name: "iTunes",
@@ -25,11 +31,15 @@ var targets: [Target] = [
       .product(name: "ArgumentParser", package: "swift-argument-parser"),
       .product(name: "GitLibrary", package: "GitLibrary"),
       "iTunesArchive",
-    ]),
+    ],
+    swiftSettings: strict),
   .testTarget(
-    name: "iTunesArchiveTests", dependencies: ["iTunesArchive"], path: "Tests/iTunesArchive"),
-  .testTarget(name: "iTunesTests", dependencies: ["iTunes"], path: "Tests/iTunes"),
-  .executableTarget(name: "tunes", dependencies: [.byName(name: "iTunes")]),
+    name: "iTunesArchiveTests", dependencies: ["iTunesArchive"], path: "Tests/iTunesArchive",
+    swiftSettings: strict),
+  .testTarget(
+    name: "iTunesTests", dependencies: ["iTunes"], path: "Tests/iTunes", swiftSettings: strict),
+  .executableTarget(
+    name: "tunes", dependencies: [.byName(name: "iTunes")], swiftSettings: strict),
 ]
 
 // SwiftUI is not on Linux, so `iTunesUI` is declared only when the manifest is built on macOS.
@@ -40,9 +50,11 @@ var targets: [Target] = [
   targets.append(
     .target(
       name: "iTunesUI", dependencies: ["iTunesArchive"],
-      resources: [.process("Localizable.xcstrings")]))
+      resources: [.process("Localizable.xcstrings")], swiftSettings: strict))
   targets.append(
-    .testTarget(name: "iTunesUITests", dependencies: ["iTunesUI"], path: "Tests/iTunesUI"))
+    .testTarget(
+      name: "iTunesUITests", dependencies: ["iTunesUI"], path: "Tests/iTunesUI",
+      swiftSettings: strict))
 #endif
 
 let package = Package(

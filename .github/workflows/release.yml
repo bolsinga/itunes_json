@@ -12,8 +12,9 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - uses: ./.github/actions/setup-xcode
-    - name: Build / Test
-      run: swift test -v -Xswiftc -warnings-as-errors
+    - uses: ./.github/actions/build-without-warnings
+    - name: Test
+      run: swift test -v
     - name: Build iOS
       run: xcodebuild -verbose -skipPackagePluginValidation -scheme iTunes -destination 'generic/platform=iOS Simulator'
     - name: Build iTunesUI for iOS

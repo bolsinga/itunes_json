@@ -1,0 +1,16 @@
+name: Build without warnings
+description: Builds the package and its tests, and fails if the build printed any warning. The package treats warnings as errors, but a warning that the compiler downgraded, such as a concurrency warning inside a macro like #expect, stays a warning and is caught here.
+
+runs:
+  using: composite
+  steps:
+    - name: Build
+      shell: bash
+      run: |
+        set -euo pipefail
+        log="$RUNNER_TEMP/build.log"
+        swift build --build-tests 2>&1 | tee "$log"
+        if grep -n "warning:" "$log"; then
+          echo "::error::The build has warnings."
+          exit 1
+        fi
