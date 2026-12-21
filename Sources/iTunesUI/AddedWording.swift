@@ -12,15 +12,16 @@ import iTunesArchive
 /// is in `locale`, which a view gives from its environment, and the Markdown from its own.
 enum AddedWording {
   /// "1,204 songs, 96 albums, 31 new artists, 3 days, 4 hours of music".
-  static func summary(of year: YearAdditions, locale: Locale = .current) -> String {
+  static func summary(of year: some AddedPeriod, locale: Locale = .current) -> String {
     [
       year.songs.formatted(.songs.locale(locale)), year.albums.formatted(.albums.locale(locale)),
       year.newArtists.formatted(.newArtists.locale(locale)), music(year.duration, locale: locale),
     ].formatted(.list(type: .and, width: .narrow).locale(locale))
   }
 
-  /// "96 albums, 31 new artists, 3 days, 4 hours of music", the summary of a year with no songs.
-  static func details(of year: YearAdditions, locale: Locale = .current) -> String {
+  /// "96 albums, 31 new artists, 3 days, 4 hours of music", the summary of a year or a month with
+  /// no songs.
+  static func details(of year: some AddedPeriod, locale: Locale = .current) -> String {
     [
       year.albums.formatted(.albums.locale(locale)),
       year.newArtists.formatted(.newArtists.locale(locale)), music(year.duration, locale: locale),
@@ -50,15 +51,15 @@ enum AddedWording {
       ))
   }
 
-  /// "2,034 added in bulk, on 12 days", or nil when the year has none.
-  static func bulk(of year: YearAdditions, locale: Locale = .current) -> String? {
+  /// "2,034 added in bulk, on 12 days", or nil when the year or month has none.
+  static func bulk(of year: some AddedPeriod, locale: Locale = .current) -> String? {
     guard year.bulkSongs > 0 else { return nil }
     let days = year.bulkDays.formatted(.days.locale(locale))
     return String(
       localized: LocalizedStringResource(
         "\(year.bulkSongs) added in bulk, on \(days)", locale: locale, bundle: #bundle,
         comment:
-          "The songs of a year that were added to the library in bulk. The first variable is a number of songs; the second is a number of days, such as 12 days."
+          "The songs of a year or a month that were added to the library in bulk. The first variable is a number of songs; the second is a number of days, such as 12 days."
       ))
   }
 

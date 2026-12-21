@@ -9,9 +9,10 @@ import Charts
 import SwiftUI
 import iTunesArchive
 
-/// What the Added report shows. More come with later steps.
+/// What the Added report shows.
 enum AddedShow: String, CaseIterable {
   case years
+  case months
   case calendar
   case onThisDate
 
@@ -21,6 +22,12 @@ enum AddedShow: String, CaseIterable {
       LocalizedStringResource(
         "Years", bundle: #bundle,
         comment: "A choice of the report of the songs added: the songs added each year.")
+    case .months:
+      LocalizedStringResource(
+        "Months", bundle: #bundle,
+        comment:
+          "A choice of the report of the songs added: the songs added in each month of a year."
+      )
     case .calendar:
       LocalizedStringResource(
         "Calendar", bundle: #bundle,
@@ -39,12 +46,13 @@ enum AddedShow: String, CaseIterable {
 /// The songs added to the library over time (RFC 0008, Step 7). It is of the whole history,
 /// whatever the start of the plays in the settings is.
 public struct AddedView: View {
-  /// A change of the archive, of the time zone, of what is shown, of the year of the calendar or of
-  /// the date reads again.
+  /// A change of the archive, of the time zone, of what is shown, of the year of the months or of
+  /// the calendar, or of the date reads again.
   private struct LoadID: Hashable {
     let timeZone: TimeZone
     let counts: ArchiveCounts?
     let show: AddedShow
+    let monthsYear: Int
     let year: Int
     let month: Int
     let day: Int
@@ -56,6 +64,8 @@ public struct AddedView: View {
   /// This is per window, so it is `@SceneStorage`, and it is stored as its raw value.
   @SceneStorage("added.show") private var show = AddedShow.years.rawValue
   /// The year of the calendar, per window. 0 is the newest year that songs were added in.
+  /// The year of the months, per window. 0 is the newest year that songs were added in.
+  @SceneStorage("added.months.year") private var monthsYear = 0
   @SceneStorage("added.calendar.year") private var calendarYear = 0
   /// The date, per window. 0 is today, which is the date until one is chosen.
   @SceneStorage("added.onThisDate.month") private var month = 0
@@ -70,6 +80,7 @@ public struct AddedView: View {
   public static let defaultColor = Color.green
 
   @State private var model: AddedModel
+  @State private var monthsModel: AddedMonthsModel
   @State private var calendarModel: AddedCalendarModel
   @State private var dateModel: AddedOnThisDateModel
   private let counts: ArchiveCounts?
@@ -81,6 +92,7 @@ public struct AddedView: View {
     color: Color = AddedView.defaultColor
   ) {
     _model = State(initialValue: AddedModel(store: history))
+    _monthsModel = State(initialValue: AddedMonthsModel(store: history))
     _calendarModel = State(initialValue: AddedCalendarModel(store: history))
     _dateModel = State(initialValue: AddedOnThisDateModel(store: history))
     self.counts = counts
@@ -108,6 +120,14 @@ public struct AddedView: View {
         AddedContent(
           years: model.years, soFar: model.soFar, measure: model.measure, failure: model.failure,
           show: show, copy: copy, export: export, color: color)
+      case .months:
+        AddedMonthsContent(
+          months: monthsModel.months, years: monthsModel.years, failure: monthsModel.failure,
+          timeZone: policy.timeZone, show: show,
+          selectedYear: $monthsYear.showing { [years = monthsModel.years] in
+            years.contains($0) ? $0 : (years.last ?? 0)
+          },
+          copy: copy, export: export, color: color)
       case .calendar:
         AddedCalendarContent(
           calendar: calendarModel.calendar, years: calendarModel.years,
@@ -127,11 +147,14 @@ public struct AddedView: View {
     }
     .task(
       id: LoadID(
-        timeZone: policy.timeZone, counts: counts, show: shown, year: calendarYear,
+        timeZone: policy.timeZone, counts: counts, show: shown, monthsYear: monthsYear,
+        year: calendarYear,
         month: date.month, day: date.day)
     ) {
       switch shown {
       case .years: await model.load(policy: policy, counts: counts)
+      case .months:
+        await monthsModel.load(policy: policy, counts: counts, year: monthsYear)
       case .calendar:
         await calendarModel.load(policy: policy, counts: counts, year: calendarYear)
       case .onThisDate:
@@ -145,6 +168,10 @@ public struct AddedView: View {
     case .years:
       AddedMarkdown(locale: locale).format(
         AddedMarkdown.Input(years: model.years, soFar: model.soFar))
+    case .months:
+      monthsModel.months.map {
+        AddedMonthsMarkdown(timeZone: policy.timeZone, locale: locale).format($0)
+      } ?? ""
     case .calendar:
       calendarModel.calendar.map {
         AddedCalendarMarkdown(timeZone: policy.timeZone, locale: locale).format($0)
@@ -217,114 +244,18 @@ struct AddedContent: View {
         comment: "The name of the axis of the years of a chart."))
   }
 
-  /// How wide a bar is, as a share of the width of its year. The dots and the break mark are drawn
-  /// over the bar, so they need the width.
-  private static let barWidth = 0.8
-
-  private var scale: AddedScale? { AddedScale(years) }
-
   /// The years whose bars are cut, oldest first.
   private var cutYears: [YearAdditions] {
-    guard let scale else { return [] }
+    guard let scale = AddedScale(years) else { return [] }
     return years.filter { scale.cut.contains($0.year) }
   }
 
-  /// A bar for each year: the songs not added in bulk, with the songs added in bulk on top of them
-  /// in a light fill that the dots are drawn over. A cut bar stops near the top and has its number.
   private var chart: some View {
-    let scale = scale
-    let yearLabel = yearLabel
-    let unit = words.unit
-    return Chart(years) { year in
-      let key = String(year.year)
-      let height = scale?.height(of: year) ?? Double(year.songs)
-      let regular = Double(year.songs - year.bulkSongs)
-      BarMark(
-        x: .value(yearLabel, key), yStart: .value(unit, 0), yEnd: .value(unit, regular),
-        width: .ratio(Self.barWidth)
-      )
-      .cornerRadius(0)
-      .foregroundStyle(color)
-      .accessibilityLabel(key)
-      .accessibilityValue(AddedWording.summary(of: year, locale: locale))
-      if year.bulkSongs > 0 {
-        BarMark(
-          x: .value(yearLabel, key), yStart: .value(unit, regular), yEnd: .value(unit, height),
-          width: .ratio(Self.barWidth)
-        )
-        .cornerRadius(0)
-        .foregroundStyle(DottedFill.base(color))
-        .accessibilityLabel(key)
-        .accessibilityValue(AddedWording.bulk(of: year, locale: locale) ?? "")
-        .annotation(position: .top) {
-          if scale?.cut.contains(year.year) == true {
-            Text(year.songs.formatted(.number.locale(locale))).font(.caption).monospacedDigit()
-              .accessibilityHidden(true)
-          }
-        }
-      }
-    }
-    .chartXAxis { AxisMarks(values: Self.labelledYears(years)) }
-    .chartYScale(domain: 0...(scale?.axisTop ?? Double(years.map(\.songs).max() ?? 0)))
-    .chartYAxisLabel(unit)
-    .chartOverlay { proxy in marks(over: proxy, scale: scale) }
-    .barHover { [locale] in AddedWording.tooltip(for: $0, in: years, locale: locale) }
-    .frame(minHeight: 160, maxHeight: 280)
-  }
-
-  /// The dots over the songs added in bulk, and the break mark across each cut bar. They are drawn
-  /// over the chart, as the stripes of an estimate are, so they are sharp at any size.
-  private func marks(over proxy: ChartProxy, scale: AddedScale?) -> some View {
-    GeometryReader { geometry in
-      if let plot = proxy.plotFrame {
-        let frame = geometry[plot]
-        let parts: [(dots: CGRect, cut: Bool)] = years.compactMap { year in
-          guard year.bulkSongs > 0,
-            let band = proxy.positionRange(forX: String(year.year)),
-            let top = proxy.position(forY: scale?.height(of: year) ?? Double(year.songs)),
-            let bottom = proxy.position(forY: Double(year.songs - year.bulkSongs))
-          else { return nil }
-          let width = (band.upperBound - band.lowerBound) * Self.barWidth
-          let rect = CGRect(
-            x: frame.minX + (band.lowerBound + band.upperBound) / 2 - width / 2,
-            y: frame.minY + min(top, bottom), width: width, height: abs(bottom - top))
-          return (rect, scale?.cut.contains(year.year) == true)
-        }
-        Canvas { context, _ in
-          for part in parts {
-            DottedFill.draw(dots: part.dots, color: color, in: context)
-            if part.cut { Self.drawBreak(across: part.dots, in: context) }
-          }
-        }
-      }
-    }
-    .allowsHitTesting(false)
-  }
-
-  /// Two zigzag lines across the top of a cut bar, with the background between them, so the bar
-  /// reads as broken.
-  static func drawBreak(across bar: CGRect, in context: GraphicsContext) {
-    let middle = bar.minY + min(12, bar.height / 3)
-    let gap: CGFloat = 4
-    let step: CGFloat = 4
-    func zigzag(at y: CGFloat) -> Path {
-      var path = Path()
-      var x = bar.minX - step
-      var up = true
-      path.move(to: CGPoint(x: x, y: y))
-      while x < bar.maxX + step {
-        x += step
-        path.addLine(to: CGPoint(x: x, y: y + (up ? -2 : 2)))
-        up.toggle()
-      }
-      return path
-    }
-    var inside = context
-    inside.clip(to: Path(bar.insetBy(dx: -1, dy: -1)))
-    var band = zigzag(at: middle - gap / 2)
-    band.addPath(zigzag(at: middle + gap / 2))
-    inside.stroke(zigzag(at: middle), with: .style(.background), lineWidth: gap)
-    inside.stroke(band, with: .color(.secondary), lineWidth: 1)
+    AddedBarChart(
+      periods: years, axisName: yearLabel, key: { String($0.year) },
+      axisKeys: Self.labelledYears(years), axisLabel: { $0 },
+      tooltip: { [years, locale] in AddedWording.tooltip(for: $0, in: years, locale: locale) },
+      color: color)
   }
 
   private var report: some View {
