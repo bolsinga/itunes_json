@@ -34,10 +34,14 @@ public struct DayChanceView: View {
   @Environment(\.locale) private var locale
 
   @State private var model: DayChanceModel
+  /// The row whose kinds of day are shown in a sheet.
+  @State private var chosen: ItemDayChance?
+  private let history: ListeningHistoryStore
   private let counts: ArchiveCounts?
 
   public init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
     _model = State(initialValue: DayChanceModel(store: history))
+    self.history = history
     self.counts = counts
   }
 
@@ -55,8 +59,18 @@ public struct DayChanceView: View {
       selectedDays: $days.showing { DayChanceContent.validDays($0) },
       selectedLimit: $limit.showing { DayChanceContent.validLimit($0) },
       copy: copyMarkdown.map { action in { action.perform(markdown) } },
-      export: exportMarkdown.map { action in { action.perform(markdown) } }
+      export: exportMarkdown.map { action in { action.perform(markdown) } },
+      choose: { chosen = $0 }
     )
+    .sheet(item: $chosen) { item in
+      DayLikelihoodView(
+        history: history, policy: policy, counts: counts,
+        subject: model.chances?.subject ?? subject, item: item, days: days > 0 ? days : nil
+      )
+      .environment(\.copyMarkdown, copyMarkdown)
+      .environment(\.exportMarkdown, exportMarkdown)
+      .environment(\.locale, locale)
+    }
     .task(
       id: LoadID(
         policy: policy, counts: counts, subject: subject.rawValue, days: days, limit: limit)
@@ -92,6 +106,8 @@ struct DayChanceContent: View {
   @Binding var selectedLimit: Int
   let copy: (() -> Void)?
   let export: (() -> Void)?
+  /// Shows the kinds of day of a row. A row is not a button without it.
+  var choose: ((ItemDayChance) -> Void)? = nil
 
   /// A stored number of days that is not offered is the default.
   static func validDays(_ stored: Int) -> Int {
@@ -232,7 +248,7 @@ struct DayChanceContent: View {
     .monospacedDigit()
     let bar = DayChanceBar(chance: item.chance, range: item.range, top: top)
       .help(DayChanceWording.range(of: item, level: chances.level, locale: locale))
-    return Group {
+    let content = Group {
       if dynamicTypeSize.isAccessibilitySize {
         VStack(alignment: .leading, spacing: 4) {
           HStack(alignment: .firstTextBaseline) {
@@ -260,6 +276,22 @@ struct DayChanceContent: View {
         place: place, title: item.title, artist: item.artist, locale: locale)
     )
     .accessibilityValue(DayChanceWording.accessibilityValue(for: item, in: chances, locale: locale))
+    return Group {
+      if let choose {
+        Button {
+          choose(item)
+        } label: {
+          content.contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(
+          Text(
+            "Shows how much the weekday, the month and the days before change the chance.",
+            bundle: #bundle, comment: "What choosing a row of the chances does."))
+      } else {
+        content
+      }
+    }
   }
 }
 
