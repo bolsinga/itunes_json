@@ -198,4 +198,59 @@ struct ListeningHistoryAdditionsTests {
     #expect(years.map(\.bulkDays) == [1, 0])
     #expect(years.map(\.songs) == [3_700, 12])
   }
+
+  // MARK: On this date
+
+  @Test func eachYearHasTheAlbumsOfTheSongsAddedOnTheDate() throws {
+    let years = try history([
+      ("2003-12-20T01:00:00Z", 0), ("2003-12-20T02:00:00Z", 3), ("2003-12-20T03:00:00Z", 1),
+      ("2003-12-21T00:00:00Z", 2), ("2005-12-20T23:59:00Z", 2),
+    ]).addedOn(month: 12, day: 20, limit: 5)
+    // 2004 added none on the date, so it is not there.
+    #expect(years.map(\.year) == [2003, 2005])
+    #expect(years.map(\.songs) == [3, 1])
+    #expect(years.map(\.albumCount) == [2, 1])
+    // The album with the most songs is first.
+    #expect(years[0].albums.map(\.id) == [0, 2])
+    #expect(years[0].albums.map(\.songs) == [2, 1])
+    #expect(years[0].albums.map(\.artist) == ["X", "Y"])
+    #expect(years.allSatisfy { !$0.bulk })
+  }
+
+  @Test func theAlbumsAreLimitedButCounted() throws {
+    let years = try history([
+      ("2003-12-20T01:00:00Z", 0), ("2003-12-20T02:00:00Z", 2), ("2003-12-20T03:00:00Z", 3),
+    ]).addedOn(month: 12, day: 20, limit: 1)
+    #expect(years.map(\.albumCount) == [3])
+    // A tie goes to the title, then to the index.
+    #expect(years[0].albums.map(\.id) == [0])
+  }
+
+  @Test func februaryTwentyNineIsOnlyInLeapYears() throws {
+    let history = try history([("2003-03-01T00:00:00Z", 0), ("2004-02-29T00:00:00Z", 1)])
+    #expect(history.addedOn(month: 2, day: 29, limit: 5).map(\.year) == [2004])
+  }
+
+  @Test func theDateIsInTheTimeZoneOfTheHistory() throws {
+    // December 21 in UTC, and still December 20 in Los Angeles.
+    let rows = [("2003-12-21T05:00:00Z", 0)]
+    #expect(try history(rows).addedOn(month: 12, day: 20, limit: 5).isEmpty)
+    let pacific = try #require(TimeZone(identifier: "America/Los_Angeles"))
+    #expect(
+      try history(rows, timeZone: pacific).addedOn(month: 12, day: 20, limit: 5).map(\.year)
+        == [2003])
+  }
+
+  @Test func aDateAddedInBulkSaysSo() throws {
+    let rows =
+      Array(repeating: ("2003-12-20T01:00:00Z", 0), count: 100) + [
+        ("2004-12-20T01:00:00Z", 1)
+      ]
+    let years = try history(rows).addedOn(month: 12, day: 20, limit: 5)
+    #expect(years.map(\.bulk) == [true, false])
+  }
+
+  @Test func anEmptyHistoryAddedNothingOnADate() throws {
+    #expect(try history([]).addedOn(month: 12, day: 20, limit: 5).isEmpty)
+  }
 }

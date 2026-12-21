@@ -13,6 +13,7 @@ import iTunesArchive
 enum AddedShow: String, CaseIterable {
   case years
   case calendar
+  case onThisDate
 
   var name: LocalizedStringResource {
     switch self {
@@ -25,6 +26,12 @@ enum AddedShow: String, CaseIterable {
         "Calendar", bundle: #bundle,
         comment: "A choice of the report of the songs added: the songs added on each day of a year."
       )
+    case .onThisDate:
+      LocalizedStringResource(
+        "On This Date", bundle: #bundle,
+        comment:
+          "A choice of the report of the songs added: the songs added on a date in each year."
+      )
     }
   }
 }
@@ -32,13 +39,15 @@ enum AddedShow: String, CaseIterable {
 /// The songs added to the library over time (RFC 0008, Step 7). It is of the whole history,
 /// whatever the start of the plays in the settings is.
 public struct AddedView: View {
-  /// A change of the archive, of the time zone, of what is shown or of the year of the calendar
-  /// reads again.
+  /// A change of the archive, of the time zone, of what is shown, of the year of the calendar or of
+  /// the date reads again.
   private struct LoadID: Hashable {
     let timeZone: TimeZone
     let counts: ArchiveCounts?
     let show: AddedShow
     let year: Int
+    let month: Int
+    let day: Int
   }
 
   /// The start of the plays is for the whole app. Only its time zone is used here.
@@ -48,6 +57,9 @@ public struct AddedView: View {
   @SceneStorage("added.show") private var show = AddedShow.years.rawValue
   /// The year of the calendar, per window. 0 is the newest year that songs were added in.
   @SceneStorage("added.calendar.year") private var calendarYear = 0
+  /// The date, per window. 0 is today, which is the date until one is chosen.
+  @SceneStorage("added.onThisDate.month") private var month = 0
+  @SceneStorage("added.onThisDate.day") private var day = 0
 
   @Environment(\.copyMarkdown) private var copyMarkdown
   @Environment(\.exportMarkdown) private var exportMarkdown
@@ -59,6 +71,7 @@ public struct AddedView: View {
 
   @State private var model: AddedModel
   @State private var calendarModel: AddedCalendarModel
+  @State private var dateModel: AddedOnThisDateModel
   private let counts: ArchiveCounts?
   private let color: Color
 
@@ -69,6 +82,7 @@ public struct AddedView: View {
   ) {
     _model = State(initialValue: AddedModel(store: history))
     _calendarModel = State(initialValue: AddedCalendarModel(store: history))
+    _dateModel = State(initialValue: AddedOnThisDateModel(store: history))
     self.counts = counts
     self.color = color
   }
@@ -78,6 +92,11 @@ public struct AddedView: View {
   }
 
   private var shown: AddedShow { AddedShow(rawValue: show) ?? .years }
+
+  /// The date that is shown: what is stored if it is a date, and today's month or day if not.
+  private var date: OnThisDate {
+    OnThisDate(month: month, day: day, in: policy.timeZone)
+  }
 
   public var body: some View {
     let show = $show.showing { AddedShow.validRaw($0, fallback: .years) }
@@ -97,15 +116,26 @@ public struct AddedView: View {
             years.contains($0) ? $0 : (years.last ?? 0)
           },
           copy: copy, export: export, color: color)
+      case .onThisDate:
+        AddedOnThisDateContent(
+          date: date, years: dateModel.years, anyAdded: dateModel.anyAdded,
+          failure: dateModel.failure, show: show,
+          month: $month.showing { OnThisDate(month: $0, day: day, in: policy.timeZone).month },
+          day: $day.showing { OnThisDate(month: month, day: $0, in: policy.timeZone).day },
+          copy: copy, export: export)
       }
     }
     .task(
-      id: LoadID(timeZone: policy.timeZone, counts: counts, show: shown, year: calendarYear)
+      id: LoadID(
+        timeZone: policy.timeZone, counts: counts, show: shown, year: calendarYear,
+        month: date.month, day: date.day)
     ) {
       switch shown {
       case .years: await model.load(policy: policy, counts: counts)
       case .calendar:
         await calendarModel.load(policy: policy, counts: counts, year: calendarYear)
+      case .onThisDate:
+        await dateModel.load(policy: policy, counts: counts, month: date.month, day: date.day)
       }
     }
   }
@@ -119,6 +149,8 @@ public struct AddedView: View {
       calendarModel.calendar.map {
         AddedCalendarMarkdown(timeZone: policy.timeZone, locale: locale).format($0)
       } ?? ""
+    case .onThisDate:
+      AddedOnThisDateMarkdown(date: date, locale: locale).format(dateModel.years)
     }
   }
 }

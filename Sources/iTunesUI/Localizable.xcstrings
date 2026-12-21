@@ -381,6 +381,17 @@
         }
       }
     },
+    "%@: %@, %@" : {
+      "comment" : "The heading of a year of the songs added to the library on a date. The first variable is a year; the second is a number of albums, such as 2 albums; the third is a number of songs, such as 24 songs.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@, %3$@"
+          }
+        }
+      }
+    },
     "%@: %@, so far" : {
       "comment" : "What VoiceOver reads for the day that is not over. The first variable is the day, such as Saturday, November 22, 2025; the second is its plays.",
       "localizations" : {
@@ -810,6 +821,9 @@
         }
       }
     },
+    "Added on %@" : {
+      "comment" : "The title of the songs added to the library on a date in each year. The variable is a month and a day, such as December 20."
+    },
     "Added that year" : {
       "comment" : "The legend of the plays of songs added to the library in the year they were played."
     },
@@ -821,6 +835,9 @@
     },
     "Against" : {
       "comment" : "The label of the picker of what the latest days are compared with."
+    },
+    "Album" : {
+      "comment" : "The heading of the column of the albums in a table of the songs added."
     },
     "Albums" : {
       "comment" : "A choice to show albums.\nThe heading of the column of the albums added in a month.\nThe heading of the column of the albums added in a year."
@@ -859,6 +876,9 @@
     },
     "All Time" : {
       "comment" : "A choice to show the whole history."
+    },
+    "An album is counted on each date that songs of it were added." : {
+      "comment" : "A note under the songs added to the library on a date in each year."
     },
     "An album is counted on the day its first song was added." : {
       "comment" : "A note under the calendar of the songs added to the library."
@@ -1253,6 +1273,9 @@
     "Nothing added" : {
       "comment" : "The legend of a day of the calendar when no songs were added to the library.\nThe tooltip of a day of the calendar when no songs were added to the library."
     },
+    "Nothing added on this date." : {
+      "comment" : "What the report says when no songs were added to the library on the date."
+    },
     "Nothing was clearly played less." : {
       "comment" : "What the list of things played less says when it is empty."
     },
@@ -1260,7 +1283,7 @@
       "comment" : "What the list of things played more says when it is empty."
     },
     "On This Date" : {
-      "comment" : "The name of the report of what was played on a date in each year."
+      "comment" : "A choice of the report of the songs added: the songs added on a date in each year.\nThe name of the report of what was played on a date in each year."
     },
     "On this date, %@" : {
       "comment" : "The title of what was played on a date in each year. The variable is a month and a day, such as December 6."
@@ -1378,6 +1401,17 @@
     "Show the snapshots in By Year" : {
       "comment" : "The setting that shows how many snapshots were made in each year."
     },
+    "Showing %@ of %@" : {
+      "comment" : "Under the albums of a year when only those with the most songs added are shown. The first variable is a number; the second is a number of albums, such as 42 albums.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Showing %1$@ of %2$@"
+          }
+        }
+      }
+    },
     "Snapshots" : {
       "comment" : "The heading of the column of the snapshots in a table of years.\nThe label of the axis of a chart of how many snapshots were taken."
     },
@@ -1402,7 +1436,7 @@
       "comment" : "A note under the changes."
     },
     "Songs" : {
-      "comment" : "A choice to show songs.\nThe heading of the column of the songs added in a month.\nThe heading of the column of the songs added in a year.\nThe label of the axis of a chart of the songs added to the library."
+      "comment" : "A choice to show songs.\nThe heading of the column of the songs added in a month.\nThe heading of the column of the songs added in a table of the albums.\nThe heading of the column of the songs added in a year.\nThe label of the axis of a chart of the songs added to the library."
     },
     "Songs added by day, %@" : {
       "comment" : "The title of the songs added to the library on each day of a year. The variable is a year."
