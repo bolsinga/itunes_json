@@ -1,6 +1,6 @@
 # RFC 0008: Listening Analytics
 
-Status: Draft (2026-12-08). Step 1 is built: `ListeningHistory`, the policy, the reader method, the shared store, and the charts (plays by month, on this date, most listened to over time by year and by month, a year by month, the year to date and the calendar). The estimate (Step 2) is built for the plays per year and the months, and not for the days. Step 3 is built: its analysis (`risingAndFalling`), its report (Changes), the baseline a year earlier and the long run (Drift). Steps 4 to 6 are not built. Step 7 is built: its history of additions (`ListeningMeasure`, `additionsHistory(timeZone:)`), the Added report with its Years, Months, Calendar and On This Date, with the days added in bulk, and New music or old favorites. It depends on RFC 0005 (the archive), RFC 0006 (the `iTunesArchive` API) and RFC 0007 (the window).
+Status: Draft (2026-12-08). Step 1 is built: `ListeningHistory`, the policy, the reader method, the shared store, and the charts (plays by month, on this date, most listened to over time by year and by month, a year by month, the year to date and the calendar). The estimate (Step 2) is built for the plays per year and the months, and not for the days. Step 3 is built: its analysis (`risingAndFalling`), its report (Changes), the baseline a year earlier and the long run (Drift). Step 4 has the chance of a day with its range (Chance). Steps 5 and 6 are not built. Step 7 is built: its history of additions (`ListeningMeasure`, `additionsHistory(timeZone:)`), the Added report with its Years, Months, Calendar and On This Date, with the days added in bulk, and New music or old favorites. It depends on RFC 0005 (the archive), RFC 0006 (the `iTunesArchive` API) and RFC 0007 (the window).
 
 ## Summary
 
@@ -261,6 +261,27 @@ The table is from before items played in few of their periods were left out. Wit
 - **How much more likely than usual.** A logistic regression, which is a formula that turns the weekday, the month and the plays of the last weeks into a probability. It has a small penalty so that a weekday that was never listened to does not give an impossible answer.
 - **A grid** of the chance by month and weekday for an artist.
 - Only the years where plays are dated to the second are used.
+
+**The chance (built).** `ListeningHistory.dayChances(by:days:limit:now:)` gives a `DayChances`: the days that are counted, the share of their plays that have no time, and an `ItemDayChance` for each of the `limit` artists or albums played on the most days, with its days, its chance, its 95% range and its dispersion.
+
+- **The days** are those whose plays have times (`daysWithTimes(in:now:)`): from the end of the day of the last snapshot that ends a gap of more than 7 days (`daySnapshotGap`), or of the first snapshot, and no earlier than the start in the settings, to the end of the day of the last snapshot, or the start of today when that is earlier, since today is not over. A day is midnight to midnight in the time zone of the settings. The last 90, 180 or 365 of them can be asked for. With fewer than 28 days (`dayChanceMinimumDays`) there is no chance, since the weeks cannot vary.
+- **A day with a play** has a dated play of the item. A play with no time is in no day, and the share of them is said in a note. On the days counted it is a few percent.
+- **The range** is of a Beta of the days with a Jeffreys prior, Beta(½, ½), so 1 day in 3 is not read as exactly a third. The weeks of the window, from its first day, are compared with independent days: the Pearson χ² of the days with a play in each week, over its degrees of freedom and at least 1, is the dispersion, and the days with and without a play are divided by it before the range is worked out. That is the variance that resampling whole weeks finds, without random numbers, and it is the way Step 3 widens its ranges.
+- **The calibration.** Seeded windows of 364 days, 400 of each, with a chance of 1 day in 5 (`ListeningDayChanceTests`). The share of the 95% ranges that hold the chance:
+
+  | Days | The range of independent days | Widened by the weeks |
+  |---|---|---|
+  | Independent | | 94% |
+  | In runs of about 2 days | 74% | 94% |
+  | In runs of about 4 days | 57% | 85% |
+
+  The widening holds the chance as often as it says for runs of a few days, and is still too narrow for long runs, since a run that crosses weeks is not seen by them.
+- **The report** is Chance, with pickers for artists or albums, Over (90, 180 or 365 days, or All Days With Times, 365 to begin with) and Top (10, 20 or 40), kept per window. Each row has its name, "About 1 day in 4" (or "About 62% of days" from a half), "On 120 of 365 days", and a bar of its range with the chance as a dot, on a scale from none to the highest range shown, with the range in words in the help and in VoiceOver. The notes say which days are counted, that a range holds the chance 95 times in 100, that the ranges are widened by the weeks, and the share of plays with no time. The Markdown has a table of the items with their days, chance and range, and the notes. With no days with times, or too few, it says so.
+
+**Pull requests** ([#1101](https://github.com/bolsinga/itunes_json/issues/1101)).
+1. **The chance** (built): the days with times, the range widened by the weeks, its calibration, and the Chance report.
+2. **How much more likely than usual:** the logistic regression of the weekday, the month and the plays of the last weeks, for an artist or album.
+3. **The grid** of the chance by month and weekday for an artist or album.
 
 ### Step 5: the life of an album
 

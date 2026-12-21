@@ -272,9 +272,15 @@ extension ListeningHistory {
   /// `spans(in:)`.
   func endOfLastSnapshot(in calendar: Calendar) -> Date? {
     guard let day = snapshotDates.last(where: { $0 != nil }) ?? nil else { return nil }
+    return endOfSnapshotDay(day, in: calendar)
+  }
+
+  /// The end of the day of a snapshot, in the time zone of `calendar`. The day of a snapshot is the
+  /// date of the machine that made it, so it is that day here, as in `spans(in:)`.
+  func endOfSnapshotDay(_ date: Date, in calendar: Calendar) -> Date? {
     var utc = Calendar(identifier: .gregorian)
     utc.timeZone = .gmt
-    return calendar.date(from: utc.dateComponents([.year, .month, .day], from: day)).flatMap {
+    return calendar.date(from: utc.dateComponents([.year, .month, .day], from: date)).flatMap {
       calendar.date(byAdding: .day, value: 1, to: $0)
     }
   }
