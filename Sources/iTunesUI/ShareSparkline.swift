@@ -19,7 +19,7 @@ struct ShareSparkline: View {
 
   /// The runs of periods that have a value, each as its periods and values, so that a line breaks
   /// where there is none.
-  static func runs(_ values: [Double?]) -> [[(index: Int, value: Double)]] {
+  nonisolated static func runs(_ values: [Double?]) -> [[(index: Int, value: Double)]] {
     var runs = [[(index: Int, value: Double)]]()
     var run = [(index: Int, value: Double)]()
     for (index, value) in values.enumerated() {
@@ -35,7 +35,7 @@ struct ShareSparkline: View {
   }
 
   /// The highest value of either line, which is the top of the chart.
-  static func top(_ shares: [Double?], _ fitted: [Double?]) -> Double {
+  nonisolated static func top(_ shares: [Double?], _ fitted: [Double?]) -> Double {
     (shares + fitted).compactMap { $0 }.max() ?? 0
   }
 
