@@ -319,7 +319,7 @@ struct PlaysByMonthContent: View {
         )),
       String(
         localized: LocalizedStringResource(
-          "The months have the \(dated) that have a time. \(undated) more (\(share)) are not placed, because Music does not say when they were played.",
+          "The months have the \(dated) that have a time. \(undated) more (\(share)) are not placed: when a song is played more than once between two snapshots, Music keeps the time of only the last play.",
           locale: locale, bundle: #bundle,
           comment:
             "Under the chart of the months. The first variable is a number of plays, such as 1,204 plays; the second is a number; the third is a percentage."

@@ -122,7 +122,7 @@ struct PlaysPerYearEstimateTests {
     #expect(lines[4].hasPrefix("| 2005 | 2,160 | 60 | 2,100 |"))
     // A year with no estimate has its plays as dated.
     #expect(lines[5].hasPrefix("| 2006 | 7 | 7 | 0 |"))
-    #expect(lines.last?.hasPrefix("Estimated plays have no time.") == true)
+    #expect(lines.last?.hasPrefix("Estimated plays have no time: when a song is played") == true)
   }
 
   @Test func theEstimateIsOffToBeginWith() {

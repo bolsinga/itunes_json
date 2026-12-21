@@ -163,13 +163,13 @@
         }
       }
     },
-    "%@ have a time. %@ more are in no month, because Music does not say when they were played." : {
+    "%@ have a time. %@ more are in no month: when a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
       "comment" : "A note under the plays of the months of a year. The first variable is a number of plays, such as 1,204 plays; the second is a number.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@ have a time. %2$@ more are in no month, because Music does not say when they were played."
+            "value" : "%1$@ have a time. %2$@ more are in no month: when a song is played more than once between two snapshots, Music keeps the time of only the last play."
           }
         }
       }
@@ -199,13 +199,13 @@
     "%@ in a day" : {
       "comment" : "After the scale of the colors of the calendar. The variable is the most plays of a day, such as 40 plays."
     },
-    "%@ in the year have a time. %@ more (%@) are in no month, because Music does not say when they were played." : {
+    "%@ in the year have a time. %@ more (%@) are in no month: when a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
       "comment" : "Under the grid of the most played. The first variable is a number of plays, such as 1,204 plays; the second is a number; the third is a percentage.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@ in the year have a time. %2$@ more (%3$@) are in no month, because Music does not say when they were played."
+            "value" : "%1$@ in the year have a time. %2$@ more (%3$@) are in no month: when a song is played more than once between two snapshots, Music keeps the time of only the last play."
           }
         }
       }
@@ -258,16 +258,16 @@
     "%@ of songs added the year before" : {
       "comment" : "What VoiceOver reads for a part of a bar. The variable is a number of plays, such as 120 plays."
     },
-    "%@ of these plays have no time and are estimated from the snapshots." : {
+    "%@ of these plays have no time and are estimated from the snapshots. When a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
       "comment" : "A note under the changes or the drift. The variable is a percentage of the plays."
     },
-    "%@ of these plays have no time and are estimated, because the snapshots are far apart, so these changes are less sure." : {
+    "%@ of these plays have no time and are estimated, because the snapshots are far apart, so these changes are less sure. When a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
       "comment" : "A warning over the changes. The variable is a percentage of the plays."
     },
-    "%@ of these plays have no time and are estimated, because the snapshots are far apart, so these trends are less sure." : {
+    "%@ of these plays have no time and are estimated, because the snapshots are far apart, so these trends are less sure. When a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
       "comment" : "A warning over the drift. The variable is a percentage of the plays."
     },
-    "%@ of this year’s plays have no time, because Music does not say when they were played. They are not in the counts of this date or of any other." : {
+    "%@ of this year’s plays have no time: when a song is played more than once between two snapshots, Music keeps the time of only the last play. They are not in the counts of this date or of any other." : {
       "comment" : "What the share of a year's plays with no time is, by the year of a date. The variable is a percentage."
     },
     "%@ on %@. %@ more (%@) have no time and are in no day." : {
@@ -737,9 +737,6 @@
     "6 Months" : {
       "comment" : "A choice to follow the drift half-year by half-year."
     },
-    "A play that Music did not date is spread over the time it was played in, and is shown beside the plays that have a date. It is an estimate, and less sure for the years that have snapshots far apart. By Month then shows every year, whatever the start of the history is." : {
-      "comment" : "What the setting of the estimate does."
-    },
     "A song is added in the year it was first added, even when Music replaced it with another." : {
       "comment" : "A note under the chart of the plays by when their songs were added. Music is the name of the app."
     },
@@ -1078,7 +1075,7 @@
     "Estimated" : {
       "comment" : "The heading of the column of the estimated plays in a table of months.\nThe heading of the column of the estimated plays in a table of years.\nThe label of the part of a bar of the plays that are estimated."
     },
-    "Estimated plays have no time. They are spread over the time since the snapshot before them or since the song was added, and are less sure for a year that has snapshots far apart." : {
+    "Estimated plays have no time: when a song is played more than once between two snapshots, Music keeps the time of only the last play. They are spread over the time since the snapshot before them or since the song was added, and are less sure for a year that has snapshots far apart." : {
       "comment" : "A note under the table of plays of each year."
     },
     "Every" : {
@@ -1709,13 +1706,13 @@
         }
       }
     },
-    "The months have the %@ that have a time. %@ more (%@) are not placed, because Music does not say when they were played." : {
+    "The months have the %@ that have a time. %@ more (%@) are not placed: when a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
       "comment" : "Under the chart of the months. The first variable is a number of plays, such as 1,204 plays; the second is a number; the third is a percentage.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "The months have the %1$@ that have a time. %2$@ more (%3$@) are not placed, because Music does not say when they were played."
+            "value" : "The months have the %1$@ that have a time. %2$@ more (%3$@) are not placed: when a song is played more than once between two snapshots, Music keeps the time of only the last play."
           }
         }
       }
@@ -1876,6 +1873,12 @@
     },
     "Wait After Adding" : {
       "comment" : "The label of the picker of how long to wait after the first song of an artist or album is added before following it."
+    },
+    "When a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
+      "comment" : "Why some plays have no time. A snapshot is a copy of the library taken now and then. Music is the name of the app."
+    },
+    "When a song is played more than once between two snapshots, Music keeps the time of only the last play. The others are spread over the time they were played in, and shown beside the plays that have a time. It is an estimate, and less sure for the years that have snapshots far apart. By Month then shows every year, whatever the start of the history is." : {
+      "comment" : "What the setting of the estimate does."
     },
     "When added" : {
       "comment" : "The name of the parts of a bar: when the songs that were played were added."

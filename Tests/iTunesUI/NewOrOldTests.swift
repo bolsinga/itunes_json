@@ -103,7 +103,11 @@ struct NewOrOldTests {
   @Test func theNotesSayWhatIsLeftOut() {
     let notes = NewOrOldWording.notes(undated: 1_204, noDateAdded: 1, locale: english)
     #expect(notes[0] == "Left out: 1,204 plays with no time.")
-    #expect(notes[1] == "Left out: 1 play of songs with no date added.")
+    #expect(
+      notes[1]
+        == "When a song is played more than once between two snapshots, Music keeps the time of only the last play."
+    )
+    #expect(notes[2] == "Left out: 1 play of songs with no date added.")
     #expect(NewOrOldWording.notes(undated: 0, noDateAdded: 0, locale: english).count == 2)
   }
 

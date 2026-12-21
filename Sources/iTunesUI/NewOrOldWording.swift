@@ -198,6 +198,7 @@ enum NewOrOldWording {
             comment:
               "A note of the plays that are not counted. The variable is a number of plays, such as 120 plays."
           )))
+      notes.append(ReportWording.timeOfLastPlay(locale: locale))
     }
     if noDateAdded > 0 {
       let plays = noDateAdded.formatted(.plays.locale(locale))

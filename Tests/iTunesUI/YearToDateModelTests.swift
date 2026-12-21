@@ -168,7 +168,13 @@ struct YearsToDateNotesTests {
       YearToDate(year: 2019, plays: 10, undatedShare: 0.049, complete: true),
       YearToDate(year: 2020, plays: 10, undatedShare: 0.05, complete: true),
     ]).notes(locale: en)
-    #expect(notes.last?.hasPrefix("In 2018 and 2020, 5% or more of the plays have no time") == true)
+    #expect(
+      notes.dropLast().last?.hasPrefix("In 2018 and 2020, 5% or more of the plays have no time")
+        == true)
+    #expect(
+      notes.last
+        == "When a song is played more than once between two snapshots, Music keeps the time of only the last play."
+    )
   }
 
   @Test func oneCompleteYearHasNoPlace() {

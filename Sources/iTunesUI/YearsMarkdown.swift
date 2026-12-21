@@ -109,7 +109,7 @@ public struct YearsMarkdown: FormatStyle, Sendable {
       lines.append(
         words(
           LocalizedStringResource(
-            "Estimated plays have no time. They are spread over the time since the snapshot before them or since the song was added, and are less sure for a year that has snapshots far apart.",
+            "Estimated plays have no time: when a song is played more than once between two snapshots, Music keeps the time of only the last play. They are spread over the time since the snapshot before them or since the song was added, and are less sure for a year that has snapshots far apart.",
             bundle: #bundle, comment: "A note under the table of plays of each year.")))
     }
     return lines.joined(separator: "\n")

@@ -104,7 +104,8 @@ struct YearCalendarNotesTests {
     let notes = year.notes(timeZone: .gmt, locale: en)
     #expect(
       notes == [
-        "300 plays on 200 days. 25 more (8%) have no time and are in no day."
+        "300 plays on 200 days. 25 more (8%) have no time and are in no day.",
+        "When a song is played more than once between two snapshots, Music keeps the time of only the last play.",
       ])
   }
 
@@ -133,7 +134,11 @@ struct YearCalendarMarkdownTests {
     #expect(lines[6] == "| March | 0 of 31 | 0 | – |")
     #expect(lines.contains("- Monday, February 10, 2025: 30 plays"))
     #expect(lines.contains("- Monday, January 6, 2025: 7 plays"))
-    #expect(lines.last == "- 39 plays on 3 days. 3 more (7%) have no time and are in no day.")
+    #expect(lines.contains("- 39 plays on 3 days. 3 more (7%) have no time and are in no day."))
+    #expect(
+      lines.last
+        == "- When a song is played more than once between two snapshots, Music keeps the time of only the last play."
+    )
   }
 }
 
