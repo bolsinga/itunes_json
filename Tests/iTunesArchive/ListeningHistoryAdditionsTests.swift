@@ -140,6 +140,58 @@ struct ListeningHistoryAdditionsTests {
     #expect(try history(in: paris).bulkDays().map(\.songs) == [120])
   }
 
+  // MARK: The calendar
+
+  @Test func eachDayHasItsSongsAndTheAlbumsThatAreNew() throws {
+    let history = try history([
+      ("2004-12-31T10:00:00Z", 0), ("2005-01-01T10:00:00Z", 1), ("2005-01-01T11:00:00Z", 2),
+      ("2005-01-03T10:00:00Z", 3),
+    ])
+    let calendar = history.addedCalendar(
+      of: 2005, now: try #require("2006-01-01T00:00:00Z".iso8601Date))
+    #expect(calendar.year == 2005 && calendar.days.count == 365 && calendar.partialDay == nil)
+    // Album 0 came in 2004, so January 1 has only album 1 as new.
+    #expect(calendar.days[0] == AddedDay(date: calendar.days[0].date, songs: 2, albums: 1))
+    #expect(calendar.days[1].songs == 0 && calendar.days[1].albums == 0)
+    #expect(calendar.days[2].songs == 1 && calendar.days[2].albums == 1)
+    #expect(calendar.songs == 3 && calendar.daysWithSongs == 2)
+    #expect(calendar.days.allSatisfy { !$0.bulk })
+  }
+
+  @Test func theDayOfNowIsPartialAndTheDaysAfterItHaveNotHappened() throws {
+    let history = try history([("2025-03-01T10:00:00Z", 0)])
+    let calendar = history.addedCalendar(
+      of: 2025, now: try #require("2025-03-02T12:00:00Z".iso8601Date))
+    #expect(calendar.partialDay == 60)
+    #expect(!calendar.isFuture(60) && calendar.isFuture(61))
+  }
+
+  @Test func theCalendarDayIsInTheTimeZoneOfTheHistory() throws {
+    // March 2 in UTC, and still March 1 in Los Angeles.
+    let rows = [("2025-03-02T05:00:00Z", 0)]
+    let now = try #require("2026-01-01T00:00:00Z".iso8601Date)
+    #expect(try history(rows).addedCalendar(of: 2025, now: now).days[60].songs == 1)
+    let pacific = try #require(TimeZone(identifier: "America/Los_Angeles"))
+    #expect(
+      try history(rows, timeZone: pacific).addedCalendar(of: 2025, now: now).days[59].songs == 1)
+  }
+
+  @Test func theDaysAddedInBulkAreMarkedAndLeftOutOfTheBusiestDay() throws {
+    let calendar = try days([3_700, 12, 0, 150, 99], from: "2004-01-01T12:00:00Z")
+      .addedCalendar(of: 2004, now: try #require("2005-01-01T00:00:00Z".iso8601Date))
+    #expect(calendar.days.prefix(5).map(\.bulk) == [true, false, false, true, false])
+    #expect(calendar.bulkDays.map(\.songs) == [3_700, 150])
+    #expect(calendar.busiestDay == 99)
+    // Every song is on one album, which is new on the first day only.
+    #expect(calendar.days.prefix(5).map(\.albums) == [1, 0, 0, 0, 0])
+  }
+
+  @Test func anEmptyHistoryHasACalendarOfNothing() throws {
+    let calendar = try history([]).addedCalendar(
+      of: 2025, now: try #require("2026-01-01T00:00:00Z".iso8601Date))
+    #expect(calendar.days.count == 365 && calendar.songs == 0 && calendar.busiestDay == 0)
+  }
+
   @Test func eachYearHasTheSongsOfItsBulkDays() throws {
     let years = try days([3_700, 12], from: "2003-12-31T12:00:00Z").yearsAdded()
     #expect(years.map(\.bulkSongs) == [3_700, 0])

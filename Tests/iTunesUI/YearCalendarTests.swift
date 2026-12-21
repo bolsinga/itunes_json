@@ -33,7 +33,8 @@ private func calendar(
 struct YearCalendarLayoutTests {
   @Test func weeksAreColumnsOfSevenDaysThatStartOnTheFirstWeekday() {
     // January 1, 2025 is a Wednesday. With Sunday first it is the fourth day of the first week.
-    let weeks = YearCalendarContent.weeks(of: calendar(), firstWeekday: 1, timeZone: .gmt)
+    let weeks = CalendarLayout.weeks(
+      of: calendar().days.map(\.date), firstWeekday: 1, timeZone: .gmt)
     #expect(weeks.count == 53)
     #expect(weeks[0].map { $0 == nil } == [true, true, true, false, false, false, false])
     #expect(weeks[0][3] == 0)
@@ -41,19 +42,22 @@ struct YearCalendarLayoutTests {
     #expect(weeks[52].compactMap { $0 }.count == 4)
     #expect(weeks.flatMap { $0 }.compactMap { $0 }.count == 365)
     // With Monday first, January 1 is the third day.
-    let monday = YearCalendarContent.weeks(of: calendar(), firstWeekday: 2, timeZone: .gmt)
+    let monday = CalendarLayout.weeks(
+      of: calendar().days.map(\.date), firstWeekday: 2, timeZone: .gmt)
     #expect(monday[0][2] == 0)
   }
 
   @Test func aLeapYearHas366DaysInItsWeeks() {
-    let weeks = YearCalendarContent.weeks(of: calendar(year: 2024), firstWeekday: 1, timeZone: .gmt)
+    let weeks = CalendarLayout.weeks(
+      of: calendar(year: 2024).days.map(\.date), firstWeekday: 1, timeZone: .gmt)
     #expect(weeks.flatMap { $0 }.compactMap { $0 }.count == 366)
   }
 
   @Test func aMonthIsNamedOverTheWeekThatHasItsFirstDay() {
     let year = calendar()
-    let weeks = YearCalendarContent.weeks(of: year, firstWeekday: 1, timeZone: .gmt)
-    let labels = YearCalendarContent.monthLabels(of: weeks, in: year, timeZone: .gmt, locale: en)
+    let weeks = CalendarLayout.weeks(of: year.days.map(\.date), firstWeekday: 1, timeZone: .gmt)
+    let labels = CalendarLayout.monthLabels(
+      of: weeks, in: year.days.map(\.date), timeZone: .gmt, locale: en)
     #expect(labels[0] == "Jan")
     #expect(
       labels.compactMap { $0 } == [
@@ -64,9 +68,9 @@ struct YearCalendarLayoutTests {
   }
 
   @Test func everyOtherWeekdayIsLabelledInTheOrderOfTheRows() {
-    let sunday = YearCalendarContent.weekdayLabels(firstWeekday: 1, locale: en)
+    let sunday = CalendarLayout.weekdayLabels(firstWeekday: 1, locale: en)
     #expect(sunday == [nil, "Mon", nil, "Wed", nil, "Fri", nil])
-    let monday = YearCalendarContent.weekdayLabels(firstWeekday: 2, locale: en)
+    let monday = CalendarLayout.weekdayLabels(firstWeekday: 2, locale: en)
     #expect(monday == [nil, "Tue", nil, "Thu", nil, "Sat", nil])
   }
 }

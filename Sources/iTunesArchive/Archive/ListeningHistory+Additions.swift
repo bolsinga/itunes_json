@@ -51,6 +51,57 @@ public struct BulkDay: Sendable, Hashable {
   }
 }
 
+/// A day of a calendar of the songs added (RFC 0008, Step 7).
+public struct AddedDay: Sendable, Hashable, Identifiable {
+  /// The start of the day, in the time zone of the history.
+  public var date: Date
+  public var songs: Int
+  /// The albums whose first song was added on the day.
+  public var albums: Int
+  /// Whether songs were added in bulk on the day (`ListeningHistory.bulkDays()`).
+  public var bulk: Bool
+
+  public var id: Date { date }
+
+  public init(date: Date, songs: Int, albums: Int = 0, bulk: Bool = false) {
+    self.date = date
+    self.songs = songs
+    self.albums = albums
+    self.bulk = bulk
+  }
+}
+
+/// The days of a year with the songs added on each.
+public struct AddedCalendar: Sendable, Hashable {
+  public var year: Int
+  /// Every day of the year, January 1 first: 365 or 366.
+  public var days: [AddedDay]
+  /// The index in `days` of the day that the time that was asked for is in, which is not over yet.
+  /// The days after it have not happened.
+  public var partialDay: Int?
+
+  public init(year: Int, days: [AddedDay], partialDay: Int?) {
+    self.year = year
+    self.days = days
+    self.partialDay = partialDay
+  }
+
+  /// The songs added on all the days.
+  public var songs: Int { days.reduce(0) { $0 + $1.songs } }
+  /// The days that songs were added on.
+  public var daysWithSongs: Int { days.filter { $0.songs > 0 }.count }
+  /// The days that songs were added in bulk on.
+  public var bulkDays: [AddedDay] { days.filter(\.bulk) }
+  /// The most songs that a day not added in bulk has, for the top of a color scale. A day added in
+  /// bulk would make every other day the palest color.
+  public var busiestDay: Int { days.filter { !$0.bulk }.map(\.songs).max() ?? 0 }
+
+  /// Whether a day has not happened yet.
+  public func isFuture(_ index: Int) -> Bool {
+    partialDay.map { index > $0 } ?? false
+  }
+}
+
 /// The songs added this year so far, and in the same days of the year before.
 public struct AdditionsSoFar: Sendable, Hashable {
   /// The year of `now`.
@@ -125,6 +176,32 @@ extension ListeningHistory {
         year: year, songs: end - row, albums: albums, newArtists: newArtists, duration: duration,
         bulkSongs: days.reduce(0) { $0 + $1.songs }, bulkDays: days.count)
     }
+  }
+
+  /// The days of a year with the songs added on each, the albums whose first song was, and whether
+  /// it is a day added in bulk (`bulkDays()`). A day is in the time zone of the policy. Each row of
+  /// a history of `ListeningMeasure.additions` is a song.
+  /// - Parameter now: The time that is not over yet. Its day is `partialDay`.
+  public func addedCalendar(of year: Int, now: Date = .now) -> AddedCalendar {
+    let calendar = calendar
+    // Each row is one song with one play, so the plays of a day are its songs.
+    let byDay = yearCalendar(of: year, now: now)
+    let bulk = Set(bulkDays().map(\.day))
+    var row = firstRow(notBefore: startOfYear(year, in: calendar))
+    // An album is new on a day when none of its songs was added before.
+    var seenAlbums = Set((0..<row).map { songs[songIndices[$0]].album })
+    let days = byDay.days.map { day in
+      let end = row + day.plays
+      var albums = 0
+      for index in row..<end where seenAlbums.insert(songs[songIndices[index]].album).inserted {
+        albums += 1
+      }
+      row = end
+      return AddedDay(
+        date: day.date, songs: day.plays, albums: albums,
+        bulk: bulk.contains(calendar.startOfDay(for: day.date)))
+    }
+    return AddedCalendar(year: year, days: days, partialDay: byDay.partialDay)
   }
 
   /// The songs added from January 1 until `now`, and from January 1 of the year before until the
