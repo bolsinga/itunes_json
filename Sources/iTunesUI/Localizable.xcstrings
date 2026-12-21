@@ -371,7 +371,7 @@
       }
     },
     "%@, %@" : {
-      "comment" : "The name of a cell of a grid. The first variable is an artist or album; the second is a month.\nThe plays of an artist or album and its years. The first variable is a number of plays, such as 1,234 plays; the second is a range of years.\nThe title of how likely a day is to have a play of an artist or album. The variables are its name and a range of days.",
+      "comment" : "The name of a cell of a grid. The first variable is an artist or album; the second is a month.\nThe name of a cell of the grid of weekdays and months. The variables are a weekday and a month.\nThe plays of an artist or album and its years. The first variable is a number of plays, such as 1,234 plays; the second is a range of years.\nThe title of how likely a day is to have a play of an artist or album. The variables are its name and a range of days.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -950,6 +950,9 @@
     "All Days With Times" : {
       "comment" : "A choice to count all of the days whose plays have times."
     },
+    "All Months" : {
+      "comment" : "The heading of the column of the share of days with a play of each weekday."
+    },
     "All plays that month" : {
       "comment" : "The name of the row of all the plays of each month, under the most played."
     },
@@ -958,6 +961,9 @@
     },
     "All Time" : {
       "comment" : "A choice to show the whole history."
+    },
+    "All Weekdays" : {
+      "comment" : "The name of the row of the share of days with a play of each month."
     },
     "An album is counted on each date that songs of it were added." : {
       "comment" : "A note under the songs added to the library on a date in each year."
@@ -1064,6 +1070,9 @@
     "By Month" : {
       "comment" : "The name of the report of the plays of each month of a year."
     },
+    "By Weekday and Month" : {
+      "comment" : "The heading of the grid of the share of days with a play by weekday and month."
+    },
     "By Year" : {
       "comment" : "The name of the report of the plays of each year."
     },
@@ -1140,6 +1149,9 @@
     },
     "Drifted Toward" : {
       "comment" : "The heading of the artists or albums whose share of the listening grew over the years."
+    },
+    "Each cell is the share of its days with a play. A cell has only a few days, about 4 in each year, so one dark cell can be chance; the weekdays and the months above say which are clearly different." : {
+      "comment" : "A note under the grid of weekdays and months."
     },
     "Each day counted has the %@ before it, so the first %@ with times are not counted." : {
       "comment" : "A note under how likely kinds of day are. The variable is a number of days, such as 28 days.",

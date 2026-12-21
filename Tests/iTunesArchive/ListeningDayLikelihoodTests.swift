@@ -184,6 +184,19 @@ struct ListeningDayLikelihoodTests {
     #expect(saturday.ratio > 1.5)
   }
 
+  @Test func theGridCountsEachWeekdayOfEachMonth() throws {
+    let likelihood = try history().dayLikelihood(of: 0, by: .artist, now: now)
+    #expect(likelihood.grid.reduce(0) { $0 + $1.days } == 91)
+    #expect(likelihood.grid.reduce(0) { $0 + $1.played } == likelihood.played)
+    // The Saturdays of February 2022 are the 5th, 12th, 19th and 26th, and each has a play.
+    let february = try #require(likelihood.cell(weekday: 7, month: 2))
+    #expect(february.days == 4 && february.played == 4 && february.share == 1)
+    // The days start on Sunday, January 30, so January has a Sunday and a Monday.
+    #expect(likelihood.cell(weekday: 1, month: 1)?.days == 1)
+    #expect(likelihood.cell(weekday: 7, month: 1) == nil)
+    #expect(likelihood.cell(weekday: 1, month: 6) == nil)
+  }
+
   @Test func tooFewDaysHaveNoFactors() throws {
     let likelihood = try history().dayLikelihood(of: 0, by: .artist, days: 30, now: now)
     #expect(likelihood.days == 30 && !likelihood.isFitted)

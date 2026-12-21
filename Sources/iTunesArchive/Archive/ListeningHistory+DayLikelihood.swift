@@ -47,6 +47,29 @@ public struct FactorLikelihood: Sendable, Hashable, Identifiable {
   public var differs: Bool { range.lowerBound > 1 || range.upperBound < 1 }
 }
 
+/// The days of a weekday in a month, and those of them with a play, for the grid of the chance by
+/// month and weekday.
+public struct DayGridCell: Sendable, Hashable {
+  /// 1 for Sunday to 7 for Saturday, as `Calendar` numbers them.
+  public var weekday: Int
+  /// 1 to 12.
+  public var month: Int
+  /// The days counted that are this weekday in this month.
+  public var days: Int
+  /// Those of them with a play.
+  public var played: Int
+
+  public init(weekday: Int, month: Int, days: Int, played: Int) {
+    self.weekday = weekday
+    self.month = month
+    self.days = days
+    self.played = played
+  }
+
+  /// The share of the days with a play, 0 to 1, or 0 with no days.
+  public var share: Double { days > 0 ? Double(played) / Double(days) : 0 }
+}
+
 /// How much the weekday, the month and the plays of the weeks before change the chance that a day
 /// has a play of an artist or album (RFC 0008, Step 4).
 public struct DayLikelihood: Sendable, Hashable {
@@ -73,12 +96,15 @@ public struct DayLikelihood: Sendable, Hashable {
   public var months: [FactorLikelihood]
   /// A play the day before, and none in the weeks before.
   public var lately: [FactorLikelihood]
+  /// A cell for each weekday of each month with days counted, by weekday and then month. Empty
+  /// when there are too few days, or every day or none has a play.
+  public var grid: [DayGridCell]
 
   public init(
     subject: RankingSubject, id: Int, title: String, artist: String? = nil,
     window: DateInterval?, days: Int, played: Int, level: Double,
     weekdays: [FactorLikelihood] = [], months: [FactorLikelihood] = [],
-    lately: [FactorLikelihood] = []
+    lately: [FactorLikelihood] = [], grid: [DayGridCell] = []
   ) {
     self.subject = subject
     self.id = id
@@ -91,6 +117,12 @@ public struct DayLikelihood: Sendable, Hashable {
     self.weekdays = weekdays
     self.months = months
     self.lately = lately
+    self.grid = grid
+  }
+
+  /// The cell of a weekday and a month, or nil when it has no days.
+  public func cell(weekday: Int, month: Int) -> DayGridCell? {
+    grid.first { $0.weekday == weekday && $0.month == month }
   }
 
   /// Whether the factors were worked out.
@@ -161,6 +193,16 @@ extension ListeningHistory {
       played: played, first: first, weekdays: weekdays, months: months,
       withMonths: total - first >= Self.dayLikelihoodMonthDays, level: Self.dayLikelihoodLevel)
     var likelihood = result(window: window, days: total - first, played: counted)
+    var cells = [Int: DayGridCell]()
+    for day in first..<total {
+      let key = weekdays[day] * 100 + months[day]
+      var cell =
+        cells[key] ?? DayGridCell(weekday: weekdays[day], month: months[day], days: 0, played: 0)
+      cell.days += 1
+      if played[day] { cell.played += 1 }
+      cells[key] = cell
+    }
+    likelihood.grid = cells.keys.sorted().compactMap { cells[$0] }
     if let factors {
       likelihood.weekdays = factors.weekdays
       likelihood.months = factors.months

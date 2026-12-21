@@ -156,6 +156,14 @@ struct DayLikelihoodContent: View {
             }
           }
         }
+        if !likelihood.grid.isEmpty {
+          VStack(alignment: .leading, spacing: 6) {
+            Text(DayLikelihoodWording.gridHeading(locale: locale)).font(.subheadline.bold())
+            DayChanceGrid(likelihood: likelihood, firstWeekday: calendar.firstWeekday)
+            Text(DayLikelihoodWording.gridNote(locale: locale))
+              .font(.caption).foregroundStyle(.secondary)
+          }
+        }
         VStack(alignment: .leading, spacing: 2) {
           ForEach(DayLikelihoodWording.notes(for: likelihood, locale: locale), id: \.self) {
             Text($0)
@@ -229,7 +237,14 @@ private func sample(months: Bool = false) -> DayLikelihood {
     window: DateInterval(start: end.addingTimeInterval(-365 * 86_400), end: end), days: 365,
     played: 91, level: 0.99, weekdays: weekdays,
     months: months ? (1...12).map { factor(.month($0), 1, 1.8, days: 31) } : [],
-    lately: [factor(.afterPlay, 2.6, 1.3, days: 90), factor(.afterQuiet, 0.3, 1.7, days: 60)])
+    lately: [factor(.afterPlay, 2.6, 1.3, days: 90), factor(.afterQuiet, 0.3, 1.7, days: 60)],
+    grid: (1...7).flatMap { weekday in
+      (1...12).map { month in
+        DayGridCell(
+          weekday: weekday, month: month, days: 4 + (month + weekday) % 2,
+          played: weekday == 7 ? 3 : (month * weekday) % 3)
+      }
+    })
 }
 
 #Preview("Factors") {
@@ -249,4 +264,10 @@ private func sample(months: Bool = false) -> DayLikelihood {
     failure: nil, name: "Stereolab", timeZone: .gmt, copy: nil, export: nil
   )
   .padding()
+}
+
+#Preview("Grid") {
+  DayChanceGrid(likelihood: sample(), firstWeekday: 1)
+    .padding()
+    .frame(width: 640)
 }
