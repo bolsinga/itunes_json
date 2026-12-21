@@ -14,7 +14,7 @@ Swift package that snapshots the Music library to JSON, commits each snapshot to
 
 - `swift build`. It also builds on Linux, where `iTunesLibrary` and `MusicKit` are left out by `canImport`, `Logger` comes from `Logger+Linux.swift` and SQLite from the `CSQLite` target (needs `libsqlite3-dev`).
 - The app: `xcodebuild -skipPackagePluginValidation -project iTunesJson/iTunesJson.xcodeproj -scheme iTunesJson -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO`. CI builds it in the `app` job.
-- `swift test -v -Xswiftc -warnings-as-errors` is what CI runs, so keep the build warning-free.
+- Warnings are errors. Every Swift target of the package has `.treatAllWarnings(as: .error)`, and the app's project has `SWIFT_TREAT_WARNINGS_AS_ERRORS` and `GCC_TREAT_WARNINGS_AS_ERRORS`. A warning the compiler downgrades, such as a concurrency warning inside `#expect`, stays a warning, so CI's `build-without-warnings` action fails on any `warning:` in the build of the package and its tests, and then runs `swift test -v`. The app scheme in Xcode does not build the package's tests, so run them to see theirs.
 - Before pushing, run `xcrun swift-format format --in-place --recursive Sources Tests Package.swift iTunesJson` and `xcrun swift-format lint --strict --recursive Sources Tests Package.swift iTunesJson`. CI fails on a change or a finding. Mark a deliberate lint finding with `// swift-format-ignore: <Rule>`.
 - The CI jobs, the shared actions and the `iTunesLibrary` guard for the iOS build are in RFC 0001.
 - `swift-tools-version:6.4`, macOS 27 / iOS 27. All dependencies are pinned with `exact:`.

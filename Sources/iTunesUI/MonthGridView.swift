@@ -80,8 +80,8 @@ public struct MonthGridView: View {
 
 /// The controls and the grid, from values only.
 struct MonthGridContent: View {
-  static let limits = [10, 20, 40]
-  static let defaultLimit = 20
+  nonisolated static let limits = [10, 20, 40]
+  nonisolated static let defaultLimit = 20
 
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.locale) private var locale
@@ -97,14 +97,14 @@ struct MonthGridContent: View {
   let export: (() -> Void)?
 
   /// A stored limit that is not offered is the default.
-  static func validLimit(_ stored: Int) -> Int {
+  nonisolated static func validLimit(_ stored: Int) -> Int {
     limits.contains(stored) ? stored : defaultLimit
   }
 
   /// How dark a cell is, 0 for no plays to 1 for the most plays of the grid. The square root
   /// keeps the many small counts from all being the palest step, and the busiest cell of the grid
   /// is always the darkest, so it does not change with how many rows are shown.
-  static func shade(plays: Int, busiest: Int) -> Double {
+  nonisolated static func shade(plays: Int, busiest: Int) -> Double {
     PlaysRamp.shade(plays: plays, busiest: busiest)
   }
 
