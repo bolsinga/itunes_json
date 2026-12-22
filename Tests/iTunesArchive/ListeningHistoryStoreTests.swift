@@ -230,13 +230,15 @@ struct ListeningHistoryStoreTests {
       [
         columns([
           "itunesid": .string("1"), "name": .string("S"), "duration": .integer(1000),
-          "artistid": .integer(1), "albumid": .integer(1), "added": .null,
+          "artistid": .integer(1), "albumid": .integer(1), "tracknumber": .integer(1),
+          "discnumber": .integer(1), "added": .null,
         ])
       ],
       [
         columns([
           "id": .integer(1), "name": .string("A"), "artistid": .integer(1),
-          "compilation": .integer(0), "disccount": .integer(1), "trackcount": .integer(3),
+          "compilation": .integer(0), "disccount": .integer(1), "discnumber": .integer(1),
+          "trackcount": .integer(3),
         ])
       ],
       [columns(["id": .integer(1), "name": .string("Artist")])],

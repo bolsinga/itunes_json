@@ -1,0 +1,200 @@
+//
+//  ListeningAlbumOrderTests.swift
+//  itunes_json
+//
+//  Created by Greg Bolsinga on 12/22/26.
+//
+
+import Foundation
+import Testing
+
+@testable import iTunesArchive
+
+/// Which albums are played in order and which are shuffled (RFC 0008, Step 6).
+struct ListeningAlbumOrderTests {
+  // MARK: The chance of a run in order
+
+  @Test func theChanceOfARunInOrderIsCountedExactly() {
+    // Worked out in Python by going through every ordered choice of the songs.
+    let cases: [(songs: Int, tracks: Int, chance: Double)] = [
+      (3, 3, 1.0 / 6), (3, 5, 8.0 / 60), (3, 10, 28.0 / 720), (4, 8, 28.0 / 1_680),
+      (5, 9, 48.0 / 15_120),
+    ]
+    for (songs, tracks, chance) in cases {
+      #expect(abs(ListeningHistory.chanceInOrder(songs: songs, of: tracks) - chance) < 1e-12)
+    }
+    #expect(ListeningHistory.chanceInOrder(songs: 4, of: 3) == 0)
+  }
+
+  // MARK: The runs
+
+  /// Album 0 has 10 tracks on one disc, album 1 two discs of 4, and album 2 no track numbers.
+  private var songs: [ListeningHistory.Song] {
+    let first = (1...10).map {
+      ListeningHistory.Song(
+        id: "a\($0)", name: "A\($0)", duration: 200_000, artist: 0, album: 0, disc: 1, track: $0)
+    }
+    let second = [1, 2].flatMap { disc in
+      (1...4).map {
+        ListeningHistory.Song(
+          id: "b\(disc)-\($0)", name: "B\(disc)-\($0)", duration: 200_000, artist: 1, album: 1,
+          disc: disc, track: $0)
+      }
+    }
+    let third = (1...3).map {
+      ListeningHistory.Song(id: "c\($0)", name: "C\($0)", duration: 200_000, artist: 2, album: 2)
+    }
+    return first + second + third
+  }
+
+  /// The index of a song of album 0, of album 1, or of album 2.
+  private func first(_ track: Int) -> Int { track - 1 }
+  private func second(_ disc: Int, _ track: Int) -> Int { 10 + (disc - 1) * 4 + track - 1 }
+  private func third(_ song: Int) -> Int { 18 + song - 1 }
+
+  /// January 1, 2022.
+  private let start = Date(timeIntervalSince1970: 1_640_995_200)
+  private let now = "2030-01-01T00:00:00Z".iso8601Date ?? .now
+
+  /// Each day from January 2 for 60 days, a morning session of album 0 from start to end, and an
+  /// evening one of album 1 (in order on even days and shuffled on odd ones), album 2, and tracks
+  /// 2, 4 and 5 of album 0.
+  private func history(plays: (Int) -> Int = { _ in 1 }) -> ListeningHistory {
+    let snapshots = (0..<90).map { start.addingTimeInterval(Double($0) * 86_400) }
+    var builder = ListeningHistory.Builder(
+      policy: .all(timeZone: .gmt), songs: songs,
+      albums: [
+        ListeningHistory.Album(name: "First", owner: 0, compilation: false, trackCount: 10),
+        ListeningHistory.Album(name: "Second", owner: 1, compilation: false, trackCount: 8),
+        ListeningHistory.Album(name: "Third", owner: 2, compilation: true, trackCount: 3),
+      ], artists: ["X", "Y", "Z"], snapshotDates: snapshots)
+    var random = SplitMix64(state: 1_103)
+    var row = 0
+    for day in 1...60 {
+      let inOrder = [second(1, 3), second(1, 4), second(2, 1), second(2, 2)]
+      let shuffled = [second(1, 3), second(2, 1), second(1, 1), second(2, 4)]
+      let evening =
+        (day.isMultiple(of: 2) ? inOrder : shuffled) + [third(1), third(2), third(3)]
+        + [first(2), first(4), first(5)]
+      for (hour, session) in [(10.0, (1...10).map(first)), (20.0, evening)] {
+        var time = start.addingTimeInterval(
+          Double(day) * 86_400 + hour * 3_600 + random.unit() * 3_600)
+        for song in session {
+          builder.append(date: time, song: song, plays: plays(row), snapshot: snapshots.count - 1)
+          row += 1
+          time.addTimeInterval(200 + 3 + random.unit() * 27)
+        }
+      }
+    }
+    return builder.finish()
+  }
+
+  @Test func runsAreInOrderShuffledOrPlayedThrough() throws {
+    let order = history().albumOrder(now: now)
+    #expect(order.split)
+    #expect(order.songs == 1_200)
+    // Album 0 twice a day, album 1 once a day, and album 2 has no track numbers.
+    #expect(order.runs == 180 && order.unnumbered == 60)
+    #expect(order.inOrder == 150 && order.shuffled == 30 && order.whole == 60)
+    #expect(order.inOrderSongs == 900 && order.shuffledSongs == 120)
+    #expect(order.chanceInOrder > 0 && order.chanceInOrder < 0.05)
+    #expect(order.albums.map(\.title) == ["First", "Second"])
+    let first = try #require(order.albums.first)
+    #expect(first.runs == 120 && first.inOrder == 120 && first.whole == 60 && first.songs == 780)
+    #expect(first.artist == "X" && first.trackCount == 10)
+    let second = order.albums[1]
+    #expect(second.inOrder == 30 && second.shuffled == 30 && second.inOrderShare == 0.5)
+  }
+
+  @Test func theListsRankByKind() {
+    let order = history().albumOrder(now: now)
+    #expect(order.albums(by: .inOrder, limit: 5).map(\.title) == ["First", "Second"])
+    #expect(order.albums(by: .shuffled, limit: 5).map(\.title) == ["Second"])
+    #expect(order.albums(by: .whole, limit: 5).map(\.title) == ["First"])
+    #expect(order.albums(by: .inOrder, limit: 1).map(\.title) == ["First"])
+  }
+
+  @Test func aRowWithPlaysThatHaveNoTimeEndsARun() {
+    // Row 18 is track 4 of album 0 on the first evening, so it starts a run: track 2 is a run of
+    // one, and tracks 4 and 5 a run of two, both too few to count.
+    let order = history { $0 == 18 ? 2 : 1 }.albumOrder(now: now)
+    #expect(order.runs == 179)
+    #expect(order.inOrderSongs == 897)
+  }
+
+  /// Each day from January 2 for 60 days, a morning session of tracks 6 to 10 of album 0 and then
+  /// tracks 1 to 4 of album 1, and an evening one of tracks 1 to 5 of album 0, so the morning
+  /// picks up the album that the evening before stopped. With `breakIn`, a song of album 2 is
+  /// played first each morning instead.
+  private func pausedHistory(breakIn: Bool = false) -> ListeningHistory {
+    let snapshots = (0..<90).map { start.addingTimeInterval(Double($0) * 86_400) }
+    var builder = ListeningHistory.Builder(
+      policy: .all(timeZone: .gmt), songs: songs,
+      albums: [
+        ListeningHistory.Album(name: "First", owner: 0, compilation: false, trackCount: 10),
+        ListeningHistory.Album(name: "Second", owner: 1, compilation: false, trackCount: 8),
+        ListeningHistory.Album(name: "Third", owner: 2, compilation: true, trackCount: 3),
+      ], artists: ["X", "Y", "Z"], snapshotDates: snapshots)
+    var random = SplitMix64(state: 1_103)
+    for day in 1...60 {
+      let morning =
+        (breakIn ? [third(1)] : []) + (6...10).map(first) + (1...4).map { second(1, $0) }
+      for (hour, session) in [(9.0, morning), (20.0, (1...5).map(first))] {
+        var time = start.addingTimeInterval(
+          Double(day) * 86_400 + hour * 3_600 + random.unit() * 3_600)
+        for song in session {
+          builder.append(date: time, song: song, plays: 1, snapshot: snapshots.count - 1)
+          time.addTimeInterval(200 + 3 + random.unit() * 27)
+        }
+      }
+    }
+    return builder.finish()
+  }
+
+  @Test func aRunGoesOnWhenTheNextSessionPicksTheAlbumUp() throws {
+    let order = pausedHistory().albumOrder(now: now)
+    // The first morning's tracks 6 to 10, 59 evenings picked up the next morning, and the last
+    // evening, of album 0, and 60 mornings of album 1.
+    #expect(order.runs == 121 && order.inOrder == 121)
+    #expect(order.resumed == 59 && order.whole == 59)
+    let first = try #require(order.albums.first { $0.title == "First" })
+    #expect(first.runs == 61 && first.whole == 59 && first.songs == 600)
+  }
+
+  @Test func anotherAlbumBetweenSessionsEndsTheRun() {
+    let order = pausedHistory(breakIn: true).albumOrder(now: now)
+    #expect(order.resumed == 0 && order.whole == 0)
+    #expect(order.runs == 180)
+  }
+
+  @Test func withoutSessionsThereAreNoRuns() {
+    let order = ListeningHistory.Builder(
+      policy: .all(timeZone: .gmt), songs: songs, albums: [], artists: [], snapshotDates: []
+    ).finish().albumOrder(now: now)
+    #expect(order.window == nil && order.runs == 0 && !order.split)
+  }
+
+  // MARK: Reading the tracks
+
+  private func columns(_ pairs: KeyValuePairs<String, Database.Value>) -> Database.Row {
+    pairs.map { Database.Column(column: $0.key, value: $0.value) }
+  }
+
+  @Test func theTracksOfAnAlbumAreThoseOfAllOfItsDiscs() throws {
+    func disc(id: Int, number: Int, tracks: Int) -> Database.Row {
+      columns([
+        "id": .integer(Int64(id)), "name": .string("A"), "artistid": .integer(1),
+        "compilation": .integer(0), "disccount": .integer(2), "discnumber": .integer(Int64(number)),
+        "trackcount": .integer(Int64(tracks)),
+      ])
+    }
+    // Disc 1 has a second row from when its track count changed.
+    let names = try ListeningHistoryNames(
+      albumRows: [
+        disc(id: 1, number: 1, tracks: 4), disc(id: 2, number: 2, tracks: 5),
+        disc(id: 3, number: 1, tracks: 3),
+      ], artistRows: [columns(["id": .integer(1), "name": .string("Artist")])])
+    #expect(names.albums.count == 1)
+    #expect(names.albums.first?.trackCount == 9)
+  }
+}

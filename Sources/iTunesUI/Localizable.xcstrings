@@ -247,6 +247,9 @@
     "%@ in a day" : {
       "comment" : "After the scale of the colors of the calendar. The variable is the most plays of a day, such as 40 plays."
     },
+    "%@ in order" : {
+      "comment" : "The share of the runs of an album in its order. The variable is a percentage."
+    },
     "%@ in the year have a time. %@ more (%@) are in no month: when a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
       "comment" : "Under the grid of the most played. The first variable is a number of plays, such as 1,204 plays; the second is a number; the third is a percentage.",
       "localizations" : {
@@ -306,6 +309,12 @@
     "%@ of songs added the year before" : {
       "comment" : "What VoiceOver reads for a part of a bar. The variable is a number of plays, such as 120 plays."
     },
+    "%@ of the plays of these days have no time, and a run ends at one, since the plays with no time are somewhere before it." : {
+      "comment" : "A note under which albums are played in order. The variable is a percentage of the plays."
+    },
+    "%@ of the plays of these days have no time, so many runs are broken and these shares are less sure. When a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
+      "comment" : "A warning over which albums are played in order. The variable is a percentage of the plays."
+    },
     "%@ of the plays of these days have no time, so some gaps hide plays and these sessions are less sure. When a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
       "comment" : "A warning over the sessions. The variable is a percentage of the plays."
     },
@@ -329,6 +338,17 @@
     },
     "%@ of these plays have no time and are estimated, because the snapshots are far apart, so these trends are less sure. When a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
       "comment" : "A warning over the drift. The variable is a percentage of the plays."
+    },
+    "%@ of these runs were in the album’s order and %@ were shuffled. In a random order, about %@ would be in order." : {
+      "comment" : "How often runs of an album are in order. The first and second variables are percentages of the runs; the third the percentage that chance would give.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of these runs were in the album’s order and %2$@ were shuffled. In a random order, about %3$@ would be in order."
+          }
+        }
+      }
     },
     "%@ of this year’s plays have no time: when a song is played more than once between two snapshots, Music keeps the time of only the last play. They are not in the counts of this date or of any other." : {
       "comment" : "What the share of a year's plays with no time is, by the year of a date. The variable is a percentage."
@@ -357,6 +377,9 @@
           }
         }
       }
+    },
+    "%@ shuffled" : {
+      "comment" : "The share of the runs of an album out of its order. The variable is a percentage."
     },
     "%@ since %@" : {
       "comment" : "The plays of an album since it was added. The first variable is a number of plays, such as 1,234 plays; the second is a month, such as Mar 2021.",
@@ -539,7 +562,7 @@
       }
     },
     "%@. %@." : {
-      "comment" : "What VoiceOver reads for an album that keeps being played: how steadily, and its plays.",
+      "comment" : "What VoiceOver reads for a row of the albums played in order. The variables are its share and its runs.\nWhat VoiceOver reads for an album that keeps being played: how steadily, and its plays.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -921,6 +944,52 @@
         }
       }
     },
+    "%lld runs went on after a pause, with the next song played picking the album up where it stopped." : {
+      "comment" : "How many runs of an album were paused and picked up again. A run is songs of one album played one after another. The variable is a number of runs.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld run went on after a pause, with the next song played picking the album up where it stopped."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld runs went on after a pause, with the next song played picking the album up where it stopped."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld runs, the latest %@" : {
+      "comment" : "How many runs an album has, and when the latest was. A run is songs of one album played one after another. The first variable is a number; the second a date.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%1$lld run, the latest %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%1$lld runs, the latest %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld sessions on %@ of %@." : {
       "comment" : "How many sessions of songs there were. The first variable is a number of sessions; the second a number; the third a number of days, such as 89 days.",
       "localizations" : {
@@ -991,7 +1060,7 @@
       }
     },
     "%lld times" : {
-      "comment" : "A number of times an album was gone back to, such as Back 3 times.",
+      "comment" : "A number of times, such as Back 3 times, or an album played through in order 3 times.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -1109,6 +1178,9 @@
     },
     "A gap of more than %@ between songs ends a session." : {
       "comment" : "Where a session of songs played one after another ends. The variable is a length of time, such as 25 min."
+    },
+    "A run is %@ or more of one album played one after another. It is in order when each song is a later track than the one before, leaving out at most one, or one of the first tracks of the next disc. A run goes on after a pause, however long, when the next song played picks the album up where it stopped." : {
+      "comment" : "A note under which albums are played in order. The variable is a number of songs, such as 3 songs."
     },
     "A run is months that an album’s share of all your listening is more than %@ times its usual share, with at least a play of each of its songs. Its usual share is the middle of its other months. Runs less than %@ apart are one." : {
       "comment" : "A note under which albums are gone back to. The first variable is a number, such as 4; the second a number of months, such as 3 months.",
@@ -1253,7 +1325,7 @@
       "comment" : "The heading of the column of the albums in a table of the songs added."
     },
     "Albums" : {
-      "comment" : "A choice to show albums.\nThe heading of the column of the albums added in a month.\nThe heading of the column of the albums added in a year.\nThe label of the picker of which kind of albums is shown.\nThe title of how fast albums fade, when there are no months.\nThe title of how long albums are played before they go quiet, with no months.\nThe title of which albums are gone back to, when there are no months."
+      "comment" : "A choice to show albums.\nThe heading of the column of the albums added in a month.\nThe heading of the column of the albums added in a year.\nThe label of the picker of which kind of albums is shown.\nThe title of how fast albums fade, when there are no months.\nThe title of how long albums are played before they go quiet, with no months.\nThe title of which albums are gone back to, when there are no months.\nThe title of which albums are played in order, with no days."
     },
     "Albums added %@" : {
       "comment" : "The title of how fast albums fade. The variable is a range of months, such as Jan 2020 – Jun 2022."
@@ -1276,8 +1348,23 @@
     "Albums by year, %@" : {
       "comment" : "The title of the drift of albums by year. The variable is a range of years."
     },
+    "Albums in order need sessions, and the gaps between songs do not split into them. See Sessions." : {
+      "comment" : "Why which albums are played in order is empty. Sessions is the name of a report."
+    },
+    "Albums in sessions, %@" : {
+      "comment" : "The title of which albums are played in order and which are shuffled. The variable is a range of days."
+    },
     "Albums played %@" : {
       "comment" : "The title of which albums are gone back to. The variable is a range of months, such as Jan 2020 – Jun 2022."
+    },
+    "Albums played through most often: a run in order of at least %@ of the album’s tracks." : {
+      "comment" : "Over the list of albums played from start to end. The variable is a percentage, such as 80%."
+    },
+    "Albums whose runs are most often in the album’s order." : {
+      "comment" : "Over the list of albums whose songs are played in order. A run is songs of one album played one after another."
+    },
+    "Albums whose runs are most often out of the album’s order." : {
+      "comment" : "Over the list of albums whose songs are shuffled. A run is songs of one album played one after another."
     },
     "Albums with one run of months played far above their usual, and quiet for at least %@ since." : {
       "comment" : "Over the list of albums that were played a lot once and not again. The variable is a number of months, such as 12 months."
@@ -1333,6 +1420,29 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "An album is followed from %1$@, and is judged once it has %2$@."
+          }
+        }
+      }
+    },
+    "An album is listed when it has at least %lld runs." : {
+      "comment" : "A note under which albums are played in order. A run is songs of one album played one after another. The variable is a number.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "An album is listed when it has at least %lld run."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "An album is listed when it has at least %lld runs."
+                }
+              }
+            }
           }
         }
       }
@@ -1533,6 +1643,9 @@
     },
     "Each album is followed from the month it was added, or from the first month for one added before. In the chart, the line is its share each month, the dashed line is its usual share, and the shaded months are its runs." : {
       "comment" : "A note under which albums are gone back to."
+    },
+    "Each bar is an album’s runs: those in order from the left, and the shuffled ones after them." : {
+      "comment" : "A note under which albums are played in order."
     },
     "Each cell is the share of its days with a play. A cell has only a few days, about 4 in each year, so one dark cell can be chance; the weekdays and the months above say which are clearly different." : {
       "comment" : "A note under the grid of weekdays and months."
@@ -1867,6 +1980,9 @@
     "In Bulk" : {
       "comment" : "The heading of the column of the songs of a month that were added in bulk.\nThe heading of the column of the songs of a year that were added in bulk."
     },
+    "In Order" : {
+      "comment" : "The name of the list of albums whose songs are played in the album's order.\nThe name of the report of which albums are played in order and which are shuffled."
+    },
     "In the chart, the line is the album’s share each month and the dashed line is the fit." : {
       "comment" : "A note under how fast albums fade."
     },
@@ -1890,6 +2006,9 @@
     "Lately" : {
       "comment" : "The heading of the column of an album's latest run or how long it has been quiet, in a table of albums that are gone back to.\nThe heading of the column of the plays lately, in a table of changes.\nThe label of the picker of how many of the latest days are compared."
     },
+    "Latest" : {
+      "comment" : "The heading of the column of the date of an album's latest run, in a table of albums played in order."
+    },
     "Latest run from %@" : {
       "comment" : "When an album that is gone back to was last played a lot. The variable is a month, such as Mar 2024."
     },
@@ -1901,6 +2020,29 @@
     },
     "Left out: %@ with no time." : {
       "comment" : "A note of the plays that are not counted. The variable is a number of plays, such as 120 plays."
+    },
+    "Left out: %lld runs of albums whose songs have no track numbers, or share one." : {
+      "comment" : "A note under which albums are played in order. A run is songs of one album played one after another. The variable is a number of runs.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "Left out: %lld run of albums whose songs have no track numbers, or share one."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "Left out: %lld runs of albums whose songs have no track numbers, or share one."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Length" : {
       "comment" : "The heading of the column of the lengths of sessions, in a table."
@@ -1957,7 +2099,7 @@
       "comment" : "What the list of albums drifted toward says when it is empty."
     },
     "No albums are of this kind." : {
-      "comment" : "Shown in place of a list of albums that is empty, in which albums are gone back to."
+      "comment" : "Shown in place of a list of albums that is empty, in which albums are gone back to.\nShown in place of a list of albums that is empty, in which albums are played in order."
     },
     "No Albums to Fit" : {
       "comment" : "The title shown when no album added during the history can be fitted."
@@ -1988,6 +2130,12 @@
     },
     "No plays." : {
       "comment" : "What a year says when nothing was played on the date."
+    },
+    "No Runs of Albums" : {
+      "comment" : "The title shown when no songs of one album were played one after another in a session."
+    },
+    "No session has %@ or more of one album one after another." : {
+      "comment" : "Why which albums are played in order is empty. The variable is a number of songs, such as 3 songs."
     },
     "No Sessions" : {
       "comment" : "The title shown when no sessions of songs played one after another are found."
@@ -2027,6 +2175,17 @@
     },
     "Nothing was clearly played more." : {
       "comment" : "What the list of things played more says when it is empty."
+    },
+    "Of the %@ played in sessions, %@ were in runs in order, %@ in shuffled runs, and the rest among the songs of other albums." : {
+      "comment" : "Where the songs of the sessions were. The first variable is a number of songs, such as 1,200 songs; the second and third are percentages of them.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Of the %1$@ played in sessions, %2$@ were in runs in order, %3$@ in shuffled runs, and the rest among the songs of other albums."
+          }
+        }
+      }
     },
     "On %@ of %@" : {
       "comment" : "The days with a play of an artist or album. The first variable is a number; the second is a number of days, such as 365 days.",
@@ -2142,6 +2301,12 @@
     "Played More" : {
       "comment" : "The heading of the artists or albums played clearly more lately."
     },
+    "Played Through" : {
+      "comment" : "The name of the list of albums played from start to end, in order."
+    },
+    "Played through %@" : {
+      "comment" : "How often an album was played from start to end. The variable is a number of times, such as 3 times."
+    },
     "Played through in %@ of its months" : {
       "comment" : "How steadily an album is played: the part of its months with a play of each of its songs. The variable is a percentage."
     },
@@ -2210,7 +2375,7 @@
       "comment" : "The label of the picker of the report shown."
     },
     "Runs" : {
-      "comment" : "The heading of the column of how an album's runs of heavy listening went, in a table of albums that are gone back to."
+      "comment" : "The heading of the column of how an album's runs of heavy listening went, in a table of albums that are gone back to.\nThe heading of the column of how many runs an album has, in a table of albums played in order. A run is songs of one album played one after another."
     },
     "Sessions" : {
       "comment" : "The heading of the column of the number of sessions, in a table.\nThe name of the report of the sessions of songs played one after another.\nThe title of the sessions of songs played one after another, with no days."
@@ -2246,6 +2411,9 @@
     },
     "Shows how much the weekday, the month and the days before change the chance." : {
       "comment" : "What choosing a row of the chances does."
+    },
+    "Shuffled" : {
+      "comment" : "The name of the list of albums whose songs are played out of the album's order."
     },
     "Since" : {
       "comment" : "The heading of the column of the month an album is followed from, in a table of albums that are gone back to."
@@ -2536,6 +2704,9 @@
     },
     "The busiest days:" : {
       "comment" : "The heading of the list of the days of a year with the most plays."
+    },
+    "The chance is the share of these runs that would be in order if each were in a random order of its album’s songs." : {
+      "comment" : "A note under which albums are played in order."
     },
     "The days added in bulk:" : {
       "comment" : "The heading of the list of the days of a year that songs were added in bulk on."
@@ -2893,6 +3064,20 @@
           }
         }
       }
+    },
+    "You played %@ or more of one album one after another %@." : {
+      "comment" : "How many runs of an album there were. The first variable is a number of songs, such as 3 songs; the second a number of times, such as 120 times.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "You played %1$@ or more of one album one after another %2$@."
+          }
+        }
+      }
+    },
+    "You played an album through in order %@." : {
+      "comment" : "How often an album was played from start to end. The variable is a number of times, such as 60 times."
     }
   },
   "version" : "1.3"

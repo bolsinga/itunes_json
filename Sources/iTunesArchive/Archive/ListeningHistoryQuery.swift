@@ -42,7 +42,8 @@ struct ListeningHistoryQuery: Sendable {
       ),
       (
         """
-        SELECT itunesid, name, duration, artistid, albumid,
+        SELECT itunesid, name, duration, artistid, albumid, tracknumber,
+          (SELECT al.discnumber FROM albums al WHERE al.id = songs.albumid) AS discnumber,
           (SELECT a.date FROM added a WHERE a.itunesid = songs.itunesid) AS added
         FROM songs
         WHERE itunesid IN (SELECT itunesid FROM plays WHERE date >= :since AND \(current))
@@ -78,7 +79,8 @@ struct ListeningHistoryQuery: Sendable {
           id: id, name: try row.string("name"), duration: try row.int("duration"),
           artist: artistIndices[try row.int("artistid")] ?? 0,
           album: albumIndices[try row.int("albumid")] ?? 0,
-          added: try row.optionalString("added")?.iso8601Date))
+          added: try row.optionalString("added")?.iso8601Date, disc: try row.int("discnumber"),
+          track: try row.int("tracknumber")))
     }
 
     var snapshotIndices = [String: Int](minimumCapacity: snapshotRows.count)
@@ -116,7 +118,10 @@ struct ListeningHistoryQuery: Sendable {
 struct ListeningHistoryNames: Sendable {
   /// The statements that read them, in the order that `init` takes their rows.
   static let statements: [(sql: String, arguments: [String: Database.Value])] = [
-    ("SELECT id, name, artistid, compilation, disccount, trackcount FROM albums ORDER BY id", [:]),
+    (
+      "SELECT id, name, artistid, compilation, disccount, discnumber, trackcount FROM albums ORDER BY id",
+      [:]
+    ),
     ("SELECT id, name FROM artists ORDER BY id", [:]),
   ]
 
@@ -152,6 +157,9 @@ struct ListeningHistoryNames: Sendable {
     var albumKeys = [AlbumKey: Int]()
     var albums = [ListeningHistory.Album]()
     albums.reserveCapacity(albumRows.count)
+    // The tracks of each disc of each album. A disc can have more than one row when its track
+    // count changed, so it has the most of them.
+    var discTracks = [Int: [Int: Int]]()
     for row in albumRows {
       let owner = artistIndices[try row.int("artistid")] ?? 0
       let name = try row.string("name")
@@ -160,13 +168,21 @@ struct ListeningHistoryNames: Sendable {
       let key = AlbumKey(
         owner: owner, name: name, compilation: compilation, discCount: discCount,
         trackCount: discCount > 1 ? 0 : try row.int("trackcount"))
-      if let index = albumKeys[key] {
-        albumIndices[try row.int("id")] = index
+      let index: Int
+      if let found = albumKeys[key] {
+        index = found
       } else {
-        albumKeys[key] = albums.count
-        albumIndices[try row.int("id")] = albums.count
+        index = albums.count
+        albumKeys[key] = index
         albums.append(ListeningHistory.Album(name: name, owner: owner, compilation: compilation))
       }
+      albumIndices[try row.int("id")] = index
+      let disc = try row.int("discnumber")
+      let tracks = try row.int("trackcount")
+      discTracks[index, default: [:]][disc] = max(discTracks[index]?[disc] ?? 0, tracks)
+    }
+    for (index, discs) in discTracks {
+      albums[index].trackCount = discs.values.reduce(0, +)
     }
     self.artistIndices = artistIndices
     self.albumIndices = albumIndices
