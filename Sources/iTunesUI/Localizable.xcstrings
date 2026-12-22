@@ -315,6 +315,9 @@
     "%@ of these plays have no time and are estimated, because the snapshots are far apart, so these half-lives are less sure. When a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
       "comment" : "A warning over how fast albums fade. The variable is a percentage of the plays."
     },
+    "%@ of these plays have no time and are estimated, because the snapshots are far apart, so these runs are less sure. When a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
+      "comment" : "A warning over which albums are gone back to. The variable is a percentage of the plays."
+    },
     "%@ of these plays have no time and are estimated, because the snapshots are far apart, so these trends are less sure. When a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
       "comment" : "A warning over the drift. The variable is a percentage of the plays."
     },
@@ -515,8 +518,19 @@
         }
       }
     },
+    "%@. %@." : {
+      "comment" : "What VoiceOver reads for an album that keeps being played: how steadily, and its plays.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. %2$@."
+          }
+        }
+      }
+    },
     "%@. %@. %@." : {
-      "comment" : "What VoiceOver reads for a drift: the drift, its change each year, and its plays and years.\nWhat VoiceOver reads for an album that fades: its half-life, where it settles, and its plays since it was added.",
+      "comment" : "What VoiceOver reads for a drift: the drift, its change each year, and its plays and years.\nWhat VoiceOver reads for an album that fades: its half-life, where it settles, and its plays since it was added.\nWhat VoiceOver reads for an album that is gone back to or peaked once: how often or when, its latest run or how long it has been quiet, and its plays.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -648,6 +662,62 @@
                 "stringUnit" : {
                   "state" : "machine_translated",
                   "value" : "%lld Months"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld more albums are followed for fewer than %@." : {
+      "comment" : "A note under which albums are gone back to. The first variable is a number of albums; the second is a number of months, such as 12 months.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%#@albums@ followed for fewer than %2$@."
+          },
+          "substitutions" : {
+            "albums" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg more album is"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg more albums are"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld more albums are played now and then without a run, or had their one run too lately to tell." : {
+      "comment" : "A note under which albums are gone back to. The variable is a number of albums.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld more album is played now and then without a run, or had its one run too lately to tell."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld more albums are played now and then without a run, or had their one run too lately to tell."
                 }
               }
             }
@@ -831,6 +901,29 @@
         }
       }
     },
+    "%lld times" : {
+      "comment" : "A number of times an album was gone back to, such as Back 3 times.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld time"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld times"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld years" : {
       "comment" : "A number of calendar years, the periods of a trend.",
       "localizations" : {
@@ -921,6 +1014,17 @@
     },
     "6 Months" : {
       "comment" : "A choice to follow the drift half-year by half-year."
+    },
+    "A run is months that an album’s share of all your listening is more than %@ times its usual share, with at least a play of each of its songs. Its usual share is the middle of its other months. Runs less than %@ apart are one." : {
+      "comment" : "A note under which albums are gone back to. The first variable is a number, such as 4; the second a number of months, such as 3 months.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "A run is months that an album’s share of all your listening is more than %1$@ times its usual share, with at least a play of each of its songs. Its usual share is the middle of its other months. Runs less than %2$@ apart are one."
+          }
+        }
+      }
     },
     "A song is added in the year it was first added, even when Music replaced it with another." : {
       "comment" : "A note under the chart of the plays by when their songs were added. Music is the name of the app."
@@ -1043,7 +1147,7 @@
       "comment" : "The heading of the column of the albums in a table of the songs added."
     },
     "Albums" : {
-      "comment" : "A choice to show albums.\nThe heading of the column of the albums added in a month.\nThe heading of the column of the albums added in a year.\nThe title of how fast albums fade, when there are no months."
+      "comment" : "A choice to show albums.\nThe heading of the column of the albums added in a month.\nThe heading of the column of the albums added in a year.\nThe label of the picker of which kind of albums is shown.\nThe title of how fast albums fade, when there are no months.\nThe title of which albums are gone back to, when there are no months."
     },
     "Albums added %@" : {
       "comment" : "The title of how fast albums fade. The variable is a range of months, such as Jan 2020 – Jun 2022."
@@ -1065,6 +1169,18 @@
     },
     "Albums by year, %@" : {
       "comment" : "The title of the drift of albums by year. The variable is a range of years."
+    },
+    "Albums played %@" : {
+      "comment" : "The title of which albums are gone back to. The variable is a range of months, such as Jan 2020 – Jun 2022."
+    },
+    "Albums with one run of months played far above their usual, and quiet for at least %@ since." : {
+      "comment" : "Over the list of albums that were played a lot once and not again. The variable is a number of months, such as 12 months."
+    },
+    "Albums you go back to again and again: two runs or more of months played far above their usual, with quiet months between." : {
+      "comment" : "Over the list of albums that are gone back to again and again."
+    },
+    "Albums you keep playing: each is played through in at least half of its months." : {
+      "comment" : "Over the list of albums that keep being played month after month."
     },
     "Albums, %@" : {
       "comment" : "The title of the chance of a day with each album. The variable is a range of days."
@@ -1114,6 +1230,9 @@
           }
         }
       }
+    },
+    "An album you go back to returns about every %@." : {
+      "comment" : "How often a typical album that is gone back to returns. The variable is a number of months, such as 14 months."
     },
     "An artist is followed from %@, and is judged once it has %@." : {
       "comment" : "A note under the drift of artists. The first variable is when it is followed from, such as the first full year after its first song was added; the second is a number of periods, such as 7 years.",
@@ -1191,6 +1310,17 @@
         }
       }
     },
+    "Back %@, about every %@" : {
+      "comment" : "How often an album is gone back to. The first variable is a number of times, such as 3 times; the second a number of months, such as 14 months.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Back %1$@, about every %2$@"
+          }
+        }
+      }
+    },
     "Before" : {
       "comment" : "The heading of the column of the plays before, in a table of changes."
     },
@@ -1229,6 +1359,9 @@
     },
     "Changes" : {
       "comment" : "The name of the report of what was played more and less lately."
+    },
+    "Comes Back" : {
+      "comment" : "The name of the list of albums that are gone back to again and again."
     },
     "complete" : {
       "comment" : "The status of a year that is through the day, in a table."
@@ -1282,6 +1415,9 @@
     },
     "Drifted Toward" : {
       "comment" : "The heading of the artists or albums whose share of the listening grew over the years."
+    },
+    "Each album is followed from the month it was added, or from the first month for one added before. In the chart, the line is its share each month, the dashed line is its usual share, and the shaded months are its runs." : {
+      "comment" : "A note under which albums are gone back to."
     },
     "Each cell is the share of its days with a play. A cell has only a few days, about 4 in each year, so one dark cell can be chance; the weekdays and the months above say which are clearly different." : {
       "comment" : "A note under the grid of weekdays and months."
@@ -1381,11 +1517,17 @@
     "Fading" : {
       "comment" : "The name of the report of how fast albums fade after they are added."
     },
+    "Finding the albums you go back to needs at least %@ in full. Choose an earlier start in the settings." : {
+      "comment" : "Why which albums are gone back to cannot be worked out. The variable is a number of months, such as 12 months."
+    },
     "Fitting how albums fade needs at least %@ in full. Choose an earlier start in the settings." : {
       "comment" : "Why how fast albums fade cannot be worked out. The variable is a number of months, such as 6 months."
     },
     "From" : {
       "comment" : "The heading of the column of the years an artist or album was followed, in a table of drift."
+    },
+    "Going Back" : {
+      "comment" : "The name of the report of which albums are gone back to again and again, which stay, and which peaked once."
     },
     "Grid" : {
       "comment" : "The name of the report of a grid of the plays of the most played in each month."
@@ -1566,7 +1708,10 @@
       "comment" : "A note under how fast albums fade."
     },
     "Lately" : {
-      "comment" : "The heading of the column of the plays lately, in a table of changes.\nThe label of the picker of how many of the latest days are compared."
+      "comment" : "The heading of the column of an album's latest run or how long it has been quiet, in a table of albums that are gone back to.\nThe heading of the column of the plays lately, in a table of changes.\nThe label of the picker of how many of the latest days are compared."
+    },
+    "Latest run from %@" : {
+      "comment" : "When an album that is gone back to was last played a lot. The variable is a month, such as Mar 2024."
     },
     "Left out: %@ of songs with no date added." : {
       "comment" : "A note of the plays that are not counted. The variable is a number of plays, such as 3 plays."
@@ -1615,6 +1760,9 @@
     },
     "No album clearly drifted toward." : {
       "comment" : "What the list of albums drifted toward says when it is empty."
+    },
+    "No albums are of this kind." : {
+      "comment" : "Shown in place of a list of albums that is empty, in which albums are gone back to."
     },
     "No Albums to Fit" : {
       "comment" : "The title shown when no album added during the history can be fitted."
@@ -1724,6 +1872,20 @@
     "Over Time" : {
       "comment" : "The name of the report of the places of the most played in each period."
     },
+    "Peaked in %@ for %@" : {
+      "comment" : "When an album was played a lot, once. The first variable is a month, such as Mar 2021; the second a number of months, such as 3 months.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Peaked in %1$@ for %2$@"
+          }
+        }
+      }
+    },
+    "Peaked Once" : {
+      "comment" : "The name of the list of albums that were played a lot once and not again."
+    },
     "Period" : {
       "comment" : "The label of the picker of the year of the list, or all time.\nThe label of the years or months of a chart of places."
     },
@@ -1776,6 +1938,9 @@
     "Played More" : {
       "comment" : "The heading of the artists or albums played clearly more lately."
     },
+    "Played through in %@ of its months" : {
+      "comment" : "How steadily an album is played: the part of its months with a play of each of its songs. The variable is a percentage."
+    },
     "Plays" : {
       "comment" : "A choice to rank or chart by the times that songs were played.\nThe heading of the column of the plays in a table of a date.\nThe heading of the column of the plays in a table of months.\nThe heading of the column of the plays in a table of years.\nThe heading of the column of the plays of a year of songs that have a date added.\nThe heading of the column of the plays, in a table of drift.\nThe heading of the column of the plays, in a table of fading albums.\nThe label of the axis of a chart of the times that songs were played."
     },
@@ -1825,11 +1990,17 @@
     "Plays with no time" : {
       "comment" : "The heading of the column of the share of the plays of a year with no time."
     },
+    "Quiet for %@ since" : {
+      "comment" : "How long an album has not been played a lot after its one run. The variable is a number of months, such as 40 months."
+    },
     "Range" : {
       "comment" : "The heading of the column of the range of the chance of a day."
     },
     "Report" : {
       "comment" : "The label of the picker of the report shown."
+    },
+    "Runs" : {
+      "comment" : "The heading of the column of how an album's runs of heavy listening went, in a table of albums that are gone back to."
     },
     "Settles" : {
       "comment" : "The heading of the column of where an album's share of the listening settles, in a table of fading albums."
@@ -1856,6 +2027,9 @@
     },
     "Shows how much the weekday, the month and the days before change the chance." : {
       "comment" : "What choosing a row of the chances does."
+    },
+    "Since" : {
+      "comment" : "The heading of the column of the month an album is followed from, in a table of albums that are gone back to."
     },
     "Snapshots" : {
       "comment" : "The heading of the column of the snapshots in a table of years.\nThe label of the axis of a chart of how many snapshots were taken."
@@ -1900,6 +2074,9 @@
     },
     "Status" : {
       "comment" : "The heading of the column of whether a year is through the day yet."
+    },
+    "Stays" : {
+      "comment" : "The name of the list of albums that keep being played month after month."
     },
     "Striped plays are an estimate. Music did not date them, so they are spread evenly over the time since the snapshot before them or since the song was added. Where snapshots are months or years apart, the months are the model and not what was played, and the seasons are flattened." : {
       "comment" : "A note under the chart of the plays of each month, with the estimate."

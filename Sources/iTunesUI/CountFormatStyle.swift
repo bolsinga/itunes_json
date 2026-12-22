@@ -25,6 +25,7 @@ struct CountFormatStyle: FormatStyle {
     case halfYears
     case months
     case snapshots
+    case times
   }
 
   var noun: Noun
@@ -76,6 +77,10 @@ struct CountFormatStyle: FormatStyle {
       LocalizedStringResource(
         "\(value) snapshots", locale: locale, bundle: #bundle,
         comment: "A number of snapshots of the Music library, which were taken to date the plays.")
+    case .times:
+      LocalizedStringResource(
+        "\(value) times", locale: locale, bundle: #bundle,
+        comment: "A number of times an album was gone back to, such as Back 3 times.")
     }
   }
 }
@@ -90,6 +95,7 @@ extension FormatStyle where Self == CountFormatStyle {
   static var halfYears: Self { CountFormatStyle(noun: .halfYears) }
   static var months: Self { CountFormatStyle(noun: .months) }
   static var snapshots: Self { CountFormatStyle(noun: .snapshots) }
+  static var times: Self { CountFormatStyle(noun: .times) }
 }
 
 /// A length of music in whole days and hours, in a locale: "3 days, 4 hours".

@@ -23,6 +23,7 @@ struct ReportsView: View {
     case changes
     case longRun
     case fading
+    case returns
     case dayChance
     case newOrOld
     case added
@@ -62,6 +63,7 @@ struct ReportsView: View {
       case .changes: ChangesView(history: history, counts: counts)
       case .longRun: LongRunView(history: history, counts: counts)
       case .fading: FadingView(history: history, counts: counts)
+      case .returns: ReturnsView(history: history, counts: counts)
       case .dayChance: DayChanceView(history: history, counts: counts)
       case .newOrOld: NewOrOldView(history: history, counts: counts)
       case .added: AddedView(history: history, counts: counts)
@@ -124,6 +126,12 @@ extension ReportsView.Report {
       LocalizedStringResource(
         "Fading", bundle: #bundle,
         comment: "The name of the report of how fast albums fade after they are added.")
+    case .returns:
+      LocalizedStringResource(
+        "Going Back", bundle: #bundle,
+        comment:
+          "The name of the report of which albums are gone back to again and again, which stay, and which peaked once."
+      )
     case .dayChance:
       LocalizedStringResource(
         "Chance", bundle: #bundle,

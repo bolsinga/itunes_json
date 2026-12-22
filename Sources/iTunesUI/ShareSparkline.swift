@@ -9,13 +9,16 @@ import SwiftUI
 
 /// A small line chart of an item's share of the plays of each period, with the steady drift that
 /// fits it best as a dashed line (RFC 0008, Step 3). Each chart has its own scale, from none at the
-/// bottom to the most it had at the top, so it shows the shape and not the size.
+/// bottom to the most it had at the top, so it shows the shape and not the size. Runs of periods
+/// can be shaded behind the lines.
 struct ShareSparkline: View {
   /// The share of each period, or nil for one that has none to show.
   let shares: [Double?]
   /// The share of the drift for the same periods.
   let fitted: [Double?]
   let color: Color
+  /// The runs of periods that are shaded.
+  var shaded: [Range<Int>] = []
 
   /// The runs of periods that have a value, each as its periods and values, so that a line breaks
   /// where there is none.
@@ -57,6 +60,14 @@ struct ShareSparkline: View {
           for next in run.dropFirst() { path.addLine(to: point(next.index, next.value)) }
         }
         return path
+      }
+      let step = (size.width - 2 * inset) / Double(shares.count - 1)
+      for run in shaded where !run.isEmpty {
+        let left = max(0, point(run.lowerBound, 0).x - step / 2)
+        let right = min(size.width, point(run.upperBound - 1, 0).x + step / 2)
+        context.fill(
+          Path(CGRect(x: left, y: 0, width: right - left, height: size.height)),
+          with: .color(color.opacity(0.25)))
       }
       var baseline = Path()
       baseline.move(to: CGPoint(x: inset, y: size.height - inset))
