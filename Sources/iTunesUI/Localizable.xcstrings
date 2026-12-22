@@ -306,6 +306,12 @@
     "%@ of songs added the year before" : {
       "comment" : "What VoiceOver reads for a part of a bar. The variable is a number of plays, such as 120 plays."
     },
+    "%@ of the plays of these days have no time, so some gaps hide plays and these sessions are less sure. When a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
+      "comment" : "A warning over the sessions. The variable is a percentage of the plays."
+    },
+    "%@ of the plays of these days have no time, so the gaps that hide them are left out of the curves." : {
+      "comment" : "A note under the sessions. The variable is a percentage of the plays."
+    },
     "%@ of these plays have no time and are estimated from the snapshots. When a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
       "comment" : "A note under the changes or the drift. The variable is a percentage of the plays."
     },
@@ -483,12 +489,23 @@
       }
     },
     "%@: %@, %@" : {
-      "comment" : "The heading of a year of the songs added to the library on a date. The first variable is a year; the second is a number of albums, such as 2 albums; the third is a number of songs, such as 24 songs.",
+      "comment" : "A long session. The first variable is when it started, such as Mar 5, 2022 at 8:14 PM; the second a length of time, such as 3 hr, 12 min; the third a number of songs, such as 48 songs.\nThe heading of a year of the songs added to the library on a date. The first variable is a year; the second is a number of albums, such as 2 albums; the third is a number of songs, such as 24 songs.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@: %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "%@: %@, %@, mostly %@" : {
+      "comment" : "A long session. The first variable is when it started, such as Mar 5, 2022 at 8:14 PM; the second a length of time, such as 3 hr, 12 min; the third a number of songs, such as 48 songs; the fourth the artist with the most songs in it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@, %3$@, mostly %4$@"
           }
         }
       }
@@ -904,6 +921,29 @@
         }
       }
     },
+    "%lld sessions on %@ of %@." : {
+      "comment" : "How many sessions of songs there were. The first variable is a number of sessions; the second a number; the third a number of days, such as 89 days.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%1$lld session on %2$@ of %3$@."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%1$lld sessions on %2$@ of %3$@."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld snapshots" : {
       "comment" : "A number of snapshots of the Music library, which were taken to date the plays.",
       "localizations" : {
@@ -1063,6 +1103,12 @@
     },
     "6 Months" : {
       "comment" : "A choice to follow the drift half-year by half-year."
+    },
+    "A gap is the time from the end of a song, its start and its length, to the start of the next. A song skipped early ends after the next starts, and its gap counts as a second." : {
+      "comment" : "A note under the sessions."
+    },
+    "A gap of more than %@ between songs ends a session." : {
+      "comment" : "Where a session of songs played one after another ends. The variable is a length of time, such as 25 min."
     },
     "A run is months that an album’s share of all your listening is more than %@ times its usual share, with at least a play of each of its songs. Its usual share is the middle of its other months. Runs less than %@ apart are one." : {
       "comment" : "A note under which albums are gone back to. The first variable is a number, such as 4; the second a number of months, such as 3 months.",
@@ -1387,6 +1433,9 @@
     "Before" : {
       "comment" : "The heading of the column of the plays before, in a table of changes."
     },
+    "Between sessions" : {
+      "comment" : "The name of the curve of the long gaps between sessions, in a chart."
+    },
     "Busiest day" : {
       "comment" : "The heading of the column of the day of a month that the most songs were added on.\nThe heading of the column of the day of a month with the most plays."
     },
@@ -1395,6 +1444,9 @@
     },
     "By Month" : {
       "comment" : "The name of the report of the plays of each month of a year."
+    },
+    "By the two curves, about %@ of the gaps fall on the wrong side of the limit." : {
+      "comment" : "How sure the limit between sessions is. The variable is a percentage of the gaps between songs."
     },
     "By Weekday and Month" : {
       "comment" : "The heading of the grid of the share of days with a play by weekday and month."
@@ -1598,11 +1650,28 @@
     "From" : {
       "comment" : "The heading of the column of the years an artist or album was followed, in a table of drift."
     },
+    "Gap between songs" : {
+      "comment" : "The label of the axis of the time from the end of one song to the start of the next, in a chart."
+    },
+    "Gaps" : {
+      "comment" : "The label of the axis of the number of gaps between songs, in a chart."
+    },
     "Going Back" : {
       "comment" : "The name of the report of which albums are gone back to again and again, which stay, and which peaked once."
     },
     "Grid" : {
       "comment" : "The name of the report of a grid of the plays of the most played in each month."
+    },
+    "Half of the sessions last %@ or less, and half have %@ or fewer." : {
+      "comment" : "The middle session. The first variable is a length of time, such as 45 min; the second a number of songs, such as 9 songs.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Half of the sessions last %1$@ or less, and half have %2$@ or fewer."
+          }
+        }
+      }
     },
     "Half of your albums go %@ without a play within %@ of being added (%@ range %@ or more)." : {
       "comment" : "When half of the albums went quiet, with a range that does not end. The first variable is a number of months with no plays, such as 3 months; the second a number of months since they were added; the third a level, such as 95%; the fourth a number of months.",
@@ -1801,6 +1870,23 @@
     "In the chart, the line is the album’s share each month and the dashed line is the fit." : {
       "comment" : "A note under how fast albums fade."
     },
+    "Inside a session" : {
+      "comment" : "The name of the curve of the short gaps between songs of one session, in a chart."
+    },
+    "Inside a session the typical gap between songs is %@, and between sessions it is %@." : {
+      "comment" : "The typical gaps from the end of one song to the start of the next. The variables are lengths of time, such as 4 sec and 14 hr.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Inside a session the typical gap between songs is %1$@, and between sessions it is %2$@."
+          }
+        }
+      }
+    },
+    "Kind" : {
+      "comment" : "The label of the curves of a chart: gaps inside a session or between sessions."
+    },
     "Lately" : {
       "comment" : "The heading of the column of an album's latest run or how long it has been quiet, in a table of albums that are gone back to.\nThe heading of the column of the plays lately, in a table of changes.\nThe label of the picker of how many of the latest days are compared."
     },
@@ -1815,6 +1901,9 @@
     },
     "Left out: %@ with no time." : {
       "comment" : "A note of the plays that are not counted. The variable is a number of plays, such as 120 plays."
+    },
+    "Length" : {
+      "comment" : "The heading of the column of the lengths of sessions, in a table."
     },
     "less than a month" : {
       "comment" : "A half-life shorter than a month, put into a sentence."
@@ -1836,6 +1925,9 @@
     },
     "Months since added" : {
       "comment" : "The label of the axis of the months since albums were added, in a chart."
+    },
+    "More than %@" : {
+      "comment" : "The last row of a table of the lengths of sessions. The variable is a length of time, such as 4 hr."
     },
     "Music" : {
       "comment" : "The heading of the column of how long the songs of a month play.\nThe heading of the column of how long the songs of a year play."
@@ -1891,8 +1983,14 @@
     "No plays have their days: the snapshots are never within %@ of each other in the history that is shown." : {
       "comment" : "Why the chances are empty. The variable is a number of days, such as 7 days."
     },
+    "No plays have their times: the snapshots are never within %@ of each other in the history that is shown." : {
+      "comment" : "Why the sessions are empty. The variable is a number of days, such as 7 days."
+    },
     "No plays." : {
       "comment" : "What a year says when nothing was played on the date."
+    },
+    "No Sessions" : {
+      "comment" : "The title shown when no sessions of songs played one after another are found."
     },
     "No Songs Added" : {
       "comment" : "The title shown when the archive has no songs added."
@@ -1970,7 +2068,7 @@
       }
     },
     "Only days whose plays have times are counted: from the last time the snapshots were more than %@ apart, through the last snapshot. Today is not over, so it is not counted." : {
-      "comment" : "A note under the chances. The variable is a number of days, such as 7 days."
+      "comment" : "A note under the chances. The variable is a number of days, such as 7 days.\nA note under the sessions. The variable is a number of days, such as 7 days."
     },
     "Over" : {
       "comment" : "The label of the picker of how many of the latest days are counted."
@@ -2114,11 +2212,20 @@
     "Runs" : {
       "comment" : "The heading of the column of how an album's runs of heavy listening went, in a table of albums that are gone back to."
     },
+    "Sessions" : {
+      "comment" : "The heading of the column of the number of sessions, in a table.\nThe name of the report of the sessions of songs played one after another.\nThe title of the sessions of songs played one after another, with no days."
+    },
+    "Sessions, %@" : {
+      "comment" : "The title of the sessions of songs played one after another. The variable is a range of days."
+    },
     "Settles" : {
       "comment" : "The heading of the column of where an album's share of the listening settles, in a table of fading albums."
     },
     "Settles at about %@ of its start" : {
       "comment" : "Where an album's share of the listening settles, as a part of its share when it was added. The variable is a percentage."
+    },
+    "Share" : {
+      "comment" : "The heading of the column of the share of the sessions, in a table."
     },
     "Show" : {
       "comment" : "The label of the picker of what the report shows."
@@ -2469,11 +2576,20 @@
     "the first year that starts a year or more after its first song was added" : {
       "comment" : "When an artist or album is followed from, put into a note."
     },
+    "The gaps are on a log scale, where they fall into two humps: short gaps inside a session and long ones between sessions. Two normal curves are fitted to the humps, and the limit is where they cross." : {
+      "comment" : "A note under the sessions."
+    },
+    "The gaps between songs do not split into short ones inside a session and long ones between sessions." : {
+      "comment" : "Why the sessions are empty."
+    },
     "The half-years are counted back from the latest snapshot, so your latest listening is in." : {
       "comment" : "A note under the drift by half-year."
     },
     "The history shown starts after %@. Choose fewer days, a later end, or an earlier start in the settings." : {
       "comment" : "Why the changes cannot be worked out. The variable is a range of days."
+    },
+    "The Longest Sessions" : {
+      "comment" : "The heading of a list of the longest sessions of songs played one after another."
     },
     "The months have the %@ that have a time and an estimate of %@ more." : {
       "comment" : "Under the chart of the months, with the estimate. The first variable is a number of plays, such as 1,204 plays; the second is a number.",
@@ -2545,6 +2661,29 @@
     },
     "There is no archive database yet." : {
       "comment" : "What the window says when there is no archive database."
+    },
+    "These days have only %lld gaps between songs, too few to find where a session ends." : {
+      "comment" : "Why the sessions are empty. The variable is a number of gaps between one song and the next.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "These days have only %lld gap between songs, too few to find where a session ends."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "These days have only %lld gaps between songs, too few to find where a session ends."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "To Date" : {
       "comment" : "The name of the report of the plays of each year through a day."
@@ -2644,6 +2783,9 @@
     },
     "Total plays" : {
       "comment" : "The heading of the column of all the plays of an artist or album in a table of places."
+    },
+    "Up to %@" : {
+      "comment" : "A row of a table of the lengths of sessions. The variable is a length of time, such as 15 min."
     },
     "Up to %@ in a day" : {
       "comment" : "After the scale of the colors of the calendar of the songs added. The variable is the most songs added on a day not in bulk, such as 40 songs."
