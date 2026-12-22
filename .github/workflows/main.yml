@@ -58,7 +58,8 @@ jobs:
         retention-days: 14
 
   format:
-    runs-on: xcode-27
+    runs-on: ubuntu-latest
+    container: swift:6.4-jammy
 
     steps:
     - uses: actions/checkout@v7
