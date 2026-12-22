@@ -14,13 +14,13 @@ import iTunesArchive
 /// a date from it when the date is asked for.
 @Observable
 @MainActor
-public final class AddedOnThisDateModel {
+final class AddedOnThisDateModel {
   /// The years that songs were added on the date, oldest first.
-  public private(set) var years: [DateAdditions] = []
+  private(set) var years: [DateAdditions] = []
   /// Whether the archive has any songs with a date added, so that a date with none is told apart
   /// from an archive with none.
-  public private(set) var anyAdded = false
-  public private(set) var failure: String?
+  private(set) var anyAdded = false
+  private(set) var failure: String?
 
   private let store: ListeningHistoryStore
   /// What the years shown are of. Years of another source are not shown.
@@ -28,17 +28,17 @@ public final class AddedOnThisDateModel {
   /// The number of the last call of `load`. A call that is not the last does not show its result.
   @ObservationIgnored private var latest = 0
 
-  public init(store: ListeningHistoryStore) {
+  init(store: ListeningHistoryStore) {
     self.store = store
   }
 
   /// How many albums a year has. A day added in bulk can have hundreds.
-  public nonisolated static let limit = 10
+  nonisolated static let limit = 10
 
   /// Shows the songs added on the date, in the time zone of the policy. The start of the policy is
   /// not used.
   /// - Parameter counts: What the archive had when the songs were asked for.
-  public func load(policy: ListeningPolicy, counts: ArchiveCounts?, month: Int, day: Int) async {
+  func load(policy: ListeningPolicy, counts: ArchiveCounts?, month: Int, day: Int) async {
     latest += 1
     let call = latest
     let source = ListeningHistoryStore.Source(measure: .additions, policy: policy, counts: counts)

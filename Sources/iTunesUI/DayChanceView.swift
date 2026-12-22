@@ -10,7 +10,7 @@ import iTunesArchive
 
 /// How likely a day is to have a play of each of the artists or albums played on the most days
 /// (RFC 0008, Step 4).
-public struct DayChanceView: View {
+struct DayChanceView: View {
   /// A change of the start, of the archive or of what is asked works the chances out again.
   private struct LoadID: Hashable {
     let policy: ListeningPolicy
@@ -39,7 +39,7 @@ public struct DayChanceView: View {
   private let history: ListeningHistoryStore
   private let counts: ArchiveCounts?
 
-  public init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
+  init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
     _model = State(initialValue: DayChanceModel(store: history))
     self.history = history
     self.counts = counts
@@ -49,7 +49,7 @@ public struct DayChanceView: View {
     ListeningSettings.policy(sinceYear: sinceYear)
   }
 
-  public var body: some View {
+  var body: some View {
     let subject = ChangesContent.validSubject(subject)
     let days = DayChanceContent.validDays(days)
     let limit = DayChanceContent.validLimit(limit)

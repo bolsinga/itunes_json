@@ -12,22 +12,22 @@ import iTunesArchive
 /// items and the notes, in the words and numbers of `locale`.
 ///
 ///     DayChanceMarkdown(timeZone: policy.timeZone).format(chances)
-public struct DayChanceMarkdown: FormatStyle, Sendable {
-  public var timeZone: TimeZone
-  public var locale: Locale
+struct DayChanceMarkdown: FormatStyle, Sendable {
+  var timeZone: TimeZone
+  var locale: Locale
 
-  public init(timeZone: TimeZone, locale: Locale = .current) {
+  init(timeZone: TimeZone, locale: Locale = .current) {
     self.timeZone = timeZone
     self.locale = locale
   }
 
-  public func locale(_ locale: Locale) -> Self {
+  func locale(_ locale: Locale) -> Self {
     var style = self
     style.locale = locale
     return style
   }
 
-  public func format(_ chances: DayChances) -> String {
+  func format(_ chances: DayChances) -> String {
     var lines = [
       "# \(DayChanceWording.title(of: chances, timeZone: timeZone, locale: locale))", "",
     ]

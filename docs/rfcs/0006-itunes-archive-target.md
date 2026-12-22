@@ -30,7 +30,7 @@ CSQLite (Linux) / SQLite3 (Apple)
 
 - **`iTunesArchive` (new).** `Database` (the `actor`), `DatabaseStorage`, the schema, the archive fold (`ArchiveState`, `ArchiveWriter`, `PlayFold`, the findings), `ArchiveReport`, and `Track` with its pure extensions (reduce, prune, precomposed names, catalog, music). The Logger shim (`Logger+Linux.swift`, `Logger+Category.swift`) moves with it, and so do `CSQLite` and `swift-log` (Linux).
 - **`iTunes` (existing).** The commands, `Repository` and the git code (`GitLibrary`), `Backup`, and the two Music sources, which are extensions of `Track` that need `iTunesLibrary` and `MusicKit`. It depends on `iTunesArchive`.
-- **Access.** What the CLI needs from `Database` and the fold is `package`. The `public` surface is the API below.
+- **Access.** As little as possible is `public` (issue #1113). The only `public` types are `ArchiveMaintaining` and `ArchiveProgress`, which the macOS app hands to the window. The reading API below, `ArchiveStore` and the analyses of `ListeningHistory` are `package`, since only `iTunes` and `iTunesUI` use them. `Database`, the fold and the queries are internal, and their tests use `@testable import iTunesArchive`.
 - **Platforms.** `Package.swift` adds `.tvOS(.v27)` to the `.macOS(.v27)` and `.iOS(.v27)` it declares today. CI builds the `iTunes` scheme for iOS and tvOS, which builds `iTunesArchive` because `iTunes` depends on it.
 - **Tests.** Tests of `Database` and the fold use `@testable import iTunesArchive`. `DatabaseJournalTests` moves with the code. Tests of the commands stay in `iTunes`.
 
@@ -41,31 +41,31 @@ The split was its own change, with no behavior change.
 The API works in value types that mean something to a person:
 
 ```swift
-public struct ArchiveCounts: Sendable, Equatable {
-  public var artists: Int
-  public var songs: Int
-  public var albums: Int
-  public var plays: Int        // how often songs were played: SUM(plays.delta)
+package struct ArchiveCounts: Sendable, Equatable {
+  package var artists: Int
+  package var songs: Int
+  package var albums: Int
+  package var plays: Int        // how often songs were played: SUM(plays.delta)
 }
 
-public enum RankingSubject: String, Sendable, CaseIterable, Codable { case artist, album, song }
-public enum RankingMeasure: String, Sendable, CaseIterable, Codable { case plays, playTime = "time" }
+package enum RankingSubject: String, Sendable, CaseIterable, Codable { case artist, album, song }
+package enum RankingMeasure: String, Sendable, CaseIterable, Codable { case plays, playTime = "time" }
 
-public enum PlayPeriod: Sendable, Hashable {
+package enum PlayPeriod: Sendable, Hashable {
   case allTime
   case year(Int)             // a calendar year in the machine's time zone
 }
 
-public struct RankedItem: Sendable, Hashable, Identifiable {
-  public var id: Int             // identity for a list, not shown
-  public var rank: Int
-  public var title: String       // the artist, album or song name
-  public var artist: String?     // for an album (not a compilation) or a song
-  public var album: String?      // for a song
-  public var plays: Int
+package struct RankedItem: Sendable, Hashable, Identifiable {
+  package var id: Int             // identity for a list, not shown
+  package var rank: Int
+  package var title: String       // the artist, album or song name
+  package var artist: String?     // for an album (not a compilation) or a song
+  package var album: String?      // for a song
+  package var plays: Int
 }
 
-public protocol ArchiveReading: Sendable {
+package protocol ArchiveReading: Sendable {
   func counts() async throws -> ArchiveCounts
   func top(_ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, limit: Int) async throws -> [RankedItem]
   func playYears() async throws -> [Int]
@@ -86,21 +86,21 @@ Nobody sees an `itunesid`. A song in a list is its name, artist and album.
 **Query types.** Each question is a type behind the store:
 
 ```swift
-package protocol ArchiveQuery: Sendable {
+protocol ArchiveQuery: Sendable {
   associatedtype Output: Sendable
   var sql: String { get }
   var arguments: [String: Database.Value] { get }
   func decode(_ rows: [Database.Row]) throws -> Output
 }
 
-package struct TopPlays: ArchiveQuery { /* subject, period, limit */ }
-package struct Counts: ArchiveQuery { }
-package struct PlayYears: ArchiveQuery { }
-package struct PlaysPerYear: ArchiveQuery { /* years, time zone */ }
-package struct SnapshotsPerYear: ArchiveQuery { }
+struct TopPlays: ArchiveQuery { /* subject, period, limit */ }
+struct Counts: ArchiveQuery { }
+struct PlayYears: ArchiveQuery { }
+struct PlaysPerYear: ArchiveQuery { /* years, time zone */ }
+struct SnapshotsPerYear: ArchiveQuery { }
 ```
 
-`Counts`, `TopPlays`, `PlayYears`, `PlaysPerYear` and `SnapshotsPerYear` are built. A new report is a new type with its SQL, its arguments and its decoder, and one method on `ArchiveStore` and `ArchiveReading`. The query types are `package`: another package gets reports from the store and does not add its own. `listeningHistory(policy:)` (RFC 0008) is the exception to one statement for a question: it reads five in one transaction (`Database.queries`) and makes columns from the rows, and a reader that has no plays gets an empty history from a default. `additionsHistory(timeZone:)` (RFC 0008, Step 7) is the same: `AdditionsHistoryQuery` reads four statements in one transaction and makes a history of the songs added, and a reader that has none gets an empty one.
+`Counts`, `TopPlays`, `PlayYears`, `PlaysPerYear` and `SnapshotsPerYear` are built. A new report is a new type with its SQL, its arguments and its decoder, and one method on `ArchiveStore` and `ArchiveReading`. The query types are internal: the other targets get reports from the store and do not add their own. `listeningHistory(policy:)` (RFC 0008) is the exception to one statement for a question: it reads five in one transaction (`Database.queries`) and makes columns from the rows, and a reader that has no plays gets an empty history from a default. `additionsHistory(timeZone:)` (RFC 0008, Step 7) is the same: `AdditionsHistoryQuery` reads four statements in one transaction and makes a history of the songs added, and a reader that has none gets an empty one.
 
 **Maintaining.** The write side does not know where snapshots come from:
 

@@ -31,7 +31,7 @@ extension Database {
   /// the one after the one it stopped at.
   /// - Parameter beforeWrite: Called with the tag, before its transaction is written. For tests.
   @concurrent
-  package func archiveSnapshots(
+  func archiveSnapshots(
     _ snapshots: some AsyncSequence<Tag<[Track]>, any Error> & Sendable,
     total: Int = 0,
     progress: @escaping @Sendable (ArchiveProgress) -> Void = { _ in },
@@ -90,7 +90,7 @@ extension Database {
   }
 
   /// Throws if SQLite finds the database to be damaged.
-  package func checkIntegrity() throws {
+  func checkIntegrity() throws {
     let results = try query("PRAGMA integrity_check").map { try $0.string("integrity_check") }
     guard results == ["ok"] else {
       throw ArchiveRunError.integrity(results.joined(separator: "; "))

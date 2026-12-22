@@ -176,13 +176,13 @@ package struct TagParser {
     }
   }
 
-  public func structuredTag(_ string: String) -> StructuredTag? {
+  func structuredTag(_ string: String) -> StructuredTag? {
     guard let (prefix, stamp) = tagPrefixAndStamp(string) else { return nil }
     guard let (root, version) = tagVersion(prefix) else { return nil }
     return StructuredTag(root: root, version: version, stamp: stamp)
   }
 
-  public func tagPrefix(_ string: String) -> String? {
+  package func tagPrefix(_ string: String) -> String? {
     tagPrefixAndStamp(string)?.0
   }
 }

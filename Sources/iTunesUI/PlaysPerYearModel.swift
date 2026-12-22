@@ -13,11 +13,11 @@ import iTunesArchive
 /// have no time (RFC 0008, Step 2).
 @Observable
 @MainActor
-public final class PlaysPerYearModel {
-  public private(set) var years: [YearPlays] = []
+final class PlaysPerYearModel {
+  private(set) var years: [YearPlays] = []
   /// The estimate of each year, or nothing when it is not asked for.
-  public private(set) var estimates: [Int: YearEstimate] = [:]
-  public private(set) var failure: String?
+  private(set) var estimates: [Int: YearEstimate] = [:]
+  private(set) var failure: String?
 
   private let reader: any ArchiveReading
   private let store: ListeningHistoryStore
@@ -26,7 +26,7 @@ public final class PlaysPerYearModel {
 
   /// - Parameter store: Where the history of the estimate is read. Without one, the model has its
   ///   own.
-  public init(reader: any ArchiveReading, store: ListeningHistoryStore? = nil) {
+  init(reader: any ArchiveReading, store: ListeningHistoryStore? = nil) {
     self.reader = reader
     self.store = store ?? ListeningHistoryStore(reader: reader)
   }
@@ -36,7 +36,7 @@ public final class PlaysPerYearModel {
   /// - Parameter timeZone: The zone that the years of the estimate are in.
   /// - Parameter estimate: Whether to estimate the plays that have no time. The years then have
   ///   every year that an estimated play falls in, even when none has a date.
-  public func load(
+  func load(
     counts: ArchiveCounts? = nil, timeZone: TimeZone = .current, estimate: Bool = false
   ) async {
     latest += 1

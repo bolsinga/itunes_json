@@ -9,7 +9,7 @@ import SwiftUI
 import iTunesArchive
 
 /// The most played artists, albums or songs of an archive, for all time or one year.
-public struct TopListView: View {
+struct TopListView: View {
   /// A change of the archive or of the selection reads the list again.
   private struct LoadID: Hashable {
     let selection: TopListSelection
@@ -30,7 +30,7 @@ public struct TopListView: View {
   /// The counts of the archive when the list was asked for. A change of them reads it again.
   private let counts: ArchiveCounts?
 
-  public init(reader: any ArchiveReading, counts: ArchiveCounts? = nil) {
+  init(reader: any ArchiveReading, counts: ArchiveCounts? = nil) {
     _model = State(initialValue: TopListModel(reader: reader))
     self.counts = counts
   }
@@ -39,7 +39,7 @@ public struct TopListView: View {
     TopListSelection(subject: subject, measure: measure, year: year, limit: limit)
   }
 
-  public var body: some View {
+  var body: some View {
     TopListContent(
       selection: selection, years: model.years, items: model.items, failure: model.failure,
       subject: $subject.showing { RankingSubject.validRaw($0, fallback: .artist) },

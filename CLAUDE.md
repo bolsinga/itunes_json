@@ -21,6 +21,13 @@ Swift package that snapshots the Music library to JSON, commits each snapshot to
 
 ## Conventions
 
+- As little as possible is `public` (issue #1113). Give each declaration the narrowest access that works, and check who uses it rather than copying the access of the code next to it.
+  - `public` is only for what something outside the package uses, which today is the macOS app. A member of a `public` or `package` type is internal unless it says otherwise, so each member that others use says `public` or `package` itself.
+  - `package` is for what another target of the package uses, such as a result type of `iTunesArchive` that `iTunesUI` shows.
+  - Internal is for what only its own target uses. `private` or `fileprivate` is for a detail of one file. The tests reach internal code with `@testable import`.
+  - A Swift file has at most one top-level `public` or `package` type, and the file is named after it. A `package` type gets its own file, just as a `public` one does. The file may also hold the internal, `private` or `fileprivate` declarations that its type needs, such as a view's `…Content`.
+  - An extension file such as `ListeningHistory+Fading.swift` adds `public` or `package` members to a type, and the types that it returns go in their own files.
+  - Test files are not covered: one may keep several suites and their support types.
 - Strict Swift 6 concurrency. Anything crossing tasks is `Sendable`. `Database` is an `actor`. Streams use `AsyncThrowingStream.makeStream()` fed from `Task.detached`. No Combine.
 - Logging: each file declares `fileprivate static let x = Logger(category:)`. Contexts carry a `loggingToken`.
 - The command line tools are not localized. In `tunes`, `iTunes` and `iTunesArchive`, command names, help strings and output are plain English strings.

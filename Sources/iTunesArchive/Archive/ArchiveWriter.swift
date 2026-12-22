@@ -15,7 +15,7 @@ extension Logger {
   fileprivate static let archiveWriter = Logger(category: "archiveWriter")
 }
 
-package enum ArchiveWriteError: Error, Equatable, CustomStringConvertible {
+enum ArchiveWriteError: Error, Equatable, CustomStringConvertible {
   /// The snapshot is not newer than the last one that was applied.
   case notNewer(tag: String, lastTag: String)
   /// The archive was written by a version of the schema that this one cannot update.
@@ -23,7 +23,7 @@ package enum ArchiveWriteError: Error, Equatable, CustomStringConvertible {
   case noArtist(persistentID: UInt)
   case noAlbumName(persistentID: UInt)
 
-  package var description: String {
+  var description: String {
     switch self {
     case .notNewer(let tag, let lastTag): "\(tag) is not newer than the last snapshot, \(lastTag)."
     case .schemaVersion(let found, let expected):
@@ -37,7 +37,7 @@ package enum ArchiveWriteError: Error, Equatable, CustomStringConvertible {
 extension Database {
   /// Turns on foreign keys and creates the tables and views if they are not there. Call it each
   /// time an archive is opened, because the pragma is for one connection.
-  package func prepareArchive() throws {
+  func prepareArchive() throws {
     catalogMirror = nil
     try execute("PRAGMA foreign_keys = ON")
     try transaction { db in
@@ -58,7 +58,7 @@ extension Database {
   }
 
   /// The tag of the newest snapshot that was applied. Nil for an archive that is empty.
-  package func archiveLastTag() throws -> String? {
+  func archiveLastTag() throws -> String? {
     try transaction { db in try db.readArchiveState("lasttag") }
   }
 
@@ -67,7 +67,7 @@ extension Database {
   ///
   /// The order of tags is the caller's. By default it is the order of the strings, as the old
   /// `archive` has it.
-  package func writeArchive(
+  func writeArchive(
     _ changes: SnapshotChanges,
     isOrderedBefore: @escaping @Sendable (String, String) -> Bool = {
       $0 < $1
@@ -100,7 +100,7 @@ extension Database {
 // MARK: - Statements
 
 extension Database {
-  package func prepare(_ sql: String) throws -> Database.PreparedStatement {
+  func prepare(_ sql: String) throws -> Database.PreparedStatement {
     try Database.PreparedStatement(string: sql, db: self)
   }
 
@@ -129,7 +129,7 @@ extension Database {
     try run(statement, [.string(key), .string(value)])
   }
 
-  package func readArchiveState(_ key: String) throws -> String? {
+  func readArchiveState(_ key: String) throws -> String? {
     let statement = try prepare("SELECT value FROM archivestate WHERE key = ?")
     defer { statement.close() }
     return try run(statement, [.string(key)]).first?.first?.value.string
@@ -442,9 +442,9 @@ extension Database {
 
 extension ArchiveState {
   /// The keys of `archivestate` that hold what an update needs and the tables do not have.
-  package static let activeFindingsKey = "activefindings"
-  package static let partialAttributesKey = "partialattributes"
-  package static let pendingKey = "pendingtracks"
+  static let activeFindingsKey = "activefindings"
+  static let partialAttributesKey = "partialattributes"
+  static let pendingKey = "pendingtracks"
 }
 
 extension Database {

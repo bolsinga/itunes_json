@@ -7,146 +7,24 @@
 
 import Foundation
 
-/// Something about a day that can make a play of an artist or album more or less likely.
-public enum DayFactor: Sendable, Hashable {
-  /// A weekday, 1 for Sunday to 7 for Saturday, as `Calendar` numbers them.
-  case weekday(Int)
-  /// A month, 1 to 12.
-  case month(Int)
-  /// The day before had a play.
-  case afterPlay
-  /// None of the `ListeningHistory.dayLookBack` days before had a play.
-  case afterQuiet
-}
-
-/// How much more or less likely than a usual day a day with a factor is to have a play.
-public struct FactorLikelihood: Sendable, Hashable, Identifiable {
-  public var factor: DayFactor
-  public var id: DayFactor { factor }
-  /// The days counted that have the factor.
-  public var days: Int
-  /// Those of them that have a play.
-  public var played: Int
-  /// The chance of a day with the factor over the chance of a usual day, the rest of the day
-  /// being as it was.
-  public var ratio: Double
-  /// The range of the ratio, which holds it with the probability of `DayLikelihood.level`.
-  public var range: ClosedRange<Double>
-
-  public init(
-    factor: DayFactor, days: Int, played: Int, ratio: Double, range: ClosedRange<Double>
-  ) {
-    self.factor = factor
-    self.days = days
-    self.played = played
-    self.ratio = ratio
-    self.range = range
-  }
-
-  /// Whether the range leaves out 1, so the factor is more or less likely than usual.
-  public var differs: Bool { range.lowerBound > 1 || range.upperBound < 1 }
-}
-
-/// The days of a weekday in a month, and those of them with a play, for the grid of the chance by
-/// month and weekday.
-public struct DayGridCell: Sendable, Hashable {
-  /// 1 for Sunday to 7 for Saturday, as `Calendar` numbers them.
-  public var weekday: Int
-  /// 1 to 12.
-  public var month: Int
-  /// The days counted that are this weekday in this month.
-  public var days: Int
-  /// Those of them with a play.
-  public var played: Int
-
-  public init(weekday: Int, month: Int, days: Int, played: Int) {
-    self.weekday = weekday
-    self.month = month
-    self.days = days
-    self.played = played
-  }
-
-  /// The share of the days with a play, 0 to 1, or 0 with no days.
-  public var share: Double { days > 0 ? Double(played) / Double(days) : 0 }
-}
-
-/// How much the weekday, the month and the plays of the weeks before change the chance that a day
-/// has a play of an artist or album (RFC 0008, Step 4).
-public struct DayLikelihood: Sendable, Hashable {
-  public var subject: RankingSubject
-  /// The index of the artist or album in its table of the history.
-  public var id: Int
-  public var title: String
-  /// For an album that is not a compilation.
-  public var artist: String?
-  /// The days that are counted, or nil when no day has plays with times. They are the days of
-  /// `ListeningHistory.dayChances(by:days:limit:now:)`, less the first `dayLookBack` days, which
-  /// are only the weeks before the first of them.
-  public var window: DateInterval?
-  /// The days of the window.
-  public var days: Int
-  /// The days of the window with a play.
-  public var played: Int
-  /// The probability that a range holds its ratio.
-  public var level: Double
-  /// The weekdays, Sunday first. Empty when there are too few days or no fit.
-  public var weekdays: [FactorLikelihood]
-  /// The months, January first. Empty when the window is shorter than
-  /// `ListeningHistory.dayLikelihoodMonthDays`.
-  public var months: [FactorLikelihood]
-  /// A play the day before, and none in the weeks before.
-  public var lately: [FactorLikelihood]
-  /// A cell for each weekday of each month with days counted, by weekday and then month. Empty
-  /// when there are too few days, or every day or none has a play.
-  public var grid: [DayGridCell]
-
-  public init(
-    subject: RankingSubject, id: Int, title: String, artist: String? = nil,
-    window: DateInterval?, days: Int, played: Int, level: Double,
-    weekdays: [FactorLikelihood] = [], months: [FactorLikelihood] = [],
-    lately: [FactorLikelihood] = [], grid: [DayGridCell] = []
-  ) {
-    self.subject = subject
-    self.id = id
-    self.title = title
-    self.artist = artist
-    self.window = window
-    self.days = days
-    self.played = played
-    self.level = level
-    self.weekdays = weekdays
-    self.months = months
-    self.lately = lately
-    self.grid = grid
-  }
-
-  /// The cell of a weekday and a month, or nil when it has no days.
-  public func cell(weekday: Int, month: Int) -> DayGridCell? {
-    grid.first { $0.weekday == weekday && $0.month == month }
-  }
-
-  /// Whether the factors were worked out.
-  public var isFitted: Bool { !weekdays.isEmpty }
-}
-
 extension ListeningHistory {
   /// The probability that the range of a ratio holds it. Each item has about 20 ranges, so a
   /// range is wider than the range of a chance, and few are called by chance.
-  public static let dayLikelihoodLevel = 0.99
+  static let dayLikelihoodLevel = 0.99
   /// The days before a day whose plays it is given: four weeks.
-  public static let dayLookBack = 28
+  package static let dayLookBack = 28
   /// The fewest days that the factors are worked out from: eight weeks.
-  public static let dayLikelihoodMinimumDays = 56
+  package static let dayLikelihoodMinimumDays = 56
   /// The fewest days that the months are worked out from: three years, so that a month is a
   /// season and not one stretch of weeks. With fewer, a month has a few plays, and too many
   /// months are called more likely by chance (RFC 0008, Step 4).
-  public static let dayLikelihoodMonthDays = 3 * 365
+  package static let dayLikelihoodMonthDays = 3 * 365
 
   /// How much the weekday, the month and the plays of the weeks before change the chance that a
   /// day has a dated play of the artist or album at `index`, over the days whose plays have
   /// times, or the last `days` of them. The first `dayLookBack` days with times are not counted,
   /// so that every day that is has the weeks before it.
-  public func dayLikelihood(
+  package func dayLikelihood(
     of index: Int, by subject: RankingSubject, days: Int? = nil, now: Date = .now
   ) -> DayLikelihood {
     let calendar = calendar

@@ -12,7 +12,7 @@ import Foundation
 #endif
 
 extension Logger {
-  public init(category: String) {
+  package init(category: String) {
     self.init(subsystem: "itunes-json.iTunes.resources", category: category)
   }
 }

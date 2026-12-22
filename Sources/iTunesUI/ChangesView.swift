@@ -10,7 +10,7 @@ import iTunesArchive
 
 /// The artists or albums that are played clearly more, or clearly less, lately than before (RFC
 /// 0008, Step 3).
-public struct ChangesView: View {
+struct ChangesView: View {
   /// A change of the start, of the archive or of what is asked works the changes out again. The
   /// limit only cuts the lists, so it does not.
   private struct LoadID: Hashable {
@@ -41,7 +41,7 @@ public struct ChangesView: View {
   @State private var model: ChangesModel
   private let counts: ArchiveCounts?
 
-  public init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
+  init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
     _model = State(initialValue: ChangesModel(store: history))
     self.counts = counts
   }
@@ -76,7 +76,7 @@ public struct ChangesView: View {
       timeZone: policy.timeZone)
   }
 
-  public var body: some View {
+  var body: some View {
     ChangesContent(
       changes: model.changes, failure: model.failure, limit: shownLimit,
       timeZone: policy.timeZone,

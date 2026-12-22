@@ -8,26 +8,26 @@
 import Foundation
 
 /// A track a snapshot has, but that lacks a required number (RFC 0004, "Missing values").
-package struct InvalidCatalogTrack: Hashable, Sendable {
-  package let persistentID: UInt
-  package let name: String
+struct InvalidCatalogTrack: Hashable, Sendable {
+  let persistentID: UInt
+  let name: String
   /// The artist and album names, which are empty if the track has none. They tell where to look in
   /// Music.
-  package let artist: String
-  package let album: String
+  let artist: String
+  let album: String
   /// What is missing, as `Track.missingRequiredFields` names it.
-  package let missing: [String]
+  let missing: [String]
 }
 
 /// The required numbers of one track in one snapshot. A nil is a number that was absent, zero or
 /// negative there.
-package struct CatalogAttributes: Hashable, Codable, Sendable {
-  package var trackNumber: Int?
-  package var trackCount: Int?
-  package var year: Int?
-  package var duration: Int?
+struct CatalogAttributes: Hashable, Codable, Sendable {
+  var trackNumber: Int?
+  var trackCount: Int?
+  var year: Int?
+  var duration: Int?
 
-  package init(
+  init(
     trackNumber: Int? = nil, trackCount: Int? = nil, year: Int? = nil, duration: Int? = nil
   ) {
     self.trackNumber = trackNumber.positive
@@ -36,7 +36,7 @@ package struct CatalogAttributes: Hashable, Codable, Sendable {
     self.duration = duration.positive
   }
 
-  package init(_ track: Track) {
+  init(_ track: Track) {
     self.init(
       trackNumber: track.trackNumber, trackCount: track.trackCount, year: track.year,
       duration: track.totalTime)
@@ -49,7 +49,7 @@ package struct CatalogAttributes: Hashable, Codable, Sendable {
   /// `CatalogReduction.invalid` is per snapshot. The RFC excludes a track only when it lacks a
   /// number in every snapshot that has it, which is when this still has a nil attribute. Seeing
   /// every snapshot is for the caller to do.
-  package static func newestValid(oldestFirst snapshots: [CatalogAttributes]) -> CatalogAttributes {
+  static func newestValid(oldestFirst snapshots: [CatalogAttributes]) -> CatalogAttributes {
     var merged = CatalogAttributes()
     for attributes in snapshots {
       merged.trackNumber = attributes.trackNumber ?? merged.trackNumber
@@ -62,20 +62,20 @@ package struct CatalogAttributes: Hashable, Codable, Sendable {
 }
 
 /// One snapshot, reduced for the catalog.
-package struct CatalogReduction: Sendable {
-  package let tag: String
+struct CatalogReduction: Sendable {
+  let tag: String
   /// One valid track for each persistent ID, with artist sort names filled in, ordered by
   /// persistent ID.
-  package let tracks: [Track]
+  let tracks: [Track]
   /// The tracks left out of `tracks` for a missing number, ordered by persistent ID. Whether such
   /// a track is invalid for good is decided across snapshots (see `CatalogAttributes.newestValid`).
-  package let invalid: [InvalidCatalogTrack]
+  let invalid: [InvalidCatalogTrack]
   /// Ordered by code, then persistent ID, then detail.
-  package let findings: [CatalogFinding]
+  let findings: [CatalogFinding]
   /// The entry kept for each persistent ID, valid or not, ordered by persistent ID.
-  package let entries: [Track]
+  let entries: [Track]
 
-  package init(_ snapshot: Tag<[Track]>) {
+  init(_ snapshot: Tag<[Track]>) {
     var findings = [CatalogFinding]()
 
     let unique = Self.reduceDuplicates(snapshot.item, findings: &findings)
@@ -117,7 +117,7 @@ package struct CatalogReduction: Sendable {
   /// It works with the position of each entry in `tracks`, and not with the entries, which have
   /// dozens of strings that a dictionary and a sort would copy, and that was the longest part of
   /// reducing a snapshot. An entry is copied once, into the result.
-  package static func reduceDuplicates(_ tracks: [Track], findings: inout [CatalogFinding])
+  static func reduceDuplicates(_ tracks: [Track], findings: inout [CatalogFinding])
     -> [Track]
   {
     var kept = [UInt: Int](minimumCapacity: tracks.count)
@@ -139,7 +139,7 @@ package struct CatalogReduction: Sendable {
   }
 
   /// An artist's sort name is the one any of its tracks has.
-  package static func fillSortNames(_ tracks: [Track], findings: inout [CatalogFinding])
+  static func fillSortNames(_ tracks: [Track], findings: inout [CatalogFinding])
     -> [Track]
   {
     var counts = [String: [String: Int]]()  // artist -> sort name -> tracks with it

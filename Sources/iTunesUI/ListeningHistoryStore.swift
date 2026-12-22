@@ -15,7 +15,7 @@ import iTunesArchive
 /// history of the songs added (RFC 0008, Step 7) has a place of its own, so that it does not push
 /// out a history of plays, or they it.
 @MainActor
-public final class ListeningHistoryStore {
+final class ListeningHistoryStore {
   /// What the history is of.
   struct Source: Hashable {
     let measure: ListeningMeasure
@@ -51,7 +51,7 @@ public final class ListeningHistoryStore {
     }
   }
 
-  public init(reader: any ArchiveReading) {
+  init(reader: any ArchiveReading) {
     self.reader = reader
   }
 

@@ -12,16 +12,16 @@ private enum JSONDecodingError: Error {
 }
 
 extension Decodable {
-  package static func array(from url: URL) throws -> [Self] {
+  static func array(from url: URL) throws -> [Self] {
     try array(from: try Data(contentsOf: url, options: .mappedIfSafe))
   }
 
-  package static func array(from data: Data) throws -> [Self] {
+  static func array(from data: Data) throws -> [Self] {
     let decoder = JSONDecoder()
     return try decoder.decode([Self].self, from: data)
   }
 
-  package static func array(from source: String) throws -> [Self] {
+  static func array(from source: String) throws -> [Self] {
     guard let data = source.data(using: .utf8) else { throw JSONDecodingError.stringEncodingError }
 
     return try array(from: data)

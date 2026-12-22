@@ -14,9 +14,9 @@ import iTunesArchive
 /// when they are asked for.
 @Observable
 @MainActor
-public final class LongRunModel {
-  public private(set) var longRun: LongRun?
-  public private(set) var failure: String?
+final class LongRunModel {
+  private(set) var longRun: LongRun?
+  private(set) var failure: String?
 
   private let store: ListeningHistoryStore
   /// What the trends shown are of. Trends of another source are not shown.
@@ -24,7 +24,7 @@ public final class LongRunModel {
   /// The number of the last call of `load`. A call that is not the last does not show its result.
   @ObservationIgnored private var latest = 0
 
-  public init(store: ListeningHistoryStore) {
+  init(store: ListeningHistoryStore) {
     self.store = store
   }
 
@@ -34,7 +34,7 @@ public final class LongRunModel {
   /// - Parameter waitMonths: The months after an item was added before it is followed.
   /// - Parameter atLeast: The fewest periods that an item is judged over.
   /// - Parameter now: Today. The periods end no later than the start of its day.
-  public func load(
+  func load(
     policy: ListeningPolicy, counts: ArchiveCounts?, subject: RankingSubject,
     period: LongRunPeriod, alignment: LongRunAlignment = .latest, waitMonths: Int, atLeast: Int,
     now: Date = .now

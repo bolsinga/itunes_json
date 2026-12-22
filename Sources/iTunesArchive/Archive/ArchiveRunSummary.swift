@@ -14,9 +14,9 @@ package struct ArchiveRunSummary: Equatable, Sendable {
   /// The tag of the newest snapshot in the archive, if there is one.
   package let lastTag: String?
   /// How many findings the whole archive has, by code.
-  package let findings: [String: Int]
+  let findings: [String: Int]
   /// What the run noticed about Music's plays, one line each. See `ArchiveNotices`.
-  package let notices: [String]
+  let notices: [String]
 
   package init(
     applied: Int, lastTag: String?, findings: [String: Int], notices: [String] = []

@@ -10,17 +10,17 @@ import iTunesArchive
 
 /// What the top list shows: a subject, a period and how many. It is built from what `@SceneStorage`
 /// keeps, so any value can be one that no longer fits.
-public struct TopListSelection: Hashable, Sendable {
-  public static let limits = [10, 25, 50, 100]
-  public static let defaultLimit = 25
+struct TopListSelection: Hashable, Sendable {
+  static let limits = [10, 25, 50, 100]
+  static let defaultLimit = 25
 
-  public var subject: RankingSubject
-  public var measure: RankingMeasure
+  var subject: RankingSubject
+  var measure: RankingMeasure
   /// 0 is all time, and any other value is a year.
-  public var year: Int
-  public var limit: Int
+  var year: Int
+  var limit: Int
 
-  public init(
+  init(
     subject: RankingSubject, measure: RankingMeasure = .plays, year: Int, limit: Int
   ) {
     self.subject = subject
@@ -31,7 +31,7 @@ public struct TopListSelection: Hashable, Sendable {
 
   /// The stored values. A subject or measure that is not one, and a limit that is not offered, are
   /// replaced.
-  public init(
+  init(
     subject: String, measure: String = RankingMeasure.plays.rawValue, year: Int, limit: Int
   ) {
     self.init(
@@ -40,10 +40,10 @@ public struct TopListSelection: Hashable, Sendable {
       limit: Self.limits.contains(limit) ? limit : Self.defaultLimit)
   }
 
-  public var period: PlayPeriod { year == 0 ? .allTime : .year(year) }
+  var period: PlayPeriod { year == 0 ? .allTime : .year(year) }
 
   /// The same selection, for all time if its year is not one with plays.
-  public func valid(in years: [Int]) -> TopListSelection {
+  func valid(in years: [Int]) -> TopListSelection {
     var result = self
     if year != 0, !years.contains(year) { result.year = 0 }
     return result
@@ -51,7 +51,7 @@ public struct TopListSelection: Hashable, Sendable {
 
   /// The years the period picker offers, newest first. A stored year stays in them until the years
   /// are read, or when it has no plays, so that the picker always has a tag for its selection.
-  public static func yearOptions(_ years: [Int], including year: Int) -> [Int] {
+  static func yearOptions(_ years: [Int], including year: Int) -> [Int] {
     var options = years
     if year != 0 && !years.contains(year) { options.append(year) }
     return options.sorted(by: >)
@@ -59,7 +59,7 @@ public struct TopListSelection: Hashable, Sendable {
 
   /// For example "Top 25 artists of 2024", "Top 10 songs of all time", or "Top 10 songs by play time
   /// of 2024", in the words of `locale`.
-  public func title(locale: Locale = .current) -> String {
+  func title(locale: Locale = .current) -> String {
     let year = String(year)
     let allTime = self.year == 0
     return switch (subject, measure, allTime) {

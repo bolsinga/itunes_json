@@ -13,9 +13,9 @@ import iTunesArchive
 /// store, and works out the windows from it when a day is asked for.
 @Observable
 @MainActor
-public final class YearToDateModel {
-  public private(set) var result: YearsToDate?
-  public private(set) var failure: String?
+final class YearToDateModel {
+  private(set) var result: YearsToDate?
+  private(set) var failure: String?
 
   private let store: ListeningHistoryStore
   /// What the result shown is of. A result of another source is not shown.
@@ -23,7 +23,7 @@ public final class YearToDateModel {
   /// The number of the last call of `load`. A call that is not the last does not show its result.
   @ObservationIgnored private var latest = 0
 
-  public init(store: ListeningHistoryStore) {
+  init(store: ListeningHistoryStore) {
     self.store = store
   }
 
@@ -31,7 +31,7 @@ public final class YearToDateModel {
   /// - Parameter through: The last day of the windows. nil is yesterday.
   /// - Parameter counts: What the archive had when the plays were asked for.
   /// - Parameter now: The time that is not over yet, which is today for the default.
-  public func load(
+  func load(
     policy: ListeningPolicy, counts: ArchiveCounts?, through: MonthDay?, now: Date = .now
   ) async {
     latest += 1

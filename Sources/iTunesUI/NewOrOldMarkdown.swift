@@ -13,34 +13,28 @@ import iTunesArchive
 /// of `locale`.
 ///
 ///     NewOrOldMarkdown().format(NewOrOldMarkdown.Input(years: years, undated: 0, partialYear: nil))
-public struct NewOrOldMarkdown: FormatStyle, Sendable {
-  public struct Input: Hashable, Sendable {
-    public var years: [YearPlaysByAdded]
+struct NewOrOldMarkdown: FormatStyle, Sendable {
+  struct Input: Hashable, Sendable {
+    var years: [YearPlaysByAdded]
     /// The plays that have no time.
-    public var undated: Int
+    var undated: Int
     /// The year that is not over.
-    public var partialYear: Int?
-
-    public init(years: [YearPlaysByAdded], undated: Int, partialYear: Int?) {
-      self.years = years
-      self.undated = undated
-      self.partialYear = partialYear
-    }
+    var partialYear: Int?
   }
 
-  public var locale: Locale
+  var locale: Locale
 
-  public init(locale: Locale = .current) {
+  init(locale: Locale = .current) {
     self.locale = locale
   }
 
-  public func locale(_ locale: Locale) -> Self {
+  func locale(_ locale: Locale) -> Self {
     var style = self
     style.locale = locale
     return style
   }
 
-  public func format(_ input: Input) -> String {
+  func format(_ input: Input) -> String {
     var lines = ["# \(NewOrOldWording.title(locale: locale))"]
     if let headline = NewOrOldWording.headline(
       input.years, partialYear: input.partialYear, locale: locale)

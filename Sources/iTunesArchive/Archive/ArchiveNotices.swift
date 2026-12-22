@@ -9,29 +9,29 @@ import Foundation
 
 /// What a run noticed about how Music's plays behave, so a change in that is seen when it starts.
 /// The fold rules do not change with a notice. A notice is a line for the person who runs `archive`.
-package struct ArchiveNotices: Sendable {
+struct ArchiveNotices: Sendable {
   /// A snapshot where Music dropped this many counts or more is worth a line.
-  package static let bulkDropThreshold = 10
+  static let bulkDropThreshold = 10
 
   /// Findings of the codes in `watchedCodes`, and how many this run added. A new one means Music
   /// did something that the archive had not seen.
-  package var watched: [String: Int] = [:]
+  var watched: [String: Int] = [:]
   /// Each snapshot of this run with many `countDecreased` findings, and how many.
-  package var bulkDrops: [(tag: String, songs: Int)] = []
+  var bulkDrops: [(tag: String, songs: Int)] = []
   /// Songs whose count in Music is above what the archive has seen, and the plays that are missing.
   /// Music raised the count and kept the play date, so a play has no date to be written under. A
   /// later play moves the date and brings the missing plays with it.
-  package var pendingSongs = 0
-  package var pendingPlays = 0
+  var pendingSongs = 0
+  var pendingPlays = 0
 
   /// The finding codes that `watched` counts.
-  package static let watchedCodes = [
+  static let watchedCodes = [
     PlayFindingCode.countReset.rawValue, PlayFindingCode.dateForwardNoCount.rawValue,
   ]
 
-  package init() {}
+  init() {}
 
-  package var lines: [String] {
+  var lines: [String] {
     var lines = [String]()
     for (code, count) in watched.sorted(by: { $0.key < $1.key }) {
       lines.append("\(count) new \(code) finding(s).")
@@ -52,7 +52,7 @@ extension Database {
   /// The notices for a run. The findings after `lastFindingID` are the ones the run wrote. A run
   /// that began with an empty archive is a rebuild, where every finding is new, so only the songs
   /// that are missing plays are noticed.
-  package func archiveNotices(after lastFindingID: Int64, rebuild: Bool) throws -> ArchiveNotices {
+  func archiveNotices(after lastFindingID: Int64, rebuild: Bool) throws -> ArchiveNotices {
     var notices = ArchiveNotices()
     if !rebuild {
       let codes = ArchiveNotices.watchedCodes.map { _ in "?" }.joined(separator: ", ")

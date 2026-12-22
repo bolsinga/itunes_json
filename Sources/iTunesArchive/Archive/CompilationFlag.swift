@@ -13,7 +13,7 @@ extension AlbumIndex {
   /// as a greatest hits.
   ///
   /// Like `albumSplit`, it only logs: whether the flag or the owner is wrong is for Music to fix.
-  package var compilationFlagFindings: [AlbumFinding] {
+  var compilationFlagFindings: [AlbumFinding] {
     albums.filter { !$0.identity.compilation && $0.identity.owner == variousArtistsName }
       .sorted {
         let lhs = $0.identity
@@ -35,7 +35,7 @@ extension AlbumIndex {
 
 extension Array where Element == Track {
   /// See `AlbumIndex.compilationFlagFindings`.
-  package var compilationFlagFindings: [AlbumFinding] {
+  var compilationFlagFindings: [AlbumFinding] {
     AlbumIndex(self).compilationFlagFindings
   }
 }

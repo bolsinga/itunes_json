@@ -9,7 +9,7 @@ import Foundation
 
 /// A question to the archive: its SQL, its arguments and how its rows become a value. The SQL of a
 /// query is checked against the real schema by the tests.
-package protocol ArchiveQuery: Sendable {
+protocol ArchiveQuery: Sendable {
   associatedtype Output: Sendable
   var sql: String { get }
   var arguments: [String: Database.Value] { get }
@@ -20,7 +20,9 @@ extension ArchiveQuery {
   /// The half-open range of `plays.date` of a year in a time zone. `plays.date` is a UTC string that
   /// is always 20 characters, so comparing text is safe. The zone is fixed here, so daylight saving
   /// does not matter.
-  static func range(of year: Int, in timeZone: TimeZone) throws -> (lower: String, upper: String) {
+  package static func range(of year: Int, in timeZone: TimeZone) throws -> (
+    lower: String, upper: String
+  ) {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = timeZone
     guard let start = calendar.date(from: DateComponents(year: year)),

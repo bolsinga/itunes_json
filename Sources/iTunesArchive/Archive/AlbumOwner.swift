@@ -8,18 +8,18 @@
 import Foundation
 
 /// The reserved artist that owns a compilation that has no Album Artist.
-package let variousArtistsName = "Various Artists"
+let variousArtistsName = "Various Artists"
 
 /// The artist an album belongs to. See RFC 0005, "Catalog rules".
-package struct AlbumOwner: Hashable, Sendable {
-  package let name: SortableName
+struct AlbumOwner: Hashable, Sendable {
+  let name: SortableName
 }
 
 /// The flagged albums that have no Album Artist, and that one artist has all of. Whether such an
 /// album is a compilation of several artists or the collected songs of one is a fact about the
 /// album and not about a track, so the tracks of the snapshot are looked at together. It is
 /// worked out once for a snapshot.
-package struct SoleArtistCompilations: Sendable {
+struct SoleArtistCompilations: Sendable {
   fileprivate struct Group: Hashable {
     let name: String
     let discNumber: Int
@@ -35,9 +35,9 @@ package struct SoleArtistCompilations: Sendable {
 
   private let sole: Set<Group>
 
-  package init() { sole = [] }
+  init() { sole = [] }
 
-  package init(_ tracks: [Track]) {
+  init(_ tracks: [Track]) {
     var found = [Group: Found]()
     for track in tracks where track.isFlaggedWithoutAlbumArtist {
       let artist = track.artistName?.name ?? ""
@@ -71,7 +71,7 @@ extension Track {
 extension Track {
   /// In order: the non-empty Album Artist, `Various Artists` for a compilation, the track's artist.
   /// A compilation that has one artist, for all of its songs, is not owned by `Various Artists`.
-  package func albumOwner(_ soleArtists: SoleArtistCompilations) -> AlbumOwner {
+  func albumOwner(_ soleArtists: SoleArtistCompilations) -> AlbumOwner {
     if let albumArtist, !albumArtist.isEmpty {
       return AlbumOwner(name: SortableName(name: albumArtist, sorted: sortAlbumArtist ?? ""))
     }
@@ -88,7 +88,7 @@ extension Track {
     return (artist ?? albumArtist ?? nil) ?? ""
   }
 
-  package func albumIdentity(_ soleArtists: SoleArtistCompilations) -> AlbumIdentity {
+  func albumIdentity(_ soleArtists: SoleArtistCompilations) -> AlbumIdentity {
     AlbumIdentity(
       owner: albumOwnerName(soleArtists), name: album ?? "", trackCount: trackCount.positive ?? 0,
       discCount: albumDiscCount, discNumber: albumDiscNumber, compilation: albumIsCompilation == 1)
@@ -96,16 +96,16 @@ extension Track {
 }
 
 /// One album row: each disc is its own album.
-package struct AlbumIdentity: Hashable, Sendable {
-  package let owner: String
-  package let name: String
-  package let trackCount: Int
-  package let discCount: Int
-  package let discNumber: Int
-  package let compilation: Bool
+struct AlbumIdentity: Hashable, Sendable {
+  let owner: String
+  let name: String
+  let trackCount: Int
+  let discCount: Int
+  let discNumber: Int
+  let compilation: Bool
 }
 
-package enum AlbumFindingCode: String, Sendable {
+enum AlbumFindingCode: String, Sendable {
   case albumSplit
   case duplicateTrackNumber
   case compilationFlagMismatch
@@ -113,20 +113,20 @@ package enum AlbumFindingCode: String, Sendable {
   case albumTitleVariant
 }
 
-package struct AlbumFinding: Equatable, Sendable {
-  package let persistentID: UInt?
-  package let code: AlbumFindingCode
-  package let detail: String
+struct AlbumFinding: Equatable, Sendable {
+  let persistentID: UInt?
+  let code: AlbumFindingCode
+  let detail: String
   /// The tracks that the finding is about besides `persistentID`. For a split album, the tracks
   /// that are not in the most common variant.
-  package var related: [UInt] = []
+  var related: [UInt] = []
 }
 
-package enum AlbumSplitReason: String, Comparable, Sendable {
+enum AlbumSplitReason: String, Comparable, Sendable {
   case sameOwnerDiffers
   case compilationOwnersDiffer
 
-  package static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
+  static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
 }
 
 private struct AlbumGroupKey: Hashable {
@@ -143,7 +143,7 @@ extension AlbumIdentity {
 extension AlbumIndex {
   /// One finding for each album name and disc number that would become more than one album row
   /// for a reason in `AlbumSplitReason`.
-  package var albumSplitFindings: [AlbumFinding] {
+  var albumSplitFindings: [AlbumFinding] {
     var groups = [AlbumGroupKey: [Int]]()
     for (index, album) in albums.enumerated() {
       groups[
@@ -191,5 +191,5 @@ extension AlbumIndex {
 extension Array where Element == Track {
   /// One finding for each album name and disc number that would become more than one album row
   /// for a reason in `AlbumSplitReason`.
-  package var albumSplitFindings: [AlbumFinding] { AlbumIndex(self).albumSplitFindings }
+  var albumSplitFindings: [AlbumFinding] { AlbumIndex(self).albumSplitFindings }
 }

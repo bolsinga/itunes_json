@@ -13,17 +13,17 @@ import iTunesArchive
 /// and its plays.
 ///
 ///     ranking.formatted(.markdown(title: "Most played artists"))
-public struct RankingMarkdown: FormatStyle, Sendable {
-  public var title: String
+struct RankingMarkdown: FormatStyle, Sendable {
+  var title: String
   /// The language of the names of the months.
-  public var locale: Locale
+  var locale: Locale
 
-  public init(title: String, locale: Locale = .current) {
+  init(title: String, locale: Locale = .current) {
     self.title = title
     self.locale = locale
   }
 
-  public func format(_ ranking: RankingOverTime) -> String {
+  func format(_ ranking: RankingOverTime) -> String {
     var lines = ["# \(title)"]
     guard !ranking.items.isEmpty else { return lines[0] }
     lines.append("")
@@ -75,7 +75,7 @@ public struct RankingMarkdown: FormatStyle, Sendable {
 }
 
 extension FormatStyle where Self == RankingMarkdown {
-  public static func markdown(title: String, locale: Locale = .current) -> RankingMarkdown {
+  static func markdown(title: String, locale: Locale = .current) -> RankingMarkdown {
     RankingMarkdown(title: title, locale: locale)
   }
 }
@@ -83,7 +83,7 @@ extension FormatStyle where Self == RankingMarkdown {
 extension RankingPeriod {
   /// The year, or the month in the language of the person. A calendar that has no locale names a
   /// month "M12".
-  public func name(locale: Locale = .current) -> String {
+  func name(locale: Locale = .current) -> String {
     guard let month else { return String(year) }
     var calendar = Calendar(identifier: .gregorian)
     calendar.locale = locale

@@ -12,33 +12,33 @@ import iTunesArchive
 /// of the years, newest first, and the notes, in the words and numbers of `locale`.
 ///
 ///     AddedMarkdown().format(AddedMarkdown.Input(years: years, soFar: soFar))
-public struct AddedMarkdown: FormatStyle, Sendable {
-  public struct Input: Hashable, Sendable {
-    public var years: [YearAdditions]
-    public var soFar: AdditionsSoFar?
+struct AddedMarkdown: FormatStyle, Sendable {
+  struct Input: Hashable, Sendable {
+    var years: [YearAdditions]
+    var soFar: AdditionsSoFar?
     /// The songs counted that are no longer in the library.
-    public var gone: Int
+    var gone: Int
 
-    public init(years: [YearAdditions], soFar: AdditionsSoFar?, gone: Int = 0) {
+    init(years: [YearAdditions], soFar: AdditionsSoFar?, gone: Int = 0) {
       self.years = years
       self.soFar = soFar
       self.gone = gone
     }
   }
 
-  public var locale: Locale
+  var locale: Locale
 
-  public init(locale: Locale = .current) {
+  init(locale: Locale = .current) {
     self.locale = locale
   }
 
-  public func locale(_ locale: Locale) -> Self {
+  func locale(_ locale: Locale) -> Self {
     var style = self
     style.locale = locale
     return style
   }
 
-  public func format(_ input: Input) -> String {
+  func format(_ input: Input) -> String {
     var lines = ["# \(AddedWording.title(locale: locale))"]
     if let soFar = input.soFar {
       lines += ["", AddedWording.soFar(soFar, locale: locale)]

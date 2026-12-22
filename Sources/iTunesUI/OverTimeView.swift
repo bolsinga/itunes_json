@@ -11,7 +11,7 @@ import iTunesArchive
 
 /// The most played artists or albums of the whole range, and the place of each in every year
 /// (RFC 0008, Step 1).
-public struct OverTimeView: View {
+struct OverTimeView: View {
   /// A change of the start, of the archive or of what is asked reads again.
   private struct LoadID: Hashable {
     let policy: ListeningPolicy
@@ -37,7 +37,7 @@ public struct OverTimeView: View {
   @State private var model: RankingOverTimeModel
   private let counts: ArchiveCounts?
 
-  public init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
+  init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
     _model = State(initialValue: RankingOverTimeModel(store: history))
     self.counts = counts
   }
@@ -59,7 +59,7 @@ public struct OverTimeView: View {
     OverTimeContent.validBy(by) == OverTimeContent.months ? .months(year: year) : .years
   }
 
-  public var body: some View {
+  var body: some View {
     OverTimeContent(
       ranking: model.ranking, years: model.years, failure: model.failure, limit: shownLimit,
       timeZone: policy.timeZone,

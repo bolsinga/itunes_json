@@ -16,12 +16,18 @@ public struct ArchiveWindowView: View {
 
   /// - Parameter archive: What the lists are read from. Without one, a ready window shows only
   ///   the counts.
-  public init(
+  init(
     state: ArchiveWindowState, actions: ArchiveActions, archive: (any ArchiveReading)? = nil
   ) {
     self.state = state
     self.actions = actions
     self.archive = archive
+  }
+
+  /// The window of a model: its state and its archive, with the actions given, which a host can
+  /// wrap, such as to ask before a create.
+  public init(model: ArchiveWindowModel, actions: ArchiveActions) {
+    self.init(state: model.state, actions: actions, archive: model.archive)
   }
 
   public var body: some View {

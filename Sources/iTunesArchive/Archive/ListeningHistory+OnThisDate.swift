@@ -7,53 +7,13 @@
 
 import Foundation
 
-/// An artist, album or song, and how often it was played on a date.
-public struct DatePlay: Sendable, Hashable, Identifiable {
-  /// The index of the artist, album or song in its table of the history.
-  public var id: Int
-  public var title: String
-  /// For an album that is not a compilation, and for a song.
-  public var artist: String?
-  /// For a song.
-  public var album: String?
-  public var plays: Int
-
-  public init(id: Int, title: String, artist: String? = nil, album: String? = nil, plays: Int) {
-    self.id = id
-    self.title = title
-    self.artist = artist
-    self.album = album
-    self.plays = plays
-  }
-}
-
-/// What was played on one date of one year, in the time zone of the policy.
-public struct DatePlays: Sendable, Hashable, Identifiable {
-  public var year: Int
-  /// The dated plays of the date.
-  public var plays: Int
-  /// The most played of the date, the most first.
-  public var items: [DatePlay]
-  /// The share, 0 to 1, of the plays of the whole year that have no time. They may have been
-  /// played on the date, and are in no count here.
-  public var undatedShare: Double
-
-  public var id: Int { year }
-
-  public init(year: Int, plays: Int, items: [DatePlay], undatedShare: Double) {
-    self.year = year
-    self.plays = plays
-    self.items = items
-    self.undatedShare = undatedShare
-  }
-}
-
 extension ListeningHistory {
   /// What was played on a month and day in each year of the history, oldest year first. A year
   /// with no play on the date is there with none. A year that has no such date (February 29) is
   /// not.
   /// - Parameter limit: How many artists, albums or songs a year has.
-  public func playsOn(month: Int, day: Int, by subject: RankingSubject, limit: Int) -> [DatePlays] {
+  package func playsOn(month: Int, day: Int, by subject: RankingSubject, limit: Int) -> [DatePlays]
+  {
     guard let first = years.first, let last = years.last else { return [] }
     let calendar = calendar
     return (first...last).compactMap { year in
@@ -71,7 +31,7 @@ extension ListeningHistory {
     }
   }
 
-  func undatedShare(of year: Int, in calendar: Calendar) -> Double {
+  package func undatedShare(of year: Int, in calendar: Calendar) -> Double {
     undatedShare(
       of: firstRow(
         notBefore: startOfYear(year, in: calendar))..<firstRow(
@@ -79,7 +39,7 @@ extension ListeningHistory {
   }
 
   /// The share, 0 to 1, of the plays of some rows that have no time.
-  func undatedShare(of rows: Range<Int>) -> Double {
+  package func undatedShare(of rows: Range<Int>) -> Double {
     let undated = plays[rows].reduce(0) { $0 + $1 - 1 }
     let total = rows.count + undated
     return total == 0 ? 0 : Double(undated) / Double(total)
@@ -104,7 +64,7 @@ extension ListeningHistory {
       .prefix(max(limit, 0)).map { $0 }
   }
 
-  func item(at index: Int, plays: Int, by subject: RankingSubject) -> DatePlay {
+  package func item(at index: Int, plays: Int, by subject: RankingSubject) -> DatePlay {
     switch subject {
     case .artist:
       return DatePlay(id: index, title: artists[index], plays: plays)

@@ -7,9 +7,9 @@
 
 import Foundation
 import Testing
-import iTunesArchive
 
 @testable import iTunes
+@testable import iTunesArchive
 
 struct IDChangesTests {
   private func track(

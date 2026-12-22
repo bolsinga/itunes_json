@@ -8,11 +8,11 @@
 import Foundation
 
 extension String {
-  package func uniqueNonEmptyString(_ other: String?) -> String? {
+  func uniqueNonEmptyString(_ other: String?) -> String? {
     (self == other) ? nil : self.nonEmptyString
   }
 
-  package var nonEmptyString: String? {
+  var nonEmptyString: String? {
     self.isEmpty ? nil : self
   }
 }

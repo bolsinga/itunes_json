@@ -10,11 +10,11 @@ import Foundation
 /// How far a create or an update is.
 public struct ArchiveProgress: Sendable, Equatable {
   /// The snapshots applied so far.
-  public var applied: Int
+  package var applied: Int
   /// The snapshots this run applies.
-  public var total: Int
+  package var total: Int
 
-  public init(applied: Int, total: Int) {
+  package init(applied: Int, total: Int) {
     self.applied = applied
     self.total = total
   }

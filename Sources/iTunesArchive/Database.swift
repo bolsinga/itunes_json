@@ -17,7 +17,7 @@ import Foundation
   import os
 #endif
 
-package enum DatabaseError: Error {
+enum DatabaseError: Error {
   case cannotOpen(String)
   case cannotSetJournalMode(String)
   case cannotEnableSynchrounsNormal(String)
@@ -49,16 +49,16 @@ extension DatabaseHandle {
   }
 }
 
-package typealias DatabaseHandle = OpaquePointer
-package typealias StatementHandle = OpaquePointer
+typealias DatabaseHandle = OpaquePointer
+typealias StatementHandle = OpaquePointer
 
-package actor Database {
-  package enum Value: CustomStringConvertible, Sendable {
+actor Database {
+  enum Value: CustomStringConvertible, Sendable {
     case integer(Int64)
     case string(String)
     case null
 
-    package func bind(
+    func bind(
       statementHandle: StatementHandle, index: Int, errorStringBuilder: () -> String
     )
       throws
@@ -78,7 +78,7 @@ package actor Database {
       }
     }
 
-    package var description: String {
+    var description: String {
       switch self {
       case .integer(let int64):
         return "\(int64)"
@@ -89,7 +89,7 @@ package actor Database {
       }
     }
 
-    package var integer: Int64? {
+    var integer: Int64? {
       switch self {
       case .integer(let int64):
         int64
@@ -98,7 +98,7 @@ package actor Database {
       }
     }
 
-    package var string: String? {
+    var string: String? {
       switch self {
       case .integer(_), .null:
         nil
@@ -110,8 +110,8 @@ package actor Database {
     static private let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
   }
 
-  package typealias Column = (column: String, value: Value)
-  package typealias Row = [Column]
+  typealias Column = (column: String, value: Value)
+  typealias Row = [Column]
 
   fileprivate struct Logging {
     let open: Logger
@@ -137,7 +137,7 @@ package actor Database {
     }
   }
 
-  package struct PreparedStatement {
+  struct PreparedStatement {
     private let handle: StatementHandle
     private let cString: ContiguousArray<CChar>
     private let offset: Int
@@ -152,7 +152,7 @@ package actor Database {
       self.logging = logging
     }
 
-    package init(string: String, db: isolated Database) throws {
+    init(string: String, db: isolated Database) throws {
       try self.init(cString: string.utf8CString, offset: 0, db: db)
     }
 
@@ -186,13 +186,13 @@ package actor Database {
     }
 
     /// True when there is more than whitespace and semicolons after this statement.
-    package var hasRemainder: Bool {
+    var hasRemainder: Bool {
       guard offset < cString.count - 1 else { return false }
       let rest = cString[offset..<(cString.count - 1)].map { UInt8(bitPattern: $0) }
       return !String(decoding: rest, as: UTF8.self).allSatisfy { $0.isWhitespace || $0 == ";" }
     }
 
-    package func next(db: isolated Database) throws -> PreparedStatement? {
+    func next(db: isolated Database) throws -> PreparedStatement? {
       guard offset < cString.count - 1 else { return nil }
       return try PreparedStatement(cString: cString, offset: offset, db: db)
     }
@@ -201,18 +201,18 @@ package actor Database {
       String(cString: sqlite3_expanded_sql(handle), encoding: .utf8) ?? "unknown"
     }
 
-    package var parameterCount: Int {
+    var parameterCount: Int {
       Int(sqlite3_bind_parameter_count(handle))
     }
 
-    package func close() {
+    func close() {
       let result = sqlite3_finalize(handle)
       if result != SQLITE_OK {
         logging.finalize.error("\(result, privacy: .public)")
       }
     }
 
-    package func bind(arguments: [Value], errorStringBuilder: () -> String) throws {
+    func bind(arguments: [Value], errorStringBuilder: () -> String) throws {
       do {
         for index in 1...arguments.count {
           let value = arguments[index - 1]
@@ -230,7 +230,7 @@ package actor Database {
     /// Binds every parameter by name. A parameter written `:year` takes the argument `"year"`. A
     /// parameter without a value, a value without a parameter, and a parameter without a name all
     /// throw, so a mistake cannot run the statement with NULLs.
-    package func bind(named arguments: [String: Value], errorStringBuilder: () -> String) throws {
+    func bind(named arguments: [String: Value], errorStringBuilder: () -> String) throws {
       var used = Set<String>()
       for index in stride(from: 1, through: parameterCount, by: 1) {
         guard let pointer = sqlite3_bind_parameter_name(handle, Int32(index)) else {
@@ -305,7 +305,7 @@ package actor Database {
     }
 
     @discardableResult
-    package func execute(_ errorStringBuilder: () -> String) throws -> [Row] {
+    func execute(_ errorStringBuilder: () -> String) throws -> [Row] {
       let result = sqlite3_step(handle)
       defer {
         var result = sqlite3_reset(handle)
@@ -331,7 +331,7 @@ package actor Database {
     }
 
     @discardableResult
-    package func executeAndClose<R>(
+    func executeAndClose<R>(
       _ db: isolated Database, action: @Sendable (PreparedStatement, isolated Database) throws -> R
     ) throws -> R {
       let result = try action(self, db)
@@ -340,16 +340,16 @@ package actor Database {
     }
   }
 
-  package struct Context {
-    package let storage: DatabaseStorage
-    package let loggingToken: String?
+  struct Context {
+    let storage: DatabaseStorage
+    let loggingToken: String?
     /// Opens with `SQLITE_OPEN_READONLY`, so nothing can change the file, it is not created when it
     /// is missing, and no pragma is run.
-    package let readOnly: Bool
+    let readOnly: Bool
     /// How long, in milliseconds, a statement waits for a lock another connection holds.
-    package let busyTimeout: Int
+    let busyTimeout: Int
 
-    package init(
+    init(
       storage: DatabaseStorage,
       loggingToken: String?,
       readOnly: Bool = false,
@@ -367,9 +367,9 @@ package actor Database {
 
   /// What the catalog tables have, once the archive has been written to through this connection.
   /// See `CatalogMirror`.
-  package var catalogMirror: CatalogMirror?
+  var catalogMirror: CatalogMirror?
 
-  package init(context: Context) throws {
+  init(context: Context) throws {
     self.logging = Logging(token: context.loggingToken)
 
     var handle: DatabaseHandle?
@@ -410,7 +410,7 @@ package actor Database {
     }
   }
 
-  package func close() {
+  func close() {
     catalogMirror = nil
     let result = sqlite3_close(handle)
     if result != SQLITE_OK {
@@ -418,7 +418,7 @@ package actor Database {
     }
   }
 
-  package func execute(_ string: String) throws {
+  func execute(_ string: String) throws {
     let result = sqlite3_exec(handle, string, nil, nil, nil)
     guard result == SQLITE_OK else {
       logging.exec.error("\(string, privacy: .public) (result: \(result, privacy: .public))")
@@ -426,7 +426,7 @@ package actor Database {
     }
   }
 
-  package func execute(query: String, arguments: [Database.Value]) throws -> [[Row]] {
+  func execute(query: String, arguments: [Database.Value]) throws -> [[Row]] {
     try transaction { db in
       var queryResult = [[Row]]()
 
@@ -453,7 +453,7 @@ package actor Database {
 
   /// Runs one statement and returns its rows. Its parameters are bound by name (see
   /// `PreparedStatement.bind(named:)`).
-  package func query(_ sql: String, arguments: [String: Value] = [:]) throws -> [Row] {
+  func query(_ sql: String, arguments: [String: Value] = [:]) throws -> [Row] {
     try transaction { db in
       let statement = try PreparedStatement(string: sql, db: db)
       defer { statement.close() }
@@ -467,7 +467,7 @@ package actor Database {
 
   /// Runs single statements, one after the other, in one transaction, so that what they read is
   /// one state of the archive even if it is updated meanwhile. Each result is its statement's rows.
-  package func queries(_ statements: [(sql: String, arguments: [String: Value])]) throws
+  func queries(_ statements: [(sql: String, arguments: [String: Value])]) throws
     -> [[Row]]
   {
     try transaction { db in
@@ -484,7 +484,7 @@ package actor Database {
   }
 
   @discardableResult
-  package func transaction<R>(_ action: @Sendable (isolated Database) throws -> R) throws -> R {
+  func transaction<R>(_ action: @Sendable (isolated Database) throws -> R) throws -> R {
     try execute("BEGIN DEFERRED TRANSACTION")
     do {
       let result = try action(self)
@@ -496,18 +496,18 @@ package actor Database {
     }
   }
 
-  package var errorString: String {
+  var errorString: String {
     handle.sqlError
   }
 
-  package var filename: String {
+  var filename: String {
     String(cString: sqlite3_db_filename(handle, nil), encoding: .utf8) ?? ""
   }
 }
 
 extension Array where Element == Database.Column {
   /// The value of a column, or nil when the row has no such column.
-  package subscript(column name: String) -> Database.Value? {
+  subscript(column name: String) -> Database.Value? {
     first { $0.column == name }?.value
   }
 
@@ -516,14 +516,14 @@ extension Array where Element == Database.Column {
     return value
   }
 
-  package func int(_ name: String) throws -> Int {
+  func int(_ name: String) throws -> Int {
     guard case .integer(let integer) = try value(name), let result = Int(exactly: integer) else {
       throw DatabaseError.unexpectedValue(column: name, expected: "integer")
     }
     return result
   }
 
-  package func string(_ name: String) throws -> String {
+  func string(_ name: String) throws -> String {
     guard case .string(let string) = try value(name) else {
       throw DatabaseError.unexpectedValue(column: name, expected: "text")
     }
@@ -531,13 +531,13 @@ extension Array where Element == Database.Column {
   }
 
   /// NULL is nil. Any other type than an integer throws.
-  package func optionalInt(_ name: String) throws -> Int? {
+  func optionalInt(_ name: String) throws -> Int? {
     if case .null = try value(name) { return nil }
     return try int(name)
   }
 
   /// NULL is nil. Any other type than text throws.
-  package func optionalString(_ name: String) throws -> String? {
+  func optionalString(_ name: String) throws -> String? {
     if case .null = try value(name) { return nil }
     return try string(name)
   }

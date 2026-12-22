@@ -12,27 +12,27 @@ import Foundation
 /// each of them used to group all the tracks again, and work out the identity of each track again.
 /// Now the tracks are grouped once, and the findings read the albums, and go back to the tracks of
 /// the few albums that have a finding.
-package struct AlbumIndex: Sendable {
-  package struct Album: Sendable {
-    package let identity: AlbumIdentity
+struct AlbumIndex: Sendable {
+  struct Album: Sendable {
+    let identity: AlbumIdentity
     /// Where the tracks of the album are in `tracks`, as indices into it, in the order they are
     /// there. They are not the numbers of the tracks on the album. The tracks of a snapshot are in
     /// the order of their persistent IDs, so the tracks of an album are spread out: an album of
     /// three tracks can have `trackIndices` of `[4, 1207, 9981]`. An index is kept and not the
     /// track, because a track has dozens of strings, and copying them is what this index avoids.
-    package var trackIndices: [Int]
+    var trackIndices: [Int]
   }
 
-  package let tracks: [Track]
+  let tracks: [Track]
   /// The albums, in the order their first track is in `tracks`.
-  package let albums: [Album]
+  let albums: [Album]
 
   /// What was worked out of the names of albums, which is the same for any snapshot.
-  package let names: AlbumNameCache
+  let names: AlbumNameCache
 
   /// - Parameter names: Where the names of the albums of the snapshots before are kept. A caller
   ///   that has many snapshots gives the same one to each.
-  package init(_ tracks: [Track], names: AlbumNameCache = AlbumNameCache()) {
+  init(_ tracks: [Track], names: AlbumNameCache = AlbumNameCache()) {
     let soleArtists = SoleArtistCompilations(tracks)
     var found = [AlbumIdentity: Int]()
     var albums = [Album]()
@@ -52,7 +52,7 @@ package struct AlbumIndex: Sendable {
 
   /// Every album finding, in the order they are written: the album split, the duplicate track
   /// numbers, the compilation flag, the disc names and the title variants.
-  package var albumFindings: [AlbumFinding] {
+  var albumFindings: [AlbumFinding] {
     albumSplitFindings + duplicateTrackNumberFindings + compilationFlagFindings
       + discNameFindings + albumTitleVariantFindings
   }
@@ -60,7 +60,7 @@ package struct AlbumIndex: Sendable {
   /// The same findings in the same order, with the two that read the name of every album (the
   /// disc names and the title variants, which are the longest) worked out at the same time as
   /// each other and as the other three.
-  package static func albumFindings(of tracks: [Track], names: AlbumNameCache = AlbumNameCache())
+  static func albumFindings(of tracks: [Track], names: AlbumNameCache = AlbumNameCache())
     async -> [AlbumFinding]
   {
     let index = AlbumIndex(tracks, names: names)

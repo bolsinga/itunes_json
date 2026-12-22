@@ -7,9 +7,9 @@
 
 import Foundation
 import Testing
-import iTunesArchive
 
 @testable import iTunes
+@testable import iTunesArchive
 
 struct ArchiveVerifyTests {
   // Minutes and seconds vary, because dates 1 to 4 whole hours apart read as the same date.

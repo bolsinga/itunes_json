@@ -12,7 +12,7 @@ extension Array where Element == Track {
   /// split, the duplicate track numbers, the compilation flag, the disc names and the title
   /// variants. Each is a function of the tracks alone, so a caller can work them out at once
   /// (`ArchiveState.apply` does them one after the other) and give them in this order.
-  package var albumFindings: [AlbumFinding] {
+  var albumFindings: [AlbumFinding] {
     AlbumIndex(self).albumFindings
   }
 }

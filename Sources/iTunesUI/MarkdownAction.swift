@@ -1,5 +1,5 @@
 //
-//  MarkdownActions.swift
+//  MarkdownAction.swift
 //  itunes_json
 //
 //  Created by Greg Bolsinga on 12/2/26.
@@ -11,7 +11,7 @@ import SwiftUI
 /// action again does not make the views that read it update. A host sets one that does not change
 /// what it does for as long as the app runs, such as the pasteboard.
 public struct MarkdownAction: Equatable, Sendable {
-  public let perform: @MainActor @Sendable (String) -> Void
+  let perform: @MainActor @Sendable (String) -> Void
 
   public init(_ perform: @escaping @MainActor @Sendable (String) -> Void) {
     self.perform = perform

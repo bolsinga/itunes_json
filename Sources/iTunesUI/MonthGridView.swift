@@ -10,7 +10,7 @@ import iTunesArchive
 
 /// The most played artists or albums of a year, month by month, as a grid colored by plays
 /// (RFC 0008, Step 1).
-public struct MonthGridView: View {
+struct MonthGridView: View {
   /// A change of the start, of the archive or of what is asked reads again.
   private struct LoadID: Hashable {
     let policy: ListeningPolicy
@@ -35,7 +35,7 @@ public struct MonthGridView: View {
   @State private var model: MonthGridModel
   private let counts: ArchiveCounts?
 
-  public init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
+  init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
     _model = State(initialValue: MonthGridModel(store: history))
     self.counts = counts
   }
@@ -52,7 +52,7 @@ public struct MonthGridView: View {
     MonthGridContent.validLimit(limit)
   }
 
-  public var body: some View {
+  var body: some View {
     MonthGridContent(
       grid: model.grid, years: model.years, failure: model.failure, timeZone: policy.timeZone,
       selectedYear: $year.showing { [years = model.years] in

@@ -14,22 +14,22 @@ import iTunesArchive
 /// would be 31 columns wide.
 ///
 ///     AddedCalendarMarkdown(timeZone: policy.timeZone).format(calendar)
-public struct AddedCalendarMarkdown: FormatStyle, Sendable {
-  public var timeZone: TimeZone
-  public var locale: Locale
+struct AddedCalendarMarkdown: FormatStyle, Sendable {
+  var timeZone: TimeZone
+  var locale: Locale
 
-  public init(timeZone: TimeZone, locale: Locale = .current) {
+  init(timeZone: TimeZone, locale: Locale = .current) {
     self.timeZone = timeZone
     self.locale = locale
   }
 
-  public func locale(_ locale: Locale) -> Self {
+  func locale(_ locale: Locale) -> Self {
     var style = self
     style.locale = locale
     return style
   }
 
-  public func format(_ year: AddedCalendar) -> String {
+  func format(_ year: AddedCalendar) -> String {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = timeZone
     calendar.locale = locale

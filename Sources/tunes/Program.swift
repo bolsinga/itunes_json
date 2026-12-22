@@ -2,7 +2,7 @@ import Foundation
 import iTunes
 
 @main
-public struct Main {
+struct Main {
   static func main() async {
     await Program.main()
   }

@@ -9,7 +9,7 @@ import SwiftUI
 import iTunesArchive
 
 /// What was played on a date in each year of the history (RFC 0008, Step 1).
-public struct OnThisDateView: View {
+struct OnThisDateView: View {
   /// A change of the archive or of what is asked reads again.
   private struct LoadID: Hashable {
     let policy: ListeningPolicy
@@ -35,7 +35,7 @@ public struct OnThisDateView: View {
   @State private var model: OnThisDateModel
   private let counts: ArchiveCounts?
 
-  public init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
+  init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
     _model = State(initialValue: OnThisDateModel(store: history))
     self.counts = counts
   }
@@ -49,7 +49,7 @@ public struct OnThisDateView: View {
     OnThisDate(month: month, day: day, in: policy.timeZone)
   }
 
-  public var body: some View {
+  var body: some View {
     OnThisDateContent(
       date: date, years: model.years, failure: model.failure, timeZone: policy.timeZone,
       month: $month.showing { OnThisDate(month: $0, day: day, in: policy.timeZone).month },

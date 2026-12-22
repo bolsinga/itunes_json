@@ -7,12 +7,12 @@
 
 import Foundation
 
-package struct StructuredTag: Comparable, CustomStringConvertible {
-  package let root: String  // "iTunes" from iTunes-V12-2025-01-01
-  package let version: Int  // "12" from iTunes-V12-2025-01-01
-  package let stamp: String  // "2025-01-01" from iTunes-V12-2025-01-01
+struct StructuredTag: Comparable, CustomStringConvertible {
+  let root: String  // "iTunes" from iTunes-V12-2025-01-01
+  let version: Int  // "12" from iTunes-V12-2025-01-01
+  let stamp: String  // "2025-01-01" from iTunes-V12-2025-01-01
 
-  package static func < (lhs: Self, rhs: Self) -> Bool {
+  static func < (lhs: Self, rhs: Self) -> Bool {
     if lhs.root != rhs.root {
       return lhs.root < rhs.root
     }
@@ -22,11 +22,11 @@ package struct StructuredTag: Comparable, CustomStringConvertible {
     return lhs.stamp < rhs.stamp
   }
 
-  package var description: String {
+  var description: String {
     "\(root)-V\(version)-\(stamp)"
   }
 
-  package var next: StructuredTag {
+  var next: StructuredTag {
     StructuredTag(root: root, version: version + 1, stamp: stamp)
   }
 }

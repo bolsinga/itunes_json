@@ -7,9 +7,9 @@
 
 import Foundation
 import Testing
-import iTunesArchive
 
 @testable import iTunes
+@testable import iTunesArchive
 
 private actor Counter {
   private(set) var running = 0

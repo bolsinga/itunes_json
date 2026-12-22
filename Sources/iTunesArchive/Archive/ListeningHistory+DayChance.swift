@@ -7,78 +7,15 @@
 
 import Foundation
 
-/// How likely a day is to have a play of an artist or album (RFC 0008, Step 4).
-public struct ItemDayChance: Sendable, Hashable, Identifiable {
-  /// The index of the artist or album in its table of the history.
-  public var id: Int
-  public var title: String
-  /// For an album that is not a compilation.
-  public var artist: String?
-  /// The days of the window that have a dated play of the item.
-  public var days: Int
-  /// The chance, 0 to 1, that a day has a play of the item: the middle of the range.
-  public var chance: Double
-  /// The range of the chance, which holds it with the probability of `DayChances.level`. It is
-  /// widened by how much the weeks vary.
-  public var range: ClosedRange<Double>
-  /// How many times more the days with a play vary from week to week than independent days do, at
-  /// least 1.
-  public var dispersion: Double
-
-  public init(
-    id: Int, title: String, artist: String? = nil, days: Int, chance: Double,
-    range: ClosedRange<Double>, dispersion: Double = 1
-  ) {
-    self.id = id
-    self.title = title
-    self.artist = artist
-    self.days = days
-    self.chance = chance
-    self.range = range
-    self.dispersion = dispersion
-  }
-}
-
-/// The chance of a day with each of the artists or albums played on the most days.
-public struct DayChances: Sendable, Hashable {
-  public var subject: RankingSubject
-  /// The days that are counted, or nil when no day has plays with times. They start after the last
-  /// gap between snapshots of more than `ListeningHistory.daySnapshotGap` days, and end at the end
-  /// of the day of the last snapshot, or at the start of today when that is earlier.
-  public var window: DateInterval?
-  /// The days of the window.
-  public var days: Int
-  /// The share, 0 to 1, of the plays of the window that have no time. They are in no day, so they
-  /// are not counted.
-  public var undatedShare: Double
-  /// The probability that a range holds its chance.
-  public var level: Double
-  /// The items played on the most days, the most first. It is empty when the window has fewer
-  /// than `ListeningHistory.dayChanceMinimumDays` days.
-  public var items: [ItemDayChance]
-
-  public init(
-    subject: RankingSubject, window: DateInterval?, days: Int, undatedShare: Double = 0,
-    level: Double, items: [ItemDayChance]
-  ) {
-    self.subject = subject
-    self.window = window
-    self.days = days
-    self.undatedShare = undatedShare
-    self.level = level
-    self.items = items
-  }
-}
-
 extension ListeningHistory {
   /// The probability that the range of a chance holds it.
-  public static let dayChanceLevel = 0.95
+  static let dayChanceLevel = 0.95
   /// The most days apart that snapshots can be for the plays between them to have their days. A
   /// play that a snapshot did not catch before the song was played again has no time, and in a
   /// longer gap too many of them are missing from their days (RFC 0008, "Resolution").
-  public static let daySnapshotGap = 7
+  package static let daySnapshotGap = 7
   /// The fewest days that a chance is worked out from: four weeks, so that the weeks can vary.
-  public static let dayChanceMinimumDays = 28
+  package static let dayChanceMinimumDays = 28
 
   /// The days whose plays have times, in the time zone of the policy: from the end of the day of
   /// the last snapshot that ends a gap of more than `daySnapshotGap` days (or of the first
@@ -104,7 +41,7 @@ extension ListeningHistory {
   /// most days, over the days whose plays have times (`daysWithTimes(in:now:)`), or the last
   /// `days` of them. A day is midnight to midnight in the time zone of the policy. Ties of days go
   /// to the title, then to the index, so the order is always the same.
-  public func dayChances(
+  package func dayChances(
     by subject: RankingSubject, days: Int? = nil, limit: Int, now: Date = .now
   ) -> DayChances {
     let calendar = calendar

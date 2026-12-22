@@ -6,9 +6,9 @@
 //
 
 import Testing
-import iTunesArchive
 
 @testable import iTunes
+@testable import iTunesArchive
 
 let previousName = "A"
 let basicName = "B"

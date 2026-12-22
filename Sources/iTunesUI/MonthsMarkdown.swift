@@ -12,14 +12,14 @@ import iTunesArchive
 /// plays are in no month.
 ///
 ///     year.formatted(.markdown())
-public struct MonthsMarkdown: FormatStyle, Sendable {
-  public var locale: Locale
+struct MonthsMarkdown: FormatStyle, Sendable {
+  var locale: Locale
 
-  public init(locale: Locale = .current) {
+  init(locale: Locale = .current) {
     self.locale = locale
   }
 
-  public func format(_ year: YearMonths) -> String {
+  func format(_ year: YearMonths) -> String {
     let number = IntegerFormatStyle<Int>.number.locale(locale)
     let yearName = String(year.year)
     var lines = [
@@ -99,7 +99,7 @@ public struct MonthsMarkdown: FormatStyle, Sendable {
 }
 
 extension FormatStyle where Self == MonthsMarkdown {
-  public static func markdown(locale: Locale = .current) -> MonthsMarkdown {
+  static func markdown(locale: Locale = .current) -> MonthsMarkdown {
     MonthsMarkdown(locale: locale)
   }
 }

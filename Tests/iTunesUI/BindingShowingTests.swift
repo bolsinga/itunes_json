@@ -7,8 +7,8 @@
 
 import SwiftUI
 import Testing
-import iTunesArchive
 
+@testable import iTunesArchive
 @testable import iTunesUI
 
 @MainActor

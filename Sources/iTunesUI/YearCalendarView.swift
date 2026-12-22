@@ -9,7 +9,7 @@ import SwiftUI
 import iTunesArchive
 
 /// The days of a year as a calendar colored by plays (RFC 0008, Step 1).
-public struct YearCalendarView: View {
+struct YearCalendarView: View {
   /// A change of the start, of the archive or of the year reads again.
   private struct LoadID: Hashable {
     let policy: ListeningPolicy
@@ -30,7 +30,7 @@ public struct YearCalendarView: View {
   @State private var model: YearCalendarModel
   private let counts: ArchiveCounts?
 
-  public init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
+  init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
     _model = State(initialValue: YearCalendarModel(store: history))
     self.counts = counts
   }
@@ -39,7 +39,7 @@ public struct YearCalendarView: View {
     ListeningSettings.policy(sinceYear: sinceYear)
   }
 
-  public var body: some View {
+  var body: some View {
     YearCalendarContent(
       calendar: model.calendar, years: model.years, failure: model.failure,
       timeZone: policy.timeZone,

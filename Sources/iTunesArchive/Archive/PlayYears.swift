@@ -7,18 +7,18 @@
 
 import Foundation
 
-package struct PlayYears: ArchiveQuery {
+struct PlayYears: ArchiveQuery {
   private let timeZone: TimeZone
 
-  package init(timeZone: TimeZone = .current) {
+  init(timeZone: TimeZone = .current) {
     self.timeZone = timeZone
   }
 
-  package var sql: String { "SELECT MIN(date) AS first, MAX(date) AS last FROM plays" }
+  var sql: String { "SELECT MIN(date) AS first, MAX(date) AS last FROM plays" }
 
-  package var arguments: [String: Database.Value] { [:] }
+  var arguments: [String: Database.Value] { [:] }
 
-  package func decode(_ rows: [Database.Row]) throws -> [Int] {
+  func decode(_ rows: [Database.Row]) throws -> [Int] {
     guard let row = rows.first,
       let first = try row.optionalString("first")?.iso8601Date,
       let last = try row.optionalString("last")?.iso8601Date

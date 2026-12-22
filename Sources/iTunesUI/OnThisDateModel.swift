@@ -13,10 +13,10 @@ import iTunesArchive
 /// works out a date from it when the date is asked for.
 @Observable
 @MainActor
-public final class OnThisDateModel {
+final class OnThisDateModel {
   /// The years of the history, oldest first.
-  public private(set) var years: [DatePlays] = []
-  public private(set) var failure: String?
+  private(set) var years: [DatePlays] = []
+  private(set) var failure: String?
 
   private let store: ListeningHistoryStore
   /// What the years shown are of. Years of another source are not shown.
@@ -24,16 +24,16 @@ public final class OnThisDateModel {
   /// The number of the last call of `load`. A call that is not the last does not show its result.
   @ObservationIgnored private var latest = 0
 
-  public init(store: ListeningHistoryStore) {
+  init(store: ListeningHistoryStore) {
     self.store = store
   }
 
   /// How many artists, albums or songs a year has.
-  public nonisolated static let limit = 5
+  nonisolated static let limit = 5
 
   /// Shows what was played on the date, in the history of the policy and the archive.
   /// - Parameter counts: What the archive had when the plays were asked for.
-  public func load(
+  func load(
     policy: ListeningPolicy, counts: ArchiveCounts?, month: Int, day: Int, subject: RankingSubject
   ) async {
     latest += 1

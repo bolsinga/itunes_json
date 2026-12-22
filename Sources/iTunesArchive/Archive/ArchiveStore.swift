@@ -9,7 +9,7 @@ import Foundation
 
 /// Reads an archive file through one read-only connection, so a mistake in a query cannot change
 /// the archive. When a create replaces the file, the next question opens the new one.
-public actor ArchiveStore: ArchiveReading {
+package actor ArchiveStore: ArchiveReading {
   /// Which file is at a path. A create renames a new file over the old one, so the identity changes.
   private struct FileIdentity: Equatable {
     let device: UInt64
@@ -32,7 +32,7 @@ public actor ArchiveStore: ArchiveReading {
   private var checkedIdentity: FileIdentity?
 
   /// Throws when there is no archive at `file`.
-  public init(file: URL) throws {
+  package init(file: URL) throws {
     try self.init(file: file, timeZone: .current)
   }
 
@@ -87,11 +87,11 @@ public actor ArchiveStore: ArchiveReading {
     checkedIdentity = identity
   }
 
-  public func counts() async throws -> ArchiveCounts {
+  package func counts() async throws -> ArchiveCounts {
     try await run(Counts())
   }
 
-  public func top(
+  package func top(
     _ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, limit: Int
   ) async throws -> [RankedItem] {
     try await run(
@@ -99,13 +99,13 @@ public actor ArchiveStore: ArchiveReading {
         subject: subject, measure: measure, period: period, limit: limit, timeZone: timeZone))
   }
 
-  public func playYears() async throws -> [Int] {
+  package func playYears() async throws -> [Int] {
     try await run(PlayYears(timeZone: timeZone))
   }
 
   /// The years are the years of the plays and of the snapshots, read first, so a play added
   /// between the reads is left out until the next question.
-  public func playsPerYear() async throws -> [YearPlays] {
+  package func playsPerYear() async throws -> [YearPlays] {
     let snapshots = try await run(SnapshotsPerYear())
     let years = try await playYears() + snapshots.keys
     guard let first = years.min(), let last = years.max() else { return [] }
@@ -120,14 +120,14 @@ public actor ArchiveStore: ArchiveReading {
   /// The plays are read in one transaction. Reading the rows is on this actor, which is the one that
   /// has the connection, and making the columns from them is not, so a question can be answered
   /// meanwhile.
-  public func listeningHistory(policy: ListeningPolicy) async throws -> ListeningHistory {
+  package func listeningHistory(policy: ListeningPolicy) async throws -> ListeningHistory {
     let query = ListeningHistoryQuery(policy: policy)
     return try await query.history(from: try await read(query.statements))
   }
 
   /// The songs are read in one transaction, and the history is made from them off this actor, as
   /// for the plays.
-  public func additionsHistory(timeZone: TimeZone) async throws -> ListeningHistory {
+  package func additionsHistory(timeZone: TimeZone) async throws -> ListeningHistory {
     let query = AdditionsHistoryQuery(timeZone: timeZone)
     return try await query.history(from: try await read(query.statements))
   }
@@ -146,7 +146,7 @@ public actor ArchiveStore: ArchiveReading {
   }
 
   /// Closes the connection. A question after this opens it again.
-  public func close() async {
+  package func close() async {
     guard let connection else { return }
     self.connection = nil
     await connection.database.close()

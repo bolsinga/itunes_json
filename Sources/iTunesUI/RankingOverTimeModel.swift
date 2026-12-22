@@ -14,11 +14,11 @@ import iTunesArchive
 /// for.
 @Observable
 @MainActor
-public final class RankingOverTimeModel {
-  public private(set) var ranking: RankingOverTime?
+final class RankingOverTimeModel {
+  private(set) var ranking: RankingOverTime?
   /// The years that have a dated play, oldest first.
-  public private(set) var years: [Int] = []
-  public private(set) var failure: String?
+  private(set) var years: [Int] = []
+  private(set) var failure: String?
 
   private let store: ListeningHistoryStore
   /// What the ranking shown is of. A ranking of another source is not shown.
@@ -26,7 +26,7 @@ public final class RankingOverTimeModel {
   /// The number of the last call of `load`. A call that is not the last does not show its result.
   @ObservationIgnored private var latest = 0
 
-  public init(store: ListeningHistoryStore) {
+  init(store: ListeningHistoryStore) {
     self.store = store
   }
 
@@ -34,7 +34,7 @@ public final class RankingOverTimeModel {
   /// has no plays, it shows the newest year that has.
   /// - Parameter counts: What the archive had when the plays were asked for.
   /// - Parameter now: The time that is not over yet, for the year that is marked.
-  public func load(
+  func load(
     policy: ListeningPolicy, counts: ArchiveCounts?, subject: RankingSubject, limit: Int,
     scope: RankingScope = .years, now: Date = .now
   ) async {

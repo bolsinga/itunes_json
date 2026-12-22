@@ -11,7 +11,7 @@ import iTunesArchive
 
 /// The plays of a year, month by month (RFC 0008, Step 1): the dated ones, and when the settings
 /// ask for it, an estimate of the others (Step 2).
-public struct PlaysByMonthView: View {
+struct PlaysByMonthView: View {
   /// A change of the start, of the archive or of the year reads again.
   private struct LoadID: Hashable {
     let policy: ListeningPolicy
@@ -36,7 +36,7 @@ public struct PlaysByMonthView: View {
   @State private var model: PlaysByMonthModel
   private let counts: ArchiveCounts?
 
-  public init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
+  init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
     _model = State(initialValue: PlaysByMonthModel(store: history))
     self.counts = counts
   }
@@ -45,7 +45,7 @@ public struct PlaysByMonthView: View {
     ListeningSettings.policy(sinceYear: sinceYear)
   }
 
-  public var body: some View {
+  var body: some View {
     PlaysByMonthContent(
       year: model.year, years: model.years, busiestMonth: model.busiestMonth,
       failure: model.failure, timeZone: policy.timeZone,

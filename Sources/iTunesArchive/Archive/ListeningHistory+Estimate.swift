@@ -7,37 +7,6 @@
 
 import Foundation
 
-/// The plays of a year: the ones that have a time, and an estimate of the ones that do not (RFC
-/// 0008, Step 2).
-public struct YearEstimate: Sendable, Hashable, Identifiable, Codable {
-  public var year: Int
-  /// The plays that have a time and are in the year.
-  public var datedPlays: Int
-  /// The plays that have no time, spread over the time that they were played in, as far as it falls
-  /// in the year. It is a model, and not a count.
-  public var estimatedPlays: Double
-  /// The milliseconds of the dated plays, as the current duration of each song.
-  public var datedPlayTime: Int
-  /// The milliseconds of the estimated plays.
-  public var estimatedPlayTime: Double
-
-  public var id: Int { year }
-
-  public var totalPlays: Double { Double(datedPlays) + estimatedPlays }
-  public var totalPlayTime: Double { Double(datedPlayTime) + estimatedPlayTime }
-
-  public init(
-    year: Int, datedPlays: Int, estimatedPlays: Double, datedPlayTime: Int,
-    estimatedPlayTime: Double
-  ) {
-    self.year = year
-    self.datedPlays = datedPlays
-    self.estimatedPlays = estimatedPlays
-    self.datedPlayTime = datedPlayTime
-    self.estimatedPlayTime = estimatedPlayTime
-  }
-}
-
 /// Consecutive periods of time, such as the years or the months of a history, that a time or the
 /// span of an undated play is placed in.
 struct EstimateBuckets {
@@ -83,7 +52,7 @@ extension ListeningHistory {
   /// nil when the row has no undated plays, is carried from another song, has no start, or has a
   /// start that is not before its dated play (a play before the date added, or a count that was
   /// reset). The plays of such a row are put at its dated play.
-  public func undatedSpan(at row: Int) -> Range<Date>? {
+  func undatedSpan(at row: Int) -> Range<Date>? {
     spans(in: calendar)[row]
   }
 
@@ -130,7 +99,7 @@ extension ListeningHistory {
   /// undated play is spread evenly over the time of its row's span, so a row's plays add up to
   /// what it has, and the plays of a year are the dated ones and the parts of the others that
   /// fall in it.
-  public func estimatedYears() -> [YearEstimate] {
+  package func estimatedYears() -> [YearEstimate] {
     guard let firstDate = dates.first, let lastDate = dates.last else { return [] }
     let calendar = calendar
     let spans = spans(in: calendar)
@@ -180,7 +149,7 @@ extension ListeningHistory {
   /// row that has no span puts its plays in the month of its dated play. The months have the
   /// plays that have no time and so `undated` is 0.
   /// - Parameter now: The time that is not over yet. Its month is `partialMonth`.
-  public func estimatedMonthsByYear(now: Date = .now) -> [YearMonths] {
+  package func estimatedMonthsByYear(now: Date = .now) -> [YearMonths] {
     guard let firstDate = dates.first, let lastDate = dates.last else { return [] }
     let calendar = calendar
     let spans = spans(in: calendar)

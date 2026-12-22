@@ -12,7 +12,7 @@ extension AlbumIndex {
   /// them has the wrong number, which Music has to fix. Songs with the same name are the same
   /// track under more than one persistent ID, which is not this problem (see RFC 0005, "A track
   /// that is more than one song").
-  package var duplicateTrackNumberFindings: [AlbumFinding] {
+  var duplicateTrackNumberFindings: [AlbumFinding] {
     // The tracks of each album that have a number that another track of the album has. Most
     // albums have none, so the numbers are sorted in a buffer that is used again, and a group is
     // only made for a number that is there twice.
@@ -66,7 +66,7 @@ extension Array where Element == Track {
   /// them has the wrong number, which Music has to fix. Songs with the same name are the same
   /// track under more than one persistent ID, which is not this problem (see RFC 0005, "A track
   /// that is more than one song").
-  package var duplicateTrackNumberFindings: [AlbumFinding] {
+  var duplicateTrackNumberFindings: [AlbumFinding] {
     AlbumIndex(self).duplicateTrackNumberFindings
   }
 }

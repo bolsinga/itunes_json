@@ -13,13 +13,13 @@ import iTunesArchive
 /// year from it when the year is asked for.
 @Observable
 @MainActor
-public final class PlaysByMonthModel {
-  public private(set) var year: YearMonths?
+final class PlaysByMonthModel {
+  private(set) var year: YearMonths?
   /// The years that have a dated play, oldest first.
-  public private(set) var years: [Int] = []
+  private(set) var years: [Int] = []
   /// The most plays that a month of any year has, for an axis that is the same for every year.
-  public private(set) var busiestMonth = 0
-  public private(set) var failure: String?
+  private(set) var busiestMonth = 0
+  private(set) var failure: String?
 
   private let store: ListeningHistoryStore
   /// What the months shown are of. Months of another source are not shown.
@@ -29,7 +29,7 @@ public final class PlaysByMonthModel {
   /// The number of the last call of `load`. A call that is not the last does not show its result.
   @ObservationIgnored private var latest = 0
 
-  public init(store: ListeningHistoryStore) {
+  init(store: ListeningHistoryStore) {
     self.store = store
   }
 
@@ -42,7 +42,7 @@ public final class PlaysByMonthModel {
   ///   of the start, since the span of a play can start before it, and the years are every year that
   ///   has a play, dated or estimated.
   @discardableResult
-  public func load(
+  func load(
     policy: ListeningPolicy, counts: ArchiveCounts?, year: Int, now: Date = .now,
     estimate: Bool = false
   ) async -> Int {

@@ -12,11 +12,11 @@ import iTunesArchive
 /// The days of one year with their plays. It gets the listening history from the store, and works out a year from it when the year is asked for.
 @Observable
 @MainActor
-public final class YearCalendarModel {
-  public private(set) var calendar: YearCalendar?
+final class YearCalendarModel {
+  private(set) var calendar: YearCalendar?
   /// The years that have a dated play, oldest first.
-  public private(set) var years: [Int] = []
-  public private(set) var failure: String?
+  private(set) var years: [Int] = []
+  private(set) var failure: String?
 
   private let store: ListeningHistoryStore
   /// What the calendar shown is of. A calendar of another source is not shown.
@@ -24,7 +24,7 @@ public final class YearCalendarModel {
   /// The number of the last call of `load`. A call that is not the last does not show its result.
   @ObservationIgnored private var latest = 0
 
-  public init(store: ListeningHistoryStore) {
+  init(store: ListeningHistoryStore) {
     self.store = store
   }
 
@@ -32,7 +32,7 @@ public final class YearCalendarModel {
   /// plays is replaced by the newest year that has.
   /// - Parameter counts: What the archive had when the plays were asked for.
   /// - Parameter now: The time that is not over yet, for the day that is marked.
-  public func load(policy: ListeningPolicy, counts: ArchiveCounts?, year: Int, now: Date = .now)
+  func load(policy: ListeningPolicy, counts: ArchiveCounts?, year: Int, now: Date = .now)
     async
   {
     latest += 1
