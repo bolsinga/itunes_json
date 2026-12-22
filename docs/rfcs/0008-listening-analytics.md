@@ -1,6 +1,6 @@
 # RFC 0008: Listening Analytics
 
-Status: Draft (2026-12-08). Step 1 is built: `ListeningHistory`, the policy, the reader method, the shared store, and the charts (plays by month, on this date, most listened to over time by year and by month, a year by month, the year to date and the calendar). The estimate (Step 2) is built for the plays per year and the months, and not for the days. Step 3 is built: its analysis (`risingAndFalling`), its report (Changes), the baseline a year earlier and the long run (Drift). Step 4 is built: the chance of a day with its range (Chance), how much more likely than usual the weekdays, the months and the days after plays are, and the grid of the chance by weekday and month, for an artist or album. Step 5 has its fading built (Fading), and not its power law, its curves of falling quiet or its episodes. Step 6 is not built. Step 7 is built: its history of additions (`ListeningMeasure`, `additionsHistory(timeZone:)`), the Added report with its Years, Months, Calendar and On This Date, with the days added in bulk, and New music or old favorites. It depends on RFC 0005 (the archive), RFC 0006 (the `iTunesArchive` API) and RFC 0007 (the window).
+Status: Draft (2026-12-08). Step 1 is built: `ListeningHistory`, the policy, the reader method, the shared store, and the charts (plays by month, on this date, most listened to over time by year and by month, a year by month, the year to date and the calendar). The estimate (Step 2) is built for the plays per year and the months, and not for the days. Step 3 is built: its analysis (`risingAndFalling`), its report (Changes), the baseline a year earlier and the long run (Drift). Step 4 is built: the chance of a day with its range (Chance), how much more likely than usual the weekdays, the months and the days after plays are, and the grid of the chance by weekday and month, for an artist or album. Step 5 has its fading built (Fading), and not its curves of falling quiet or its episodes. Its power law was tried and dropped. Step 6 is not built. Step 7 is built: its history of additions (`ListeningMeasure`, `additionsHistory(timeZone:)`), the Added report with its Years, Months, Calendar and On This Date, with the days added in bulk, and New music or old favorites. It depends on RFC 0005 (the archive), RFC 0006 (the `iTunesArchive` API) and RFC 0007 (the window).
 
 ## Summary
 
@@ -308,7 +308,7 @@ The table is from before items played in few of their periods were left out. Wit
 **Goals.** How fast an album fades after it is added. Which albums fall and do not come back, which persist, and which are gone back to again and again.
 
 **How.**
-- **Fading.** The plays of an album each month are modeled as a floor it settles at plus a part that fades away: `b + a·exp(−t/τ)`, where `t` is the time since it was added. The half-life is `τ·ln 2`. The fit tries a range of half-lives and solves for the other two numbers at each, and the albums are fitted together so that one with few plays borrows from the others. When an album has too little history, the answer is "not known" with its range, and not a number. A slower power-law fade is fitted too, and the one that predicts the months that were held back better is shown.
+- **Fading.** The plays of an album each month are modeled as a floor it settles at plus a part that fades away: `b + a·exp(−t/τ)`, where `t` is the time since it was added. The half-life is `τ·ln 2`. The fit tries a range of half-lives and solves for the other two numbers at each, and the albums are fitted together so that one with few plays borrows from the others. When an album has too little history, the answer is "not known" with its range, and not a number. A slower power-law fade was tried beside it and dropped (below).
 - **Falling and not coming back.** An album counts as quiet after N months with no plays, and the curves are shown for several N, since one N is a choice. The Kaplan–Meier curve is the standard way to draw "how long until" when some albums are still being played and have not finished. An album added before the first snapshot starts at that snapshot and not at zero. A model of what goes with falling off (the first months' plays, the year it was added) is for later.
 - **Going back.** An episode is a run of months where an album is played far above its own usual amount, which is its median over the months that are not in an episode. The episodes of an album and the gaps between them sort albums into those that peak and do not return, those that stay, and those that return again and again. A list for each kind, and the time to come back.
 
@@ -326,11 +326,28 @@ Calibration, with a seed, on libraries of 60 albums whose half-lives are spread 
 
 The typical half-life is 3.5 to 4.5 months, the middle of 1 to 16, and the ranges are 3 to 25 times from end to end. What was tried and dropped: the profile likelihood alone (90% held), a Laplace correction (worse, and short), a prior of a grid by EM (too spiky), and the normal prior alone once the months varied more than Poisson (70% to 79% held).
 
+**The power law (tried and dropped).** The part that fades could instead fall as `1/(1 + t/h)`, which is halfway at `h` like halving, but at a third and not a quarter at `2h`, and ever more slowly after. It was built and fitted the same way as halving, with the same grid, prior and `k`, and the library chose between the two by holding months back: every third month of each album with at least 9 months was left out, both forms were fitted to the rest, and each scored the months left out by the log of their negative binomial probability, averaged over the album's posterior of the half-life. Both used the one `k` that halving gives. The power law was to be chosen when the total over the albums of its gain was more than twice its standard error, and halving, the simpler, kept otherwise.
+
+Picks of the power law, with a seed, out of 3 libraries of 200 albums whose half-lives are from 1 to 16 months:
+
+| What made the months | Noise of a month (gamma shape) | 30 months | 60 months |
+|---|---|---|---|
+| Halving | 1 | 0 | 0 |
+| Halving | 2 | 0 | 0 |
+| Halving | 1000 | 0 | 0 |
+| Power law | 1 | 0 | 0 |
+| Power law | 2 | 1 | 2 |
+| Power law | 1000 | 2 | 3 |
+
+So the test did not switch on halving months, and switched on a power law only when the months were long and not too noisy. With the power law fitted to power-law months, the ranges missed 1.9% to 5.0% of the half-lives (60 albums, 30 months), about as halving does. Also tried: holding back the last third of each album's months, which chose the power law for 1 of 12 libraries made with it, and a `k` for each form, which chose it for every library of noisy halving months.
+
+It was dropped because it showed nothing new. On a real library it kept halving, so every half-life, range and curve was the same and only a note said so, and it more than doubled the time to show the report (in a debug build, 4.4 seconds beside the 3.1 of the fit of 1,200 albums, or 1.8 with the test limited to the 300 most played). It is one choice for the whole library and cannot find albums that fade differently: one album's months are too noisy to tell the forms apart, and the albums the power law predicted better were near half by chance. The albums that do not fade as the others do, those that go quiet and those that come back, are for falling quiet and going back.
+
 The report is **Fading** in the picker of the reports (`FadingView`, `FadingModel`): "Albums added Jan 2020 – Jun 2022", the typical album ("A typical album's share of your listening falls halfway to where it settles in about 4 months."), and the 10, 20 or 40 most played albums, kept per window. A row has the album, "Halfway in about 4 months" or "Half-life not known", "Settles at about 20% of its start" or "Fades to almost nothing", "1,234 plays since Mar 2021", and a chart of its share each month with the fit dashed (`ShareSparkline`). The help and VoiceOver have the range. The notes say what the share is, that the albums are fitted together and when a half-life is not known, what the chart is, that a few ranges miss, how many albums are left out, and the plays that are estimated, with a warning above 25%. Copy and Export give a table of the albums.
 
 **Pull requests** ([#1102](https://github.com/bolsinga/itunes_json/issues/1102)).
 1. **Fading** (built): the half-life fitted with the albums together, its calibration, and the Fading report.
-2. **The power law**, fitted beside it and shown when it predicts held-back months better.
+2. **The power law** (dropped): fitted beside halving and tested on held-back months, it kept halving and found no albums of its own.
 3. **Falling quiet**: the Kaplan–Meier curves for several N.
 4. **Going back**: the episodes and the lists of each kind.
 
@@ -408,7 +425,7 @@ Throwaway programs for trying a method are kept out of the repository, and what 
 1. **Step 1.** First, `ListeningHistory`, the policy and the reader method (done). Then one chart per pull request, for the dated plays since the start of the window (2015 to begin with): plays by month (done), on this date (done), the most listened to over time by year (done) and by month (done), a year by month (done), the year to date (done), the calendar (done).
 2. **Step 2**, the estimate, its backtest and its setting, the plays per year and the months that use it (done). The estimate for the days, and the half-life option, are later.
 3. **Step 3**: `risingAndFalling` and its statistics (done), the report (done), the baseline a year earlier (done), the long run (done), and perhaps the decomposition (issue #1078). Then **Step 4**, with the statistics it needs.
-4. **Step 5**: the fading (done), then the power law, the Kaplan–Meier estimate and the episodes.
+4. **Step 5**: the fading (done), the power law (dropped), then the Kaplan–Meier estimate and the episodes.
 5. **Step 6**, sessions, which only needs the order of plays.
 6. What is not planned yet, if a step shows it is worth it.
 7. **Step 7**, the collection by date added, which needs only Step 1 and can go before or beside the steps above, since it has no estimate and no statistics.
@@ -425,6 +442,7 @@ RFCs 0006 and 0007 are changed when the reader gets its method and the window it
 - **Removed songs are counted** in the history of additions (Step 7), with no switch. A note says how many are no longer in the library.
 - **An album added over days counts at its earliest** (Step 7). On a real archive very few span more than a day, and none more than a year.
 - **Purchased tracks keep their latest date** (Step 7). On a real archive no re-download put an old song in a recent year.
+- **Albums fade by halving** (Step 5), with no power law. A test on held-back months kept halving on a real library, and a choice for the whole library cannot find the albums that fade differently.
 - **The day** is midnight to midnight to start with. A day that follows the listening is a later refinement (above).
 - **Only the dated play of a row is placed** (Step 1). The other plays of the row are counted and not placed until Step 2 estimates them. This is from the measure of the plays that are not dated (The data), where counting them at the last time makes a peak of a month of listening on one day.
 
