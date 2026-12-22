@@ -27,64 +27,19 @@ extension ListeningHistory {
   /// ended by `now` and by the end of the day of the last snapshot. The undated plays are spread
   /// in, as the long run does.
   package func albumFading(now: Date = .now) -> AlbumFading {
-    let calendar = calendar
     let level = Self.fadeLevel
-    let end = min(calendar.startOfDay(for: now), endOfLastSnapshot(in: calendar) ?? .distantFuture)
-    guard let historyStart = policy.since == .distantPast ? dates.first : policy.since,
-      historyStart < end
-    else { return AlbumFading(window: nil, level: level) }
-    var months = [Date]()
-    var month = calendar.dateInterval(of: .month, for: historyStart)?.start ?? historyStart
-    if month < historyStart, let next = calendar.date(byAdding: .month, value: 1, to: month) {
-      month = next
-    }
-    while let next = calendar.date(byAdding: .month, value: 1, to: month), next <= end {
-      months.append(month)
-      month = next
-    }
-    guard let first = months.first, months.count >= Self.fadeMinimumMonths else {
+    guard let counted = albumMonths(now: now, minimum: Self.fadeMinimumMonths) else {
       return AlbumFading(window: nil, level: level)
     }
-    let last = month
-    let window = DateInterval(start: first, end: last)
-
-    let albumCount = itemCount(of: .album)
-    let buckets = EstimateBuckets(starts: months + [last])
-    var plays = Array(repeating: [Double](repeating: 0, count: months.count), count: albumCount)
-    var estimated = Array(repeating: 0.0, count: albumCount)
-    var library = [Double](repeating: 0, count: months.count)
-    let spans = spans(in: calendar)
-    for row in firstRow(notBefore: first)..<count {
-      let album = key(of: songIndices[row], by: .album)
-      let inside = dates[row] < last
-      if inside {
-        let bucket = buckets.index(of: dates[row])
-        plays[album][bucket] += 1
-        library[bucket] += 1
-      }
-      let others = Double(self.plays[row] - 1)
-      guard others > 0 else { continue }
-      if let span = spans[row] {
-        buckets.spread(others, over: span) { bucket, share in
-          plays[album][bucket] += share
-          library[bucket] += share
-          estimated[album] += share
-        }
-      } else if inside {
-        let bucket = buckets.index(of: dates[row])
-        plays[album][bucket] += others
-        library[bucket] += others
-        estimated[album] += others
-      }
-    }
-
-    // When each album's first song was added.
-    var added = [Date?](repeating: nil, count: albumCount)
-    for song in songs.indices {
-      guard let date = songs[song].added else { continue }
-      let album = key(of: song, by: .album)
-      if added[album].map({ date < $0 }) ?? true { added[album] = date }
-    }
+    let buckets = counted.buckets
+    let plays = counted.plays
+    let estimated = counted.estimated
+    let library = counted.library
+    let added = counted.added
+    let window = counted.window
+    let first = window.start
+    let last = window.end
+    let albumCount = plays.count
 
     let monthLength = Self.daysPerMonth * 86_400
     var followed = [(album: Int, from: Int, months: FadeFit.Months, plays: Double)]()
@@ -100,7 +55,7 @@ extension ListeningHistory {
       let from = buckets.index(of: date)
       var fit = FadeFit.Months(plays: [], exposure: [], ages: [])
       var albumPlays = 0.0
-      for bucket in from..<months.count {
+      for bucket in from..<counted.count {
         let start = max(buckets.starts[bucket], date)
         let stop = buckets.starts[bucket + 1]
         let length = stop.timeIntervalSince(buckets.starts[bucket])
