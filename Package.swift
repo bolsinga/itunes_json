@@ -68,7 +68,7 @@ let package = Package(
   products: products,
   dependencies: [
     .package(url: "https://github.com/apple/swift-argument-parser", exact: "1.8.2"),
-    .package(url: "https://github.com/bolsinga/GitLibrary", exact: "3.0.2"),
+    .package(url: "https://github.com/bolsinga/GitLibrary", exact: "3.1.0"),
     .package(url: "https://github.com/bolsinga/PackageBuildInfo", exact: "3.0.1"),
     .package(url: "https://github.com/apple/swift-collections.git", exact: "1.7.1"),
     .package(url: "https://github.com/apple/swift-log", exact: "1.17.2"),

@@ -94,7 +94,7 @@ Sequence (`Git.backup` in `Git+Backup.swift`):
 3. Write the JSON atomically to `itunes.json`.
 4. `git add`, then `git diff`. The code treats a thrown error as "there are changes". The assumption is that GitLibrary's `diff()` throws when the staged diff is non-empty and returns when it is empty.
 5. Compute the name and commit or tag it (see below).
-6. `git push`, `git push --tags`, then `gc`. A remote must be configured, or the command fails after the local commit and tag already exist.
+6. `git push`, `git push --tags`, then `gc`. A remote must be configured, or the command fails after the local commit and tag already exist. A failed git command throws GitLibrary's `GitCommandError`, whose description has the command, its exit status and what git wrote to its standard error (from GitLibrary 3.1.0), so the log says why a push failed, such as `git push failed (push(128)): fatal: …`.
 
 ### Tag and commit format
 
