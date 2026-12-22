@@ -26,6 +26,7 @@ struct ReportsView: View {
     case returns
     case quiet
     case dayChance
+    case sessions
     case newOrOld
     case added
   }
@@ -67,6 +68,7 @@ struct ReportsView: View {
       case .returns: ReturnsView(history: history, counts: counts)
       case .quiet: QuietView(history: history, counts: counts)
       case .dayChance: DayChanceView(history: history, counts: counts)
+      case .sessions: SessionsView(history: history, counts: counts)
       case .newOrOld: NewOrOldView(history: history, counts: counts)
       case .added: AddedView(history: history, counts: counts)
       }
@@ -143,6 +145,10 @@ extension ReportsView.Report {
         "Chance", bundle: #bundle,
         comment:
           "The name of the report of how likely a day is to have a play of each artist or album.")
+    case .sessions:
+      LocalizedStringResource(
+        "Sessions", bundle: #bundle,
+        comment: "The name of the report of the sessions of songs played one after another.")
     case .newOrOld:
       LocalizedStringResource(
         "New or Old", bundle: #bundle,
