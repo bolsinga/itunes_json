@@ -12,26 +12,26 @@ import iTunesArchive
 /// each list, and the notes, in the words and numbers of `locale`.
 ///
 ///     ChangesMarkdown(limit: 10, timeZone: .current).format(changes)
-public struct ChangesMarkdown: FormatStyle, Sendable {
+struct ChangesMarkdown: FormatStyle, Sendable {
   /// How many of each list are in its table.
-  public var limit: Int
+  var limit: Int
   /// The zone of the days of the windows.
-  public var timeZone: TimeZone
-  public var locale: Locale
+  var timeZone: TimeZone
+  var locale: Locale
 
-  public init(limit: Int, timeZone: TimeZone, locale: Locale = .current) {
+  init(limit: Int, timeZone: TimeZone, locale: Locale = .current) {
     self.limit = limit
     self.timeZone = timeZone
     self.locale = locale
   }
 
-  public func locale(_ locale: Locale) -> Self {
+  func locale(_ locale: Locale) -> Self {
     var style = self
     style.locale = locale
     return style
   }
 
-  public func format(_ changes: RisingAndFalling) -> String {
+  func format(_ changes: RisingAndFalling) -> String {
     var lines = ["# \(ChangesWording.title(of: changes, timeZone: timeZone, locale: locale))"]
     if let warning = ChangesWording.warning(for: changes, locale: locale) {
       lines += ["", "**\(warning)**"]

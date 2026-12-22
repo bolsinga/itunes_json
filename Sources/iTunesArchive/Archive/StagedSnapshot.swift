@@ -10,7 +10,7 @@ import Foundation
 /// What of a snapshot is worked out from the snapshot alone: the reduction of its music for the
 /// catalog and its album findings. None of it reads the state, so it is worked out while the
 /// snapshots before it are applied. `ArchiveState.prepare` takes it from there.
-package struct StagedSnapshot: Sendable {
+struct StagedSnapshot: Sendable {
   let tag: String
   let reduction: CatalogReduction
   let albumFindings: [AlbumFinding]
@@ -24,7 +24,7 @@ package struct StagedSnapshot: Sendable {
   let snapshot: Tag<[Track]>?
 
   /// The findings are worked out one after the other.
-  package init(_ snapshot: Tag<[Track]>) {
+  init(_ snapshot: Tag<[Track]>) {
     let (reduction, incomplete) = Self.reduce(snapshot)
     self.init(
       snapshot, reduction: reduction, incomplete: incomplete,
@@ -33,7 +33,7 @@ package struct StagedSnapshot: Sendable {
   }
 
   /// The findings are worked out at the same time as one another.
-  package static func stage(_ snapshot: Tag<[Track]>, names: AlbumNameCache = AlbumNameCache())
+  static func stage(_ snapshot: Tag<[Track]>, names: AlbumNameCache = AlbumNameCache())
     async -> StagedSnapshot
   {
     let (reduction, incomplete) = reduce(snapshot)

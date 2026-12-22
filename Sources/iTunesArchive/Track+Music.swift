@@ -33,7 +33,7 @@ extension Track {
   /// Whether a kind of file can be music. It depends on the kind alone, and a missing kind and an
   /// empty one are the same here. Every library has a few kinds and many tracks, so a filter of
   /// many tracks works this out once for each kind (`Array<Track>.music`).
-  package static func isMusicKind(_ kind: String?) -> Bool {
+  static func isMusicKind(_ kind: String?) -> Bool {
     let kind: String = kind?.lowercased() ?? ""
     guard !kind.contains(" app") else { return false }
     guard !kind.contains("book") else { return false }

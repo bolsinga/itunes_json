@@ -16,24 +16,24 @@ extension ArchiveState {
   /// This is `prepare`, `fold` and `finish` one after the other. A caller that can do more than
   /// one thing at once stages the snapshots ahead (`StagedSnapshot`), which is all of `prepare`
   /// that does not read the state.
-  package mutating func apply(_ snapshot: Tag<[Track]>) -> SnapshotChanges {
+  mutating func apply(_ snapshot: Tag<[Track]>) -> SnapshotChanges {
     let prepared = prepare(snapshot)
     let folded = fold(prepared)
     return finish(prepared, folded, albumFindings: prepared.albumFindings)
   }
 
   /// What `prepare` leaves for `fold` and `finish`.
-  package struct PreparedSnapshot: Sendable {
+  struct PreparedSnapshot: Sendable {
     fileprivate let tag: String
-    package let reduction: CatalogReduction
+    let reduction: CatalogReduction
     /// Of the tracks of `reduction`.
-    package let albumFindings: [AlbumFinding]
+    let albumFindings: [AlbumFinding]
     /// Of the tracks of `reduction`.
-    package let catalog: CatalogRows
+    let catalog: CatalogRows
   }
 
   /// What `fold` leaves for `finish`.
-  package struct FoldedSnapshot {
+  struct FoldedSnapshot {
     fileprivate var folded: Folded
     fileprivate var dateAddedFindings: [(Finding, String)]
     fileprivate var newAdded: [DateRow]
@@ -44,12 +44,12 @@ extension ArchiveState {
 
   /// The first step of `apply`: the music of the snapshot, reduced to valid tracks, which the
   /// state has to say. The album findings are of the tracks it leaves.
-  package mutating func prepare(_ snapshot: Tag<[Track]>) -> PreparedSnapshot {
+  mutating func prepare(_ snapshot: Tag<[Track]>) -> PreparedSnapshot {
     prepare(StagedSnapshot(snapshot))
   }
 
   /// The first step of `apply` for a snapshot that is staged.
-  package mutating func prepare(_ staged: StagedSnapshot) -> PreparedSnapshot {
+  mutating func prepare(_ staged: StagedSnapshot) -> PreparedSnapshot {
     var reduction = staged.reduction
     var albumFindings = staged.albumFindings
     var catalog = staged.catalog
@@ -77,7 +77,7 @@ extension ArchiveState {
 
   /// The second step of `apply`: each valid track, in order, which is the work that changes the
   /// state. It does not read the album findings.
-  package mutating func fold(_ prepared: PreparedSnapshot) -> FoldedSnapshot {
+  mutating func fold(_ prepared: PreparedSnapshot) -> FoldedSnapshot {
     let tag = prepared.tag
     let reduction = prepared.reduction
 

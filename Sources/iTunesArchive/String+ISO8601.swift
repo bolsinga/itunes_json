@@ -18,7 +18,7 @@ extension String {
   ///
   /// A date that is written the way a snapshot writes it, `2024-10-25T17:02:56Z`, is read by hand,
   /// which is much faster than the style, and every other string is left to the style.
-  package var iso8601Date: Date? {
+  var iso8601Date: Date? {
     if let date = utf8.withContiguousStorageIfAvailable({ Self.iso8601Date(of: $0) }) ?? nil {
       return date
     }

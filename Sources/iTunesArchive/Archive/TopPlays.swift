@@ -7,14 +7,14 @@
 
 import Foundation
 
-package struct TopPlays: ArchiveQuery {
-  package let subject: RankingSubject
-  package let measure: RankingMeasure
-  package let limit: Int
+struct TopPlays: ArchiveQuery {
+  let subject: RankingSubject
+  let measure: RankingMeasure
+  let limit: Int
   /// The range of `plays.date` of a year.
   private let range: (lower: String, upper: String)?
 
-  package init(
+  init(
     subject: RankingSubject, measure: RankingMeasure = .plays, period: PlayPeriod, limit: Int,
     timeZone: TimeZone = .current
   ) throws {
@@ -29,7 +29,7 @@ package struct TopPlays: ArchiveQuery {
     }
   }
 
-  package var sql: String {
+  var sql: String {
     let (columns, joins, group): (String, String, String) =
       switch subject {
       case .artist:
@@ -71,7 +71,7 @@ package struct TopPlays: ArchiveQuery {
       """
   }
 
-  package var arguments: [String: Database.Value] {
+  var arguments: [String: Database.Value] {
     var arguments: [String: Database.Value] = ["limit": .integer(Int64(limit))]
     if let range {
       arguments["lower"] = .string(range.lower)
@@ -82,7 +82,7 @@ package struct TopPlays: ArchiveQuery {
 
   /// Every ranking breaks ties by name, then id, so the order is the same every time. The rank is
   /// the position.
-  package func decode(_ rows: [Database.Row]) throws -> [RankedItem] {
+  func decode(_ rows: [Database.Row]) throws -> [RankedItem] {
     try rows.enumerated().map { index, row in
       RankedItem(
         id: try row.int("id"), rank: index + 1, title: try row.string("title"),

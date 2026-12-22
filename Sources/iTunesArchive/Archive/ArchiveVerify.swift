@@ -8,20 +8,20 @@
 import Foundation
 
 /// How one table of an archive is different from the same table of a rebuild.
-package struct ArchiveDifference: Equatable, Sendable {
-  package let table: String
+struct ArchiveDifference: Equatable, Sendable {
+  let table: String
   /// The rows only the archive has.
-  package let onlyInArchive: Int
+  let onlyInArchive: Int
   /// The rows only the rebuild has.
-  package let onlyInRebuild: Int
+  let onlyInRebuild: Int
   /// A few of those rows.
-  package let examples: [String]
+  let examples: [String]
 }
 
-package struct ArchiveVerifyError: Error, CustomStringConvertible {
-  package let differences: [ArchiveDifference]
+struct ArchiveVerifyError: Error, CustomStringConvertible {
+  let differences: [ArchiveDifference]
 
-  package var description: String {
+  var description: String {
     (["The archive is not equal to a rebuild."]
       + differences.flatMap { difference in
         [
@@ -30,7 +30,7 @@ package struct ArchiveVerifyError: Error, CustomStringConvertible {
       }).joined(separator: "\n")
   }
 
-  package init(
+  init(
     differences: [ArchiveDifference]
   ) {
     self.differences = differences
@@ -41,7 +41,7 @@ extension Database {
   /// How the tables of this archive are different from the tables of the archive at `path`, which
   /// is a rebuild from the same snapshots. Every column is compared, the ids included. An archive
   /// that is equal to its rebuild has no differences.
-  package func archiveDifferences(rebuiltAt path: String, examples count: Int = 3) throws
+  func archiveDifferences(rebuiltAt path: String, examples count: Int = 3) throws
     -> [ArchiveDifference]
   {
     let attach = try prepare("ATTACH DATABASE ? AS rebuilt")

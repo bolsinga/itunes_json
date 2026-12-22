@@ -7,8 +7,8 @@
 
 import Foundation
 import Testing
-import iTunesArchive
 
+@testable import iTunesArchive
 @testable import iTunesUI
 
 struct ListeningSettingsTests {

@@ -14,7 +14,7 @@ extension Database {
   /// Most of it is in the tables. What is not is in `archivestate`: the findings that are not
   /// about a song and that the last snapshot had, and the required numbers of a song that has no
   /// row.
-  package func loadArchiveState() throws -> ArchiveState {
+  func loadArchiveState() throws -> ArchiveState {
     try transaction { db in try db.readState() }
   }
 }

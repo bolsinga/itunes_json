@@ -7,99 +7,6 @@
 
 import Foundation
 
-/// What a ranking is over: the years of the whole range, or the months of one year.
-public enum RankingScope: Sendable, Hashable {
-  case years
-  case months(year: Int)
-}
-
-/// A year of the range, or a month of a year, which is a period of a ranking.
-public struct RankingPeriod: Sendable, Hashable, Identifiable {
-  public var year: Int
-  /// 1 for January to 12 for December, or nil for a whole year.
-  public var month: Int?
-  /// 0 to 1. The plays that have no time are in no rank, so a period with a large share can rank
-  /// differently with all its plays.
-  public var undatedShare: Double
-
-  public var id: Int { year * 100 + (month ?? 0) }
-  /// Where the period is on the axis of its chart: the month of a month, the year of a year.
-  public var position: Int { month ?? year }
-
-  public init(year: Int, month: Int? = nil, undatedShare: Double) {
-    self.year = year
-    self.month = month
-    self.undatedShare = undatedShare
-  }
-}
-
-/// How an item ranked in one period.
-public struct PeriodRank: Sendable, Hashable, Identifiable {
-  public var year: Int
-  /// 1 for January to 12 for December, or nil for a whole year.
-  public var month: Int?
-  /// The place among all the items of the period, 1 for the most played, or nil when the item has
-  /// no dated play in it.
-  public var rank: Int?
-  /// The dated plays of the item in the period.
-  public var plays: Int
-
-  public var id: Int { year * 100 + (month ?? 0) }
-  public var position: Int { month ?? year }
-
-  public init(year: Int, month: Int? = nil, rank: Int?, plays: Int) {
-    self.year = year
-    self.month = month
-    self.rank = rank
-    self.plays = plays
-  }
-}
-
-/// An artist or album of the most played of the range, and where it ranked in each period.
-public struct RankedOverTime: Sendable, Hashable, Identifiable {
-  /// The index of the artist or album in its table of the history.
-  public var id: Int
-  public var title: String
-  /// For an album that is not a compilation.
-  public var artist: String?
-  /// The dated plays over the whole range.
-  public var totalPlays: Int
-  /// One for each of `RankingOverTime.periods`, oldest first.
-  public var ranks: [PeriodRank]
-
-  public init(id: Int, title: String, artist: String?, totalPlays: Int, ranks: [PeriodRank]) {
-    self.id = id
-    self.title = title
-    self.artist = artist
-    self.totalPlays = totalPlays
-    self.ranks = ranks
-  }
-}
-
-/// The most played artists or albums of the range, and the place each had in each period.
-public struct RankingOverTime: Sendable, Hashable {
-  public var subject: RankingSubject
-  public var scope: RankingScope
-  /// Every year from the first with a dated play to the last, or the 12 months of the year,
-  /// oldest first.
-  public var periods: [RankingPeriod]
-  /// The most played of the range, the most first.
-  public var items: [RankedOverTime]
-  /// The last period, when it is not over yet.
-  public var partialPeriod: RankingPeriod?
-
-  public init(
-    subject: RankingSubject, scope: RankingScope = .years, periods: [RankingPeriod],
-    items: [RankedOverTime], partialPeriod: RankingPeriod?
-  ) {
-    self.subject = subject
-    self.scope = scope
-    self.periods = periods
-    self.items = items
-    self.partialPeriod = partialPeriod
-  }
-}
-
 extension ListeningHistory {
   /// The `limit` most played artists or albums of the range, with the place of each among all the
   /// artists or albums of each period. Only the dated plays are counted. Equal plays are ordered
@@ -107,7 +14,7 @@ extension ListeningHistory {
   /// - Parameter scope: The years of the whole range, where the most played are those of the
   ///   whole range, or the 12 months of a year, where they are those of the year.
   /// - Parameter now: The time that is not over yet. The period that it is in is `partialPeriod`.
-  public func rankingOverTime(
+  package func rankingOverTime(
     by subject: RankingSubject, limit: Int, scope: RankingScope = .years, now: Date = .now
   ) -> RankingOverTime {
     let calendar = calendar
@@ -197,7 +104,7 @@ extension ListeningHistory {
     }
   }
 
-  func key(of song: Int, by subject: RankingSubject) -> Int {
+  package func key(of song: Int, by subject: RankingSubject) -> Int {
     switch subject {
     case .artist: songs[song].artist
     case .album: songs[song].album

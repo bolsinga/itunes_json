@@ -14,16 +14,16 @@ import iTunesArchive
 /// out the years from it.
 @Observable
 @MainActor
-public final class AddedModel {
+final class AddedModel {
   /// The years from the first song added to the last, oldest first.
-  public private(set) var years: [YearAdditions] = []
+  private(set) var years: [YearAdditions] = []
   /// The songs added this year so far, and by this date last year.
-  public private(set) var soFar: AdditionsSoFar?
+  private(set) var soFar: AdditionsSoFar?
   /// The songs counted that are no longer in the library.
-  public private(set) var gone = 0
+  private(set) var gone = 0
   /// The measure of the history that is shown, which the words come from. It is nil until one is.
-  public private(set) var measure: ListeningMeasure?
-  public private(set) var failure: String?
+  private(set) var measure: ListeningMeasure?
+  private(set) var failure: String?
 
   private let store: ListeningHistoryStore
   /// What the years shown are of. Years of another source are not shown.
@@ -31,7 +31,7 @@ public final class AddedModel {
   /// The number of the last call of `load`. A call that is not the last does not show its result.
   @ObservationIgnored private var latest = 0
 
-  public init(store: ListeningHistoryStore) {
+  init(store: ListeningHistoryStore) {
     self.store = store
   }
 
@@ -39,7 +39,7 @@ public final class AddedModel {
   /// of the policy is not used.
   /// - Parameter counts: What the archive had when the songs were asked for.
   /// - Parameter now: The time that "so far this year" is until.
-  public func load(policy: ListeningPolicy, counts: ArchiveCounts?, now: Date = .now) async {
+  func load(policy: ListeningPolicy, counts: ArchiveCounts?, now: Date = .now) async {
     latest += 1
     let call = latest
     let source = ListeningHistoryStore.Source(

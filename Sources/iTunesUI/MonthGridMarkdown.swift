@@ -13,15 +13,15 @@ import iTunesArchive
 /// all of the items in each month, and says how many plays are in no month.
 ///
 ///     grid.formatted(.markdown())
-public struct MonthGridMarkdown: FormatStyle, Sendable {
+struct MonthGridMarkdown: FormatStyle, Sendable {
   /// The language of the names of the months.
-  public var locale: Locale
+  var locale: Locale
 
-  public init(locale: Locale = .current) {
+  init(locale: Locale = .current) {
     self.locale = locale
   }
 
-  public func format(_ grid: MonthGrid) -> String {
+  func format(_ grid: MonthGrid) -> String {
     let count = grid.rows.count
     let year = String(grid.year)
     let title =
@@ -65,7 +65,7 @@ public struct MonthGridMarkdown: FormatStyle, Sendable {
 }
 
 extension FormatStyle where Self == MonthGridMarkdown {
-  public static func markdown(locale: Locale = .current) -> MonthGridMarkdown {
+  static func markdown(locale: Locale = .current) -> MonthGridMarkdown {
     MonthGridMarkdown(locale: locale)
   }
 }

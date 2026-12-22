@@ -12,15 +12,15 @@ import iTunesArchive
 /// the newest year first, with a note for each year that is not through the day yet or counts fewer plays.
 ///
 ///     years.formatted(.markdown())
-public struct YearsToDateMarkdown: FormatStyle, Sendable {
+struct YearsToDateMarkdown: FormatStyle, Sendable {
   /// The language of the names of the months.
-  public var locale: Locale
+  var locale: Locale
 
-  public init(locale: Locale = .current) {
+  init(locale: Locale = .current) {
     self.locale = locale
   }
 
-  public func format(_ result: YearsToDate) -> String {
+  func format(_ result: YearsToDate) -> String {
     var lines = ["# \(result.title(locale: locale))"]
     guard !result.years.isEmpty else { return lines[0] }
     lines.append("")
@@ -75,7 +75,7 @@ public struct YearsToDateMarkdown: FormatStyle, Sendable {
 }
 
 extension FormatStyle where Self == YearsToDateMarkdown {
-  public static func markdown(locale: Locale = .current) -> YearsToDateMarkdown {
+  static func markdown(locale: Locale = .current) -> YearsToDateMarkdown {
     YearsToDateMarkdown(locale: locale)
   }
 }

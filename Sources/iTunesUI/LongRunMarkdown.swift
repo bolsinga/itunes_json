@@ -12,26 +12,26 @@ import iTunesArchive
 /// heading, a table for each list, and the notes, in the words and numbers of `locale`.
 ///
 ///     LongRunMarkdown(limit: 10, timeZone: .current).format(longRun)
-public struct LongRunMarkdown: FormatStyle, Sendable {
+struct LongRunMarkdown: FormatStyle, Sendable {
   /// How many of each list are in its table.
-  public var limit: Int
+  var limit: Int
   /// The zone of the periods.
-  public var timeZone: TimeZone
-  public var locale: Locale
+  var timeZone: TimeZone
+  var locale: Locale
 
-  public init(limit: Int, timeZone: TimeZone, locale: Locale = .current) {
+  init(limit: Int, timeZone: TimeZone, locale: Locale = .current) {
     self.limit = limit
     self.timeZone = timeZone
     self.locale = locale
   }
 
-  public func locale(_ locale: Locale) -> Self {
+  func locale(_ locale: Locale) -> Self {
     var style = self
     style.locale = locale
     return style
   }
 
-  public func format(_ longRun: LongRun) -> String {
+  func format(_ longRun: LongRun) -> String {
     var lines = ["# \(LongRunWording.title(of: longRun, timeZone: timeZone, locale: locale))"]
     if let warning = LongRunWording.warning(for: longRun, locale: locale) {
       lines += ["", "**\(warning)**"]

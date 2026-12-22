@@ -7,52 +7,13 @@
 
 import Foundation
 
-/// An album of the songs added on a date, and how many of its songs were (RFC 0008, Step 7).
-public struct AddedAlbum: Sendable, Hashable, Identifiable {
-  /// The index of the album in the albums of the history.
-  public var id: Int
-  public var title: String
-  /// The artist of an album that is not a compilation.
-  public var artist: String?
-  public var songs: Int
-
-  public init(id: Int, title: String, artist: String? = nil, songs: Int) {
-    self.id = id
-    self.title = title
-    self.artist = artist
-    self.songs = songs
-  }
-}
-
-/// The songs added on a date of one year, and the albums they are on.
-public struct DateAdditions: Sendable, Hashable, Identifiable {
-  public var year: Int
-  public var songs: Int
-  /// How many albums the songs are on, which can be more than `albums` has.
-  public var albumCount: Int
-  /// The albums with the most songs added, the most first.
-  public var albums: [AddedAlbum]
-  /// Whether the date was a day added in bulk (`ListeningHistory.bulkDays()`).
-  public var bulk: Bool
-
-  public var id: Int { year }
-
-  public init(year: Int, songs: Int, albumCount: Int, albums: [AddedAlbum], bulk: Bool = false) {
-    self.year = year
-    self.songs = songs
-    self.albumCount = albumCount
-    self.albums = albums
-    self.bulk = bulk
-  }
-}
-
 extension ListeningHistory {
   /// The songs added on a month and day in each year, oldest year first, for the years that added
   /// any on it. A day is in the time zone of the policy. Each row of a history of
   /// `ListeningMeasure.additions` is a song.
   /// - Parameter limit: How many albums a year has. Ties go to the title, then to the index, so
   ///   the order is the same every time.
-  public func addedOn(month: Int, day: Int, limit: Int) -> [DateAdditions] {
+  package func addedOn(month: Int, day: Int, limit: Int) -> [DateAdditions] {
     guard let first = years.first, let last = years.last else { return [] }
     let calendar = calendar
     let bulk = Set(bulkDays().map(\.day))

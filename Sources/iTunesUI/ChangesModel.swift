@@ -14,11 +14,11 @@ import iTunesArchive
 /// when they are asked for.
 @Observable
 @MainActor
-public final class ChangesModel {
-  public private(set) var changes: RisingAndFalling?
-  public private(set) var failure: String?
+final class ChangesModel {
+  private(set) var changes: RisingAndFalling?
+  private(set) var failure: String?
   /// The years that have a dated play, oldest first, which the windows can end with.
-  public private(set) var years: [Int] = []
+  private(set) var years: [Int] = []
 
   private let store: ListeningHistoryStore
   /// What the changes shown are of. Changes of another source are not shown.
@@ -26,7 +26,7 @@ public final class ChangesModel {
   /// The number of the last call of `load`. A call that is not the last does not show its result.
   @ObservationIgnored private var latest = 0
 
-  public init(store: ListeningHistoryStore) {
+  init(store: ListeningHistoryStore) {
     self.store = store
   }
 
@@ -35,7 +35,7 @@ public final class ChangesModel {
   /// - Parameter counts: What the archive had when the plays were asked for.
   /// - Parameter ending: The day after the windows, or nil for today. It can be any day.
   /// - Parameter now: Today. The windows end no later than the start of its day.
-  public func load(
+  func load(
     policy: ListeningPolicy, counts: ArchiveCounts?, subject: RankingSubject, days: Int,
     against baseline: ChangeBaseline = .daysBefore, ending: Date? = nil, now: Date = .now
   ) async {

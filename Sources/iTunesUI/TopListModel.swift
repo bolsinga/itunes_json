@@ -11,21 +11,21 @@ import iTunesArchive
 /// The ranked items of an archive for a selection, and the years there are plays in.
 @Observable
 @MainActor
-public final class TopListModel {
-  public private(set) var items: [RankedItem] = []
-  public private(set) var years: [Int] = []
-  public private(set) var failure: String?
+final class TopListModel {
+  private(set) var items: [RankedItem] = []
+  private(set) var years: [Int] = []
+  private(set) var failure: String?
 
   private let reader: any ArchiveReading
 
-  public init(reader: any ArchiveReading) {
+  init(reader: any ArchiveReading) {
     self.reader = reader
   }
 
   /// Reads the years and then the items. Returns the selection with a year that has no plays
   /// replaced by all time, and shows the items of that one.
   @discardableResult
-  public func load(_ selection: TopListSelection) async -> TopListSelection {
+  func load(_ selection: TopListSelection) async -> TopListSelection {
     do {
       let years = try await reader.playYears()
       let valid = selection.valid(in: years)

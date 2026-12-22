@@ -11,7 +11,7 @@ package struct SortableName: Codable, Equatable, Hashable, Sendable {
   package let name: String
   package let sorted: String
 
-  package init(name: String = "", sorted: String = "") {
+  init(name: String = "", sorted: String = "") {
     self.name = name
     self.sorted = (name != sorted) ? sorted : ""
   }

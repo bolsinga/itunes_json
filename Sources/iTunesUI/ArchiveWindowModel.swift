@@ -14,7 +14,7 @@ import iTunesArchive
 @Observable
 @MainActor
 public final class ArchiveWindowModel {
-  public private(set) var state: ArchiveWindowState = .noDatabase
+  private(set) var state: ArchiveWindowState = .noDatabase
 
   private let file: URL
   private let maintainer: (any ArchiveMaintaining)?
@@ -26,9 +26,17 @@ public final class ArchiveWindowModel {
   ///   - file: The archive database. It may not be there yet.
   ///   - maintainer: Makes the archive. A host that ships its own database has none, and the
   ///     model can only open and show.
-  public init(
+  public convenience init(file: URL, maintainer: (any ArchiveMaintaining)? = nil) {
+    self.init(file: file, maintainer: maintainer) { try ArchiveStore(file: $0) }
+  }
+
+  /// - Parameters:
+  ///   - file: The archive database. It may not be there yet.
+  ///   - maintainer: Makes the archive, or nil to only open and show.
+  ///   - open: Opens the archive at a file.
+  init(
     file: URL, maintainer: (any ArchiveMaintaining)? = nil,
-    open: @escaping @Sendable (URL) throws -> any ArchiveReading = { try ArchiveStore(file: $0) }
+    open: @escaping @Sendable (URL) throws -> any ArchiveReading
   ) {
     self.file = file
     self.maintainer = maintainer
@@ -36,7 +44,7 @@ public final class ArchiveWindowModel {
   }
 
   /// The archive to ask for more than the counts, once it opens.
-  public var archive: (any ArchiveReading)? { reader }
+  var archive: (any ArchiveReading)? { reader }
 
   public var isWorking: Bool {
     switch state {

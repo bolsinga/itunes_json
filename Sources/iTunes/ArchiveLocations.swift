@@ -11,11 +11,11 @@ import iTunesArchive
 /// What a host needs to make an archive from a git repository, without the commands.
 public enum ArchiveLocations {
   /// Why a directory is not a repository of snapshots.
-  public enum RepositoryProblem: Error, Equatable, CustomStringConvertible {
+  enum RepositoryProblem: Error, Equatable, CustomStringConvertible {
     case notGitRepository
     case noSnapshots
 
-    public var description: String {
+    var description: String {
       switch self {
       case .notGitRepository: "Not a git repository"
       case .noSnapshots: "No snapshots found"

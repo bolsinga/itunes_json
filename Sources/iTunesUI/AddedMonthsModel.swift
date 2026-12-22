@@ -14,11 +14,11 @@ import iTunesArchive
 /// and works out a year from it when the year is asked for.
 @Observable
 @MainActor
-public final class AddedMonthsModel {
-  public private(set) var months: AddedMonths?
+final class AddedMonthsModel {
+  private(set) var months: AddedMonths?
   /// The years that songs were added in, oldest first.
-  public private(set) var years: [Int] = []
-  public private(set) var failure: String?
+  private(set) var years: [Int] = []
+  private(set) var failure: String?
 
   private let store: ListeningHistoryStore
   /// What the months shown are of. Months of another source are not shown.
@@ -26,7 +26,7 @@ public final class AddedMonthsModel {
   /// The number of the last call of `load`. A call that is not the last does not show its result.
   @ObservationIgnored private var latest = 0
 
-  public init(store: ListeningHistoryStore) {
+  init(store: ListeningHistoryStore) {
     self.store = store
   }
 
@@ -35,7 +35,7 @@ public final class AddedMonthsModel {
   /// policy is not used.
   /// - Parameter counts: What the archive had when the songs were asked for.
   /// - Parameter now: The time that is not over yet, for the month that is marked.
-  public func load(policy: ListeningPolicy, counts: ArchiveCounts?, year: Int, now: Date = .now)
+  func load(policy: ListeningPolicy, counts: ArchiveCounts?, year: Int, now: Date = .now)
     async
   {
     latest += 1

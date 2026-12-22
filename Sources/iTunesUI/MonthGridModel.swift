@@ -13,11 +13,11 @@ import iTunesArchive
 /// from the store, and works out a year from it when the year is asked for.
 @Observable
 @MainActor
-public final class MonthGridModel {
-  public private(set) var grid: MonthGrid?
+final class MonthGridModel {
+  private(set) var grid: MonthGrid?
   /// The years that have a dated play, oldest first.
-  public private(set) var years: [Int] = []
-  public private(set) var failure: String?
+  private(set) var years: [Int] = []
+  private(set) var failure: String?
 
   private let store: ListeningHistoryStore
   /// What the grid shown is of. A grid of another source is not shown.
@@ -25,7 +25,7 @@ public final class MonthGridModel {
   /// The number of the last call of `load`. A call that is not the last does not show its result.
   @ObservationIgnored private var latest = 0
 
-  public init(store: ListeningHistoryStore) {
+  init(store: ListeningHistoryStore) {
     self.store = store
   }
 
@@ -33,7 +33,7 @@ public final class MonthGridModel {
   /// plays is replaced by the newest year that has.
   /// - Parameter counts: What the archive had when the plays were asked for.
   /// - Parameter now: The time that is not over yet, for the month that is marked.
-  public func load(
+  func load(
     policy: ListeningPolicy, counts: ArchiveCounts?, year: Int, subject: RankingSubject,
     limit: Int, now: Date = .now
   ) async {

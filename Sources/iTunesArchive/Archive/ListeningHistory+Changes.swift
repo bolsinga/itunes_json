@@ -7,119 +7,15 @@
 
 import Foundation
 
-/// How an artist or album was played lately against before, as shares of all the plays of each
-/// window (RFC 0008, Step 3).
-public struct ItemChange: Sendable, Hashable, Identifiable {
-  /// The index of the artist or album in its table of the history.
-  public var id: Int
-  public var title: String
-  /// For an album that is not a compilation.
-  public var artist: String?
-  /// The plays of the item before and lately. The plays that have no time are spread over the time
-  /// they were played in (Step 2), so these can be fractions of a play.
-  public var before: Double
-  public var lately: Double
-  /// How many times its share of the plays lately is its share before: the middle of the range.
-  public var ratio: Double
-  /// The range of the ratio, which holds it with the probability of `RisingAndFalling.level`.
-  public var range: ClosedRange<Double>
-
-  public init(
-    id: Int, title: String, artist: String?, before: Double, lately: Double, ratio: Double,
-    range: ClosedRange<Double>
-  ) {
-    self.id = id
-    self.title = title
-    self.artist = artist
-    self.before = before
-    self.lately = lately
-    self.ratio = ratio
-    self.range = range
-  }
-}
-
-/// What the plays lately are compared with (RFC 0008, Step 3).
-public enum ChangeBaseline: String, Sendable, Hashable, CaseIterable {
-  /// The same number of days just before.
-  case daysBefore
-  /// The same days a year earlier.
-  case yearEarlier
-}
-
-/// The artists or albums that are played clearly more, or clearly less, lately than before.
-public struct RisingAndFalling: Sendable, Hashable {
-  public var subject: RankingSubject
-  /// What the plays lately are compared with.
-  public var baseline: ChangeBaseline
-  /// The days of the baseline, and the same number of days lately. Lately ends at the start of
-  /// today, or at the end of the day of the last snapshot when that is earlier, since plays after
-  /// it are not known yet. The baseline is the days just before, or the same days a year earlier.
-  public var before: DateInterval
-  public var lately: DateInterval
-  /// Whether the window before starts before the history does, so that its plays are too few and
-  /// everything would look like it rose. Nothing is rising or falling then.
-  public var isTruncated: Bool
-  /// Whether the snapshots around the days a year earlier are too far apart for the plays that
-  /// have no time to be spread well into them. Nothing is rising or falling then.
-  public var isSparse: Bool
-  /// How many times more the plays vary than if each were independent of the others, as an
-  /// album played through does: the Pearson χ² of the dated plays of each item on each day, over
-  /// its degrees of freedom, and at least 1. The plays are divided by it before they are compared.
-  public var dispersion: Double
-  /// The plays of the library in each window.
-  public var beforePlays: Double
-  public var latelyPlays: Double
-  /// The share, 0 to 1, of the plays of both windows that have no time and were spread into them.
-  public var estimatedShare: Double
-  /// What a typical item plays like, fitted from the window before. nil when a window has no plays,
-  /// and then nothing is rising or falling.
-  public var prior: GammaPrior?
-  /// The probability that a range holds its ratio.
-  public var level: Double
-  /// The items whose whole range is above 1, the clearest first: by the low end of the range.
-  public var rising: [ItemChange]
-  /// The items whose whole range is below 1, the clearest first: by the high end of the range.
-  public var falling: [ItemChange]
-  /// The items whose ratio is above or below 1, but whose range has 1 in it, so there are too few
-  /// plays to be sure.
-  public var unsureRising: Int
-  public var unsureFalling: Int
-
-  public init(
-    subject: RankingSubject, baseline: ChangeBaseline = .daysBefore, before: DateInterval,
-    lately: DateInterval, isTruncated: Bool = false, isSparse: Bool = false,
-    dispersion: Double = 1, beforePlays: Double,
-    latelyPlays: Double, estimatedShare: Double, prior: GammaPrior?, level: Double,
-    rising: [ItemChange], falling: [ItemChange], unsureRising: Int, unsureFalling: Int
-  ) {
-    self.subject = subject
-    self.baseline = baseline
-    self.before = before
-    self.lately = lately
-    self.isTruncated = isTruncated
-    self.isSparse = isSparse
-    self.dispersion = dispersion
-    self.beforePlays = beforePlays
-    self.latelyPlays = latelyPlays
-    self.estimatedShare = estimatedShare
-    self.prior = prior
-    self.level = level
-    self.rising = rising
-    self.falling = falling
-    self.unsureRising = unsureRising
-    self.unsureFalling = unsureFalling
-  }
-}
-
 extension ListeningHistory {
   /// The probability that the range of a change holds its ratio. A 90% range lists several percent
   /// of the items that did not change, which is tens of artists in a large library (RFC 0008,
   /// Step 3).
-  public static let changeLevel = 0.99
+  static let changeLevel = 0.99
 
   /// The most days apart that the snapshots around the days a year earlier can be. Past it, the
   /// plays that have no time are spread too thinly to compare (RFC 0008, Step 3).
-  public static let yearEarlierSnapshotGap = 35
+  package static let yearEarlierSnapshotGap = 35
 
   /// The artists or albums whose share of the plays is clearly higher, or clearly lower, in the
   /// last `days` days than in the `days` days before. Both windows end at the start of the day of
@@ -143,7 +39,7 @@ extension ListeningHistory {
   /// Plays come in runs, such as an album played through, so they vary far more than independent
   /// plays would, and a range for independent plays is much too narrow. The plays are divided by
   /// their dispersion before they are compared, which widens every range by its square root.
-  public func risingAndFalling(
+  package func risingAndFalling(
     by subject: RankingSubject, days: Int, against baseline: ChangeBaseline = .daysBefore,
     ending: Date? = nil, now: Date = .now
   ) -> RisingAndFalling {

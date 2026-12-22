@@ -9,7 +9,7 @@ import SwiftUI
 import iTunesArchive
 
 /// The artists or albums that you drifted away from, or toward, over the years (RFC 0008, Step 3).
-public struct LongRunView: View {
+struct LongRunView: View {
   /// A change of the start, of the archive or of what is asked works the trends out again. The
   /// limit only cuts the lists, so it does not.
   private struct LoadID: Hashable {
@@ -36,8 +36,8 @@ public struct LongRunView: View {
   @Environment(\.locale) private var locale
 
   /// The colors of the lists and their charts, unless others are given.
-  public static let defaultAwayColor = Color.orange
-  public static let defaultTowardColor = Color.blue
+  static let defaultAwayColor = Color.orange
+  static let defaultTowardColor = Color.blue
 
   @State private var model: LongRunModel
   private let counts: ArchiveCounts?
@@ -46,7 +46,7 @@ public struct LongRunView: View {
 
   /// - Parameter awayColor: The color of what you drifted away from.
   /// - Parameter towardColor: The color of what you drifted toward.
-  public init(
+  init(
     history: ListeningHistoryStore, counts: ArchiveCounts? = nil,
     awayColor: Color = LongRunView.defaultAwayColor,
     towardColor: Color = LongRunView.defaultTowardColor
@@ -71,7 +71,7 @@ public struct LongRunView: View {
   private var shownAtLeast: Int { LongRunContent.validAtLeast(atLeast, periods: knownPeriods) }
   private var shownLimit: Int { LongRunContent.validLimit(limit) }
 
-  public var body: some View {
+  var body: some View {
     LongRunContent(
       longRun: model.longRun, failure: model.failure, limit: shownLimit,
       timeZone: policy.timeZone,

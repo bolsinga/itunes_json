@@ -9,7 +9,7 @@ import SwiftUI
 import iTunesArchive
 
 /// The reports of an archive, one at a time.
-public struct ReportsView: View {
+struct ReportsView: View {
   /// What a report is called and stored as.
   enum Report: String, CaseIterable {
     case top
@@ -36,13 +36,13 @@ public struct ReportsView: View {
   /// The listening history, which the reports that use it share.
   @State private var history: ListeningHistoryStore
 
-  public init(reader: any ArchiveReading, counts: ArchiveCounts? = nil) {
+  init(reader: any ArchiveReading, counts: ArchiveCounts? = nil) {
     self.reader = reader
     self.counts = counts
     _history = State(initialValue: ListeningHistoryStore(reader: reader))
   }
 
-  public var body: some View {
+  var body: some View {
     VStack(spacing: 8) {
       // The reports are side by side when they fit, and a menu when the window is narrow.
       ViewThatFits(in: .horizontal) {

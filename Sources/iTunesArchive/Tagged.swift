@@ -7,6 +7,6 @@
 
 import Foundation
 
-package protocol Tagged {
+protocol Tagged {
   var tag: String { get }
 }

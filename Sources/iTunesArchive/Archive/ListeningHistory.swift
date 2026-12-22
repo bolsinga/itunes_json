@@ -7,15 +7,6 @@
 
 import Foundation
 
-/// What the rows of a `ListeningHistory` are (RFC 0008, Step 7).
-public enum ListeningMeasure: String, Sendable, Hashable, CaseIterable {
-  /// A row is plays of a song.
-  case plays
-  /// A row is a song that was added to the library, at the date it was added, with one play. The
-  /// analyses of the plays work on it as they are, and count songs added.
-  case additions
-}
-
 /// The plays of an archive as columns, for the analyses of RFC 0008. It has no SQLite, and a test
 /// can make one with a `Builder`. A history of `ListeningMeasure.additions` has a row for each song
 /// instead, and nothing in it is undated.
@@ -25,71 +16,71 @@ public enum ListeningMeasure: String, Sendable, Hashable, CaseIterable {
 /// the one that found them, and Music does not say when. A row with `plays[i] == 1` has no
 /// undated plays. Rows are in the order of their time, and rows with the same time in the order
 /// the archive wrote them.
-public struct ListeningHistory: Sendable, Equatable {
-  public struct Song: Sendable, Hashable {
+package struct ListeningHistory: Sendable, Equatable {
+  package struct Song: Sendable, Hashable {
     /// The persistent ID of the song.
-    public var id: String
-    public var name: String
+    package var id: String
+    package var name: String
     /// The milliseconds of the song, as the archive keeps one duration for a song.
-    public var duration: Int
+    package var duration: Int
     /// The index into `ListeningHistory.artists` of the artist of the song. It is not an id of the
     /// archive's tables.
-    public var artist: Int
+    package var artist: Int
     /// The index into `ListeningHistory.albums` of the album of the song.
-    public var album: Int
+    package var album: Int
     /// The date the song was added, which is where the undated plays of its first snapshot start
     /// (RFC 0008, Step 2). nil when the archive has none.
-    public var added: Date? = nil
+    package var added: Date? = nil
     /// Whether the song is no longer in the library (RFC 0005, `songsgone`). Only a history of
     /// `ListeningMeasure.additions` says so.
-    public var gone = false
+    package var gone = false
   }
 
-  public struct Album: Sendable, Hashable {
-    public var name: String
+  package struct Album: Sendable, Hashable {
+    package var name: String
     /// The index into `ListeningHistory.artists` of the owner of the album (RFC 0005, "Album
     /// owner").
-    public var owner: Int
-    public var compilation: Bool
+    var owner: Int
+    package var compilation: Bool
   }
 
-  public let policy: ListeningPolicy
+  package let policy: ListeningPolicy
   /// What a row is.
-  public let measure: ListeningMeasure
+  package let measure: ListeningMeasure
 
   /// The time of the dated play of each row.
-  public private(set) var dates: [Date] = []
+  package private(set) var dates: [Date] = []
   /// The index into `ListeningHistory.songs` of the song of each row.
-  public private(set) var songIndices: [Int] = []
+  private(set) var songIndices: [Int] = []
   /// How many plays each row has, the dated one and the others.
-  public private(set) var plays: [Int] = []
+  package private(set) var plays: [Int] = []
   /// The index into `ListeningHistory.snapshotDates` of the snapshot that found each row.
-  public private(set) var snapshotIndices: [Int] = []
+  private(set) var snapshotIndices: [Int] = []
   /// Whether each row is plays that the archive carried from a song that a successor replaced
   /// (RFC 0005). Its plays are of the whole history of the old song, and not of the time since the
   /// snapshot before, so they are not spread.
-  public private(set) var carried: [Bool] = []
+  package private(set) var carried: [Bool] = []
 
-  public let songs: [Song]
-  public let albums: [Album]
-  public let artists: [String]
+  package let songs: [Song]
+  package let albums: [Album]
+  package let artists: [String]
   /// The days of all the snapshots, oldest first, as the start of the day in UTC, and nil for one
   /// that has no date. The archive keeps the day of a snapshot and not the time of day, and a day
   /// can have more than one snapshot. A row's gap is the days since the snapshot before its own,
   /// which is 0 when both are of one day.
-  public let snapshotDates: [Date?]
+  let snapshotDates: [Date?]
 
   /// The number of rows.
-  public var count: Int { dates.count }
+  package var count: Int { dates.count }
 
   /// The plays that have a time: one for each row.
-  public var datedPlays: Int { count }
+  package var datedPlays: Int { count }
 
   /// The plays that do not have a time, which are not in any day or month of an analysis of the
   /// dated plays.
-  public var undatedPlays: Int { plays.reduce(0) { $0 + $1 - 1 } }
+  package var undatedPlays: Int { plays.reduce(0) { $0 + $1 - 1 } }
 
-  public init(policy: ListeningPolicy, measure: ListeningMeasure = .plays) {
+  package init(policy: ListeningPolicy, measure: ListeningMeasure = .plays) {
     self.init(
       policy: policy, measure: measure, songs: [], albums: [], artists: [],
       snapshotDates: measure == .additions ? [nil] : [])
@@ -117,7 +108,7 @@ public struct ListeningHistory: Sendable, Equatable {
   /// The days between the snapshot of a row and the one before it, which is how wide the time is
   /// that its undated plays were played in, to the day. It is 0 for two snapshots of one day. nil for the first snapshot, and for a snapshot that
   /// has no date or follows one that has none.
-  public func gapDays(at row: Int) -> Int? {
+  func gapDays(at row: Int) -> Int? {
     let index = snapshotIndices[row]
     guard index > 0, let end = snapshotDates[index], let start = snapshotDates[index - 1] else {
       return nil
@@ -126,10 +117,10 @@ public struct ListeningHistory: Sendable, Equatable {
   }
 
   /// Makes a history one row at a time. The query uses it, and so can a test with no database.
-  package struct Builder: Sendable {
+  struct Builder: Sendable {
     private var history: ListeningHistory
 
-    package init(
+    init(
       policy: ListeningPolicy, measure: ListeningMeasure = .plays, songs: [Song], albums: [Album],
       artists: [String], snapshotDates: [Date?]
     ) {
@@ -140,7 +131,7 @@ public struct ListeningHistory: Sendable, Equatable {
 
     /// Makes a history of the songs added: give each song with `appendAddition`. It has one
     /// snapshot with no date, which every row is of, so nothing in it is spread.
-    package init(
+    init(
       additionsIn timeZone: TimeZone, songs: [Song], albums: [Album], artists: [String]
     ) {
       self.init(
@@ -149,11 +140,11 @@ public struct ListeningHistory: Sendable, Equatable {
     }
 
     /// A song added at `date`: one play, which is dated.
-    package mutating func appendAddition(date: Date, song: Int) {
+    mutating func appendAddition(date: Date, song: Int) {
       append(date: date, song: song, plays: 1, snapshot: 0)
     }
 
-    package mutating func append(
+    mutating func append(
       date: Date, song: Int, plays: Int, snapshot: Int, carried: Bool = false
     ) {
       history.dates.append(date)
@@ -163,6 +154,6 @@ public struct ListeningHistory: Sendable, Equatable {
       history.carried.append(carried)
     }
 
-    package func finish() -> ListeningHistory { history }
+    func finish() -> ListeningHistory { history }
   }
 }

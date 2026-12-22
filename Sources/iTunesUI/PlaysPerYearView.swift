@@ -10,7 +10,7 @@ import SwiftUI
 import iTunesArchive
 
 /// How often, or for how long, songs were played in each year of an archive.
-public struct PlaysPerYearView: View {
+struct PlaysPerYearView: View {
   /// This is per window, so it is `@SceneStorage`, and it is stored as its raw value.
   @SceneStorage("playsPerYear.measure") private var measure = RankingMeasure.plays.rawValue
   /// Whether the chart of the snapshots is shown, which the settings of the app choose.
@@ -36,7 +36,7 @@ public struct PlaysPerYearView: View {
 
   /// - Parameter history: Where the history of the estimate is read, which the other reports of
   ///   the window share.
-  public init(
+  init(
     reader: any ArchiveReading, history: ListeningHistoryStore? = nil,
     counts: ArchiveCounts? = nil
   ) {
@@ -48,7 +48,7 @@ public struct PlaysPerYearView: View {
     RankingMeasure(rawValue: measure) ?? .plays
   }
 
-  public var body: some View {
+  var body: some View {
     PlaysPerYearContent(
       years: model.years, estimates: model.estimates, failure: model.failure,
       showSnapshots: showSnapshots,

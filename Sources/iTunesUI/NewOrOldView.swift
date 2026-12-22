@@ -12,7 +12,7 @@ import iTunesArchive
 /// The plays of each year split by when their songs were added: that year, the year before, or
 /// earlier (RFC 0008, Step 7, "New music or old favorites"). It reads the plays from the start of
 /// the history in the settings, and the songs added from all of it.
-public struct NewOrOldView: View {
+struct NewOrOldView: View {
   /// A change of the start or of the archive reads again.
   private struct LoadID: Hashable {
     let policy: ListeningPolicy
@@ -30,7 +30,7 @@ public struct NewOrOldView: View {
   @State private var model: NewOrOldModel
   private let counts: ArchiveCounts?
 
-  public init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
+  init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
     _model = State(initialValue: NewOrOldModel(store: history))
     self.counts = counts
   }
@@ -39,7 +39,7 @@ public struct NewOrOldView: View {
     ListeningSettings.policy(sinceYear: sinceYear)
   }
 
-  public var body: some View {
+  var body: some View {
     NewOrOldContent(
       years: model.years, undated: model.undated, partialYear: model.partialYear,
       failure: model.failure,

@@ -7,29 +7,15 @@
 
 import Foundation
 
-/// What one snapshot shows for one song. A missing count is 0. The date is the ISO 8601 `playDateUTC`.
-package struct PlayObservation: Hashable, Sendable {
-  package let count: Int
-  package let date: String?
-
-  package init(
-    count: Int,
-    date: String?
-  ) {
-    self.count = count
-    self.date = date
-  }
-}
-
 /// The last count and date the fold accepted as a baseline. The count is Music's own, so it can be 0 with a date, when Music
 /// dropped the count and kept the date. `seenDate` is empty only while `seenCount` is 0 and no date has been seen.
-package struct PlayState: Hashable, Sendable {
-  package var seenCount: Int
-  package var seenDate: String
+struct PlayState: Hashable, Sendable {
+  var seenCount: Int
+  var seenDate: String
 }
 
 /// The observations the fold does not apply in full.
-package enum PlayFindingCode: String, CaseIterable, Hashable, Sendable {
+enum PlayFindingCode: String, CaseIterable, Hashable, Sendable {
   case noPlayDate
   case countUpDateNotForward
   case countReset
@@ -39,20 +25,20 @@ package enum PlayFindingCode: String, CaseIterable, Hashable, Sendable {
 }
 
 /// Enough to apply an observation differently later: the state before, the observation, and what the fold did.
-package struct PlayFinding: Hashable, Sendable {
-  package let code: PlayFindingCode
-  package let before: PlayState?
-  package let observation: PlayObservation
-  package let playsAdded: Int
-  package let after: PlayState?
+struct PlayFinding: Hashable, Sendable {
+  let code: PlayFindingCode
+  let before: PlayState?
+  let observation: PlayObservation
+  let playsAdded: Int
+  let after: PlayState?
 }
 
-package struct PlayStep: Sendable {
+struct PlayStep: Sendable {
   /// The state after the observation. `nil` when the song has never been played.
-  package let state: PlayState?
+  let state: PlayState?
   /// The play to add, the last known date and the plays since the previous row.
-  package let play: (date: String, delta: Int)?
-  package let finding: PlayFinding?
+  let play: (date: String, delta: Int)?
+  let finding: PlayFinding?
 }
 
 private enum DateOrder {
@@ -84,7 +70,7 @@ extension PlayObservation {
 }
 
 /// Fold one observation into a song's state, by the nine cases of RFC 0005, in order.
-package func foldPlayObservation(_ state: PlayState?, _ observation: PlayObservation) -> PlayStep {
+func foldPlayObservation(_ state: PlayState?, _ observation: PlayObservation) -> PlayStep {
   let seen = state ?? PlayState(seenCount: 0, seenDate: "")
   let order = observation.order(after: seen.seenDate)
   // The count is Music's own. It is what is compared, and what the baseline becomes. A count of 0

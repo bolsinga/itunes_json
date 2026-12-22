@@ -11,7 +11,7 @@ import iTunesArchive
 
 /// The plays of each year from January 1 through a day, to compare the year so far with the same
 /// days of other years (RFC 0008, Step 1).
-public struct YearToDateView: View {
+struct YearToDateView: View {
   /// A change of the start, of the archive or of the day reads again.
   private struct LoadID: Hashable {
     let policy: ListeningPolicy
@@ -35,7 +35,7 @@ public struct YearToDateView: View {
   @State private var model: YearToDateModel
   private let counts: ArchiveCounts?
 
-  public init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
+  init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
     _model = State(initialValue: YearToDateModel(store: history))
     self.counts = counts
   }
@@ -61,7 +61,7 @@ public struct YearToDateView: View {
     return day.month == 2 && day.day == 29 && !hasLeapYear ? MonthDay(month: 2, day: 28) : day
   }
 
-  public var body: some View {
+  var body: some View {
     YearToDateContent(
       result: model.result, failure: model.failure, through: shown, hasLeapYear: hasLeapYear,
       month: Binding(

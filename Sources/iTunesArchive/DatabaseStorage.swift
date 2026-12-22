@@ -7,11 +7,11 @@
 
 import Foundation
 
-package enum DatabaseStorage: Sendable {
+enum DatabaseStorage: Sendable {
   case file(URL)
   case memory
 
-  package var name: String {
+  var name: String {
     switch self {
     case .file(let url):
       url.absoluteString
@@ -20,7 +20,7 @@ package enum DatabaseStorage: Sendable {
     }
   }
 
-  package var url: URL? {
+  var url: URL? {
     switch self {
     case .file(let url):
       url

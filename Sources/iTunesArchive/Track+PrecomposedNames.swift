@@ -12,7 +12,7 @@ extension String {
   /// what Unicode defines as the same text (canonical equivalence), and leaves compatibility forms
   /// such as ligatures alone. Swift's `==` cannot tell the two forms apart, but SQLite, JSON and
   /// Java do, so a name that is stored decomposed does not match the same name stored precomposed.
-  package var precomposed: String {
+  var precomposed: String {
     // Most names are ASCII, which has nothing to combine.
     guard !utf8.allSatisfy({ $0 < 0x80 }) else { return self }
     return precomposedStringWithCanonicalMapping

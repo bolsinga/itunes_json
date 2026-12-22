@@ -13,17 +13,17 @@ import iTunesArchive
 /// the notes. A table of the days would be 31 columns wide.
 ///
 ///     calendar.formatted(.markdown(timeZone: policy.timeZone))
-public struct YearCalendarMarkdown: FormatStyle, Sendable {
-  public var timeZone: TimeZone
+struct YearCalendarMarkdown: FormatStyle, Sendable {
+  var timeZone: TimeZone
   /// The language of the names of the months and days.
-  public var locale: Locale
+  var locale: Locale
 
-  public init(timeZone: TimeZone, locale: Locale = .current) {
+  init(timeZone: TimeZone, locale: Locale = .current) {
     self.timeZone = timeZone
     self.locale = locale
   }
 
-  public func format(_ year: YearCalendar) -> String {
+  func format(_ year: YearCalendar) -> String {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = timeZone
     calendar.locale = locale
@@ -129,7 +129,7 @@ public struct YearCalendarMarkdown: FormatStyle, Sendable {
 }
 
 extension FormatStyle where Self == YearCalendarMarkdown {
-  public static func markdown(timeZone: TimeZone, locale: Locale = .current)
+  static func markdown(timeZone: TimeZone, locale: Locale = .current)
     -> YearCalendarMarkdown
   {
     YearCalendarMarkdown(timeZone: timeZone, locale: locale)

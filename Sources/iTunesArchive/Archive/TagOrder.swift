@@ -10,8 +10,8 @@ import Foundation
 /// The order of the snapshots of the repository: the order of `StructuredTag`, which is the order
 /// `Array<String>.stampOrderedMatching` sorts the tags in. A tag that is not a structured tag
 /// is ordered by its string.
-package enum TagOrder {
-  package static func isOrderedBefore(_ lhs: String, _ rhs: String) -> Bool {
+enum TagOrder {
+  static func isOrderedBefore(_ lhs: String, _ rhs: String) -> Bool {
     let parser = TagParser()
     guard let lhsTag = parser.structuredTag(lhs), let rhsTag = parser.structuredTag(rhs) else {
       return lhs < rhs

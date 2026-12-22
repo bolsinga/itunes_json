@@ -14,14 +14,14 @@ import iTunesArchive
 /// the years from both.
 @Observable
 @MainActor
-public final class NewOrOldModel {
+final class NewOrOldModel {
   /// The years from the first dated play to the last, oldest first.
-  public private(set) var years: [YearPlaysByAdded] = []
+  private(set) var years: [YearPlaysByAdded] = []
   /// The plays that have no time, which are in no year.
-  public private(set) var undated = 0
+  private(set) var undated = 0
   /// The year that `now` is in, when it is shown, which is not over.
-  public private(set) var partialYear: Int?
-  public private(set) var failure: String?
+  private(set) var partialYear: Int?
+  private(set) var failure: String?
 
   private let store: ListeningHistoryStore
   /// What the years shown are of. Years of another source are not shown.
@@ -29,14 +29,14 @@ public final class NewOrOldModel {
   /// The number of the last call of `load`. A call that is not the last does not show its result.
   @ObservationIgnored private var latest = 0
 
-  public init(store: ListeningHistoryStore) {
+  init(store: ListeningHistoryStore) {
     self.store = store
   }
 
   /// Shows the years of the plays of the policy and the archive, by when their songs were added.
   /// - Parameter counts: What the archive had when the plays were asked for.
   /// - Parameter now: The time whose year is not over.
-  public func load(policy: ListeningPolicy, counts: ArchiveCounts?, now: Date = .now) async {
+  func load(policy: ListeningPolicy, counts: ArchiveCounts?, now: Date = .now) async {
     latest += 1
     let call = latest
     let source = ListeningHistoryStore.Source(policy: policy, counts: counts)

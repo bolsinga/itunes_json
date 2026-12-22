@@ -7,22 +7,6 @@
 
 import Foundation
 
-/// What a typical artist or album plays like, as a Gamma distribution of its share of all the
-/// plays: its mean is `shape / rate`, and a larger `shape` means the items differ less. It is the
-/// starting guess that a few plays move a little and many plays move a lot (RFC 0008, Step 3).
-public struct GammaPrior: Sendable, Hashable {
-  public var shape: Double
-  /// In plays: the prior counts as much as `rate` plays of the library.
-  public var rate: Double
-
-  public init(shape: Double, rate: Double) {
-    self.shape = shape
-    self.rate = rate
-  }
-
-  public var mean: Double { shape / rate }
-}
-
 /// Plays as a Poisson count of a share of the library's plays, with a Gamma prior on the share.
 enum GammaPoisson {
   /// The shape used when the items do not differ more than chance would make them: almost no

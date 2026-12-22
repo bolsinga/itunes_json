@@ -7,8 +7,8 @@
 
 import Foundation
 import Testing
-import iTunesArchive
 
+@testable import iTunesArchive
 @testable import iTunesUI
 
 /// The words of the window come from its String Catalog, in a locale (issue #1086).

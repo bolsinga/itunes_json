@@ -7,10 +7,10 @@
 
 import Foundation
 
-package struct Counts: ArchiveQuery {
-  package init() {}
+struct Counts: ArchiveQuery {
+  init() {}
 
-  package var sql: String {
+  var sql: String {
     """
     SELECT
       (SELECT COUNT(DISTINCT artistid) FROM songs WHERE \(currentSongs)) AS artists,
@@ -20,9 +20,9 @@ package struct Counts: ArchiveQuery {
     """
   }
 
-  package var arguments: [String: Database.Value] { [:] }
+  var arguments: [String: Database.Value] { [:] }
 
-  package func decode(_ rows: [Database.Row]) throws -> ArchiveCounts {
+  func decode(_ rows: [Database.Row]) throws -> ArchiveCounts {
     guard let row = rows.first else { throw DatabaseError.missingColumn("artists") }
     return ArchiveCounts(
       artists: try row.int("artists"), songs: try row.int("songs"), albums: try row.int("albums"),

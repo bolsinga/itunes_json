@@ -7,64 +7,12 @@
 
 import Foundation
 
-/// An artist, album or song of a year, and its dated plays in each month.
-public struct MonthGridRow: Sendable, Hashable, Identifiable {
-  /// The index of the artist, album or song in its table of the history.
-  public var id: Int
-  public var title: String
-  /// For an album that is not a compilation, or a song.
-  public var artist: String?
-  /// The dated plays of the year.
-  public var totalPlays: Int
-  /// Always 12 months, January first, with 0 for a month with no plays.
-  public var months: [Int]
-
-  public init(id: Int, title: String, artist: String?, totalPlays: Int, months: [Int]) {
-    self.id = id
-    self.title = title
-    self.artist = artist
-    self.totalPlays = totalPlays
-    self.months = months
-  }
-}
-
-/// The most played artists, albums or songs of a year, month by month.
-public struct MonthGrid: Sendable, Hashable {
-  public var year: Int
-  public var subject: RankingSubject
-  /// The most played of the year, the most first.
-  public var rows: [MonthGridRow]
-  /// The dated plays of all the items in each month, January first, and not only of `rows`.
-  public var monthTotals: [Int]
-  /// The plays of the year that have no time, so that they are in no month.
-  public var undated: Int
-  /// The month, 1 to 12, that the time that was asked for is in, which is not over yet.
-  public var partialMonth: Int?
-
-  public init(
-    year: Int, subject: RankingSubject, rows: [MonthGridRow], monthTotals: [Int], undated: Int,
-    partialMonth: Int?
-  ) {
-    self.year = year
-    self.subject = subject
-    self.rows = rows
-    self.monthTotals = monthTotals
-    self.undated = undated
-    self.partialMonth = partialMonth
-  }
-
-  /// The dated plays of the year.
-  public var datedPlays: Int { monthTotals.reduce(0, +) }
-  /// The most dated plays that one item has in one month, for the top of a color scale.
-  public var busiestCell: Int { rows.flatMap(\.months).max() ?? 0 }
-}
-
 extension ListeningHistory {
   /// The `limit` most played artists, albums or songs of a year, with their dated plays in each
   /// month, in the time zone of the policy. Equal plays are ordered by the title, then by the
   /// index, so the order is always the same.
   /// - Parameter now: The time that is not over yet. Its month is `partialMonth`.
-  public func monthGrid(in year: Int, by subject: RankingSubject, limit: Int, now: Date = .now)
+  package func monthGrid(in year: Int, by subject: RankingSubject, limit: Int, now: Date = .now)
     -> MonthGrid
   {
     let months = monthRanges(of: year, in: calendar)

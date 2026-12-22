@@ -12,22 +12,22 @@ import iTunesArchive
 /// table of the months that have happened, and the notes, in the words and numbers of `locale`.
 ///
 ///     AddedMonthsMarkdown(timeZone: policy.timeZone).format(months)
-public struct AddedMonthsMarkdown: FormatStyle, Sendable {
-  public var timeZone: TimeZone
-  public var locale: Locale
+struct AddedMonthsMarkdown: FormatStyle, Sendable {
+  var timeZone: TimeZone
+  var locale: Locale
 
-  public init(timeZone: TimeZone, locale: Locale = .current) {
+  init(timeZone: TimeZone, locale: Locale = .current) {
     self.timeZone = timeZone
     self.locale = locale
   }
 
-  public func locale(_ locale: Locale) -> Self {
+  func locale(_ locale: Locale) -> Self {
     var style = self
     style.locale = locale
     return style
   }
 
-  public func format(_ months: AddedMonths) -> String {
+  func format(_ months: AddedMonths) -> String {
     var lines = ["# \(months.title(locale: locale))", "", months.headline(locale: locale), ""]
     var table = MarkdownTable(columns: [
       .init(

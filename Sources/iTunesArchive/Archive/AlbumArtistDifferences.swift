@@ -9,8 +9,8 @@ import Foundation
 
 /// An album whose album artist is not the artist of its songs. It is for the report of what to fix
 /// in Music, and is not a finding that the archive writes.
-package struct AlbumArtistDifference: Equatable, Sendable {
-  package enum Reason: String, Sendable {
+struct AlbumArtistDifference: Equatable, Sendable {
+  enum Reason: String, Sendable {
     /// Every song has one artist, and it is not the album artist: the same people spelled in
     /// another way, or a guest named on every song.
     case songsHaveAnotherArtist
@@ -19,15 +19,15 @@ package struct AlbumArtistDifference: Equatable, Sendable {
     case songsHaveSeveralArtists
   }
 
-  package let album: String
-  package let discNumber: Int
-  package let albumArtist: String
-  package let reason: Reason
+  let album: String
+  let discNumber: Int
+  let albumArtist: String
+  let reason: Reason
   /// The artists of the songs, by name.
-  package let songArtists: [String]
-  package let tracks: Int
+  let songArtists: [String]
+  let tracks: Int
 
-  package var detail: String {
+  var detail: String {
     let shown = songArtists.prefix(5).joined(separator: " | ")
     let more = songArtists.count > 5 ? " | and \(songArtists.count - 5) more" : ""
     return
@@ -39,7 +39,7 @@ extension AlbumIndex {
   /// The album rows that are not owned by `Various Artists` and whose songs are not all by the
   /// album artist, in the order of the other album findings. An album owned by `Various Artists`
   /// is for the compilation flag finding.
-  package var albumArtistDifferences: [AlbumArtistDifference] {
+  var albumArtistDifferences: [AlbumArtistDifference] {
     albums.filter { $0.identity.owner != variousArtistsName }
       .sorted {
         let lhs = $0.identity
@@ -61,7 +61,7 @@ extension AlbumIndex {
 
 extension Array where Element == Track {
   /// See `AlbumIndex.albumArtistDifferences`.
-  package var albumArtistDifferences: [AlbumArtistDifference] {
+  var albumArtistDifferences: [AlbumArtistDifference] {
     AlbumIndex(self).albumArtistDifferences
   }
 }

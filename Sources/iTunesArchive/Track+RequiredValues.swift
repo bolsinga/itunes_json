@@ -9,7 +9,7 @@ import Foundation
 
 extension Track {
   /// The required numbers this track does not have. Absent, zero and negative numbers are missing.
-  package var missingRequiredFields: [String] {
+  var missingRequiredFields: [String] {
     [
       ("track number", trackNumber), ("track count", trackCount), ("year", year),
       ("duration", totalTime),

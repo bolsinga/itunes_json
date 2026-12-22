@@ -10,10 +10,10 @@ import Foundation
 /// The plays since a date, and the names that they need, read in one transaction. SQL filters and
 /// orders them, and Swift reads the dates, works out the days and numbers the songs, albums and
 /// artists from 0, so that a play is a few numbers.
-package struct ListeningHistoryQuery: Sendable {
-  package let policy: ListeningPolicy
+struct ListeningHistoryQuery: Sendable {
+  let policy: ListeningPolicy
 
-  package init(policy: ListeningPolicy) {
+  init(policy: ListeningPolicy) {
     self.policy = policy
   }
 
@@ -22,7 +22,7 @@ package struct ListeningHistoryQuery: Sendable {
   /// are already under the successor. Plays are ordered by time, and by the order the archive
   /// wrote them for the same time, so the order is always the same. `plays.date` and `since` are
   /// ISO 8601.
-  package var statements: [(sql: String, arguments: [String: Database.Value])] {
+  var statements: [(sql: String, arguments: [String: Database.Value])] {
     let since: [String: Database.Value] = [
       "since": .string(policy.since.formatted(Date.ISO8601FormatStyle(timeZone: .gmt)))
     ]
@@ -57,7 +57,7 @@ package struct ListeningHistoryQuery: Sendable {
   /// The history that the rows of `statements` make. It runs off the actor that read them, and
   /// stops when it is cancelled.
   @concurrent
-  package func history(from results: [[Database.Row]]) async throws -> ListeningHistory {
+  func history(from results: [[Database.Row]]) async throws -> ListeningHistory {
     guard results.count == 5 else {
       throw DatabaseError.unexpectedValue(column: "results", expected: "5 results")
     }
@@ -113,9 +113,9 @@ package struct ListeningHistoryQuery: Sendable {
 
 /// The albums and the artists of a history, numbered from 0, from the rows of the archive's
 /// `albums` and `artists` tables. The plays and the additions read them the same way.
-package struct ListeningHistoryNames: Sendable {
+struct ListeningHistoryNames: Sendable {
   /// The statements that read them, in the order that `init` takes their rows.
-  package static let statements: [(sql: String, arguments: [String: Database.Value])] = [
+  static let statements: [(sql: String, arguments: [String: Database.Value])] = [
     ("SELECT id, name, artistid, compilation, disccount, trackcount FROM albums ORDER BY id", [:]),
     ("SELECT id, name FROM artists ORDER BY id", [:]),
   ]
@@ -129,13 +129,13 @@ package struct ListeningHistoryNames: Sendable {
   }
 
   /// The index of an artist of the history, by the id of the archive.
-  package let artistIndices: [Int: Int]
+  let artistIndices: [Int: Int]
   /// The index of an album of the history, by the id of the archive.
-  package let albumIndices: [Int: Int]
-  package let albums: [ListeningHistory.Album]
-  package let artists: [String]
+  let albumIndices: [Int: Int]
+  let albums: [ListeningHistory.Album]
+  let artists: [String]
 
-  package init(albumRows: [Database.Row], artistRows: [Database.Row]) throws {
+  init(albumRows: [Database.Row], artistRows: [Database.Row]) throws {
     var artistIndices = [Int: Int](minimumCapacity: artistRows.count)
     var artists = [String]()
     artists.reserveCapacity(artistRows.count)

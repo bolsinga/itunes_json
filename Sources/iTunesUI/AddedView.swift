@@ -45,7 +45,7 @@ enum AddedShow: String, CaseIterable {
 
 /// The songs added to the library over time (RFC 0008, Step 7). It is of the whole history,
 /// whatever the start of the plays in the settings is.
-public struct AddedView: View {
+struct AddedView: View {
   /// A change of the archive, of the time zone, of what is shown, of the year of the months or of
   /// the calendar, or of the date reads again.
   private struct LoadID: Hashable {
@@ -77,7 +77,7 @@ public struct AddedView: View {
 
   /// The color of the songs added, unless another is given. It is not the color of the plays, so
   /// the report is not taken for one of them.
-  public static let defaultColor = Color.green
+  static let defaultColor = Color.green
 
   @State private var model: AddedModel
   @State private var monthsModel: AddedMonthsModel
@@ -87,7 +87,7 @@ public struct AddedView: View {
   private let color: Color
 
   /// - Parameter color: The color of the songs added.
-  public init(
+  init(
     history: ListeningHistoryStore, counts: ArchiveCounts? = nil,
     color: Color = AddedView.defaultColor
   ) {
@@ -110,7 +110,7 @@ public struct AddedView: View {
     OnThisDate(month: month, day: day, in: policy.timeZone)
   }
 
-  public var body: some View {
+  var body: some View {
     let show = $show.showing { AddedShow.validRaw($0, fallback: .years) }
     let copy = copyMarkdown.map { action in { action.perform(markdown) } }
     let export = exportMarkdown.map { action in { action.perform(markdown) } }

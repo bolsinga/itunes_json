@@ -14,15 +14,15 @@ import iTunesArchive
 /// fits the days when they are asked for.
 @Observable
 @MainActor
-public final class DayLikelihoodModel {
-  public private(set) var likelihood: DayLikelihood?
-  public private(set) var failure: String?
+final class DayLikelihoodModel {
+  private(set) var likelihood: DayLikelihood?
+  private(set) var failure: String?
 
   private let store: ListeningHistoryStore
   /// The number of the last call of `load`. A call that is not the last does not show its result.
   @ObservationIgnored private var latest = 0
 
-  public init(store: ListeningHistoryStore) {
+  init(store: ListeningHistoryStore) {
     self.store = store
   }
 
@@ -30,7 +30,7 @@ public final class DayLikelihoodModel {
   /// have times, or all of them when it is nil.
   /// - Parameter counts: What the archive had when the plays were asked for.
   /// - Parameter now: Today, which is not counted, since it is not over.
-  public func load(
+  func load(
     policy: ListeningPolicy, counts: ArchiveCounts?, subject: RankingSubject, index: Int,
     days: Int?, now: Date = .now
   ) async {

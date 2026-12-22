@@ -10,11 +10,11 @@ import Foundation
 /// The songs of the library at the dates they were added, and the names that they need, read in
 /// one transaction (RFC 0008, Step 7). It is a `ListeningHistory` of `ListeningMeasure.additions`,
 /// with a row for each song, so the analyses of the plays work on it as they are.
-package struct AdditionsHistoryQuery: Sendable {
+struct AdditionsHistoryQuery: Sendable {
   /// The zone of the days of the analyses.
-  package let timeZone: TimeZone
+  let timeZone: TimeZone
 
-  package init(timeZone: TimeZone) {
+  init(timeZone: TimeZone) {
     self.timeZone = timeZone
   }
 
@@ -23,7 +23,7 @@ package struct AdditionsHistoryQuery: Sendable {
   /// is the same track under another ID (RFC 0005), so it is not counted again: the song that
   /// replaced it is counted once, at the earliest date added of them all. A song that was removed
   /// from the library is counted, since this is what was added, and is marked `gone`.
-  package var statements: [(sql: String, arguments: [String: Database.Value])] {
+  var statements: [(sql: String, arguments: [String: Database.Value])] {
     let current = "itunesid NOT IN (SELECT itunesid FROM successors)"
     return [
       (
@@ -50,7 +50,7 @@ package struct AdditionsHistoryQuery: Sendable {
   /// here, and not by SQL, which would compare the dates as text. A song with no date added has no
   /// row. It runs off the actor that read them, and stops when it is cancelled.
   @concurrent
-  package func history(from results: [[Database.Row]]) async throws -> ListeningHistory {
+  func history(from results: [[Database.Row]]) async throws -> ListeningHistory {
     guard results.count == 4 else {
       throw DatabaseError.unexpectedValue(column: "results", expected: "4 results")
     }

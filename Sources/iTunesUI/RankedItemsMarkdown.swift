@@ -11,16 +11,16 @@ import iTunesArchive
 /// Formats ranked items as a Markdown heading and a numbered list. It has no date.
 ///
 ///     items.formatted(.markdown(title: "Top 25 artists of 2024"))
-public struct RankedItemsMarkdown: FormatStyle, Sendable {
-  public var title: String
-  public var locale: Locale
+struct RankedItemsMarkdown: FormatStyle, Sendable {
+  var title: String
+  var locale: Locale
 
-  public init(title: String, locale: Locale = .current) {
+  init(title: String, locale: Locale = .current) {
     self.title = title
     self.locale = locale
   }
 
-  public func format(_ items: [RankedItem]) -> String {
+  func format(_ items: [RankedItem]) -> String {
     var lines = ["# \(title)"]
     if !items.isEmpty { lines.append("") }
     for item in items {
@@ -41,7 +41,7 @@ public struct RankedItemsMarkdown: FormatStyle, Sendable {
 }
 
 extension FormatStyle where Self == RankedItemsMarkdown {
-  public static func markdown(title: String, locale: Locale = .current) -> RankedItemsMarkdown {
+  static func markdown(title: String, locale: Locale = .current) -> RankedItemsMarkdown {
     RankedItemsMarkdown(title: title, locale: locale)
   }
 }

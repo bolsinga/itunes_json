@@ -11,16 +11,16 @@ import iTunesArchive
 /// Formats the plays of each year as a Markdown heading and a table. It has no date.
 ///
 ///     years.formatted(.markdown(title: "Plays per year"))
-public struct YearsMarkdown: FormatStyle, Sendable {
-  public var title: String
-  public var locale: Locale
+struct YearsMarkdown: FormatStyle, Sendable {
+  var title: String
+  var locale: Locale
   /// Whether the table has a column of the snapshots of each year.
-  public var showsSnapshots: Bool
+  var showsSnapshots: Bool
   /// The estimate of the plays that have no time, for each year. When it has years, the table
   /// has the plays that have a date and the estimated plays beside the plays.
-  public var estimates: [Int: YearEstimate]
+  var estimates: [Int: YearEstimate]
 
-  public init(
+  init(
     title: String, locale: Locale = .current, showsSnapshots: Bool = true,
     estimates: [Int: YearEstimate] = [:]
   ) {
@@ -30,7 +30,7 @@ public struct YearsMarkdown: FormatStyle, Sendable {
     self.estimates = estimates
   }
 
-  public func format(_ years: [YearPlays]) -> String {
+  func format(_ years: [YearPlays]) -> String {
     var lines = ["# \(title)"]
     guard !years.isEmpty else { return lines[0] }
     let estimated = !estimates.isEmpty
@@ -124,7 +124,7 @@ public struct YearsMarkdown: FormatStyle, Sendable {
 }
 
 extension FormatStyle where Self == YearsMarkdown {
-  public static func markdown(
+  static func markdown(
     title: String, locale: Locale = .current, showsSnapshots: Bool = true,
     estimates: [Int: YearEstimate] = [:]
   ) -> YearsMarkdown {

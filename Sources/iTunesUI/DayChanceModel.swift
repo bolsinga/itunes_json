@@ -14,9 +14,9 @@ import iTunesArchive
 /// from it when they are asked for.
 @Observable
 @MainActor
-public final class DayChanceModel {
-  public private(set) var chances: DayChances?
-  public private(set) var failure: String?
+final class DayChanceModel {
+  private(set) var chances: DayChances?
+  private(set) var failure: String?
 
   private let store: ListeningHistoryStore
   /// What the chances shown are of. Chances of another source are not shown.
@@ -24,7 +24,7 @@ public final class DayChanceModel {
   /// The number of the last call of `load`. A call that is not the last does not show its result.
   @ObservationIgnored private var latest = 0
 
-  public init(store: ListeningHistoryStore) {
+  init(store: ListeningHistoryStore) {
     self.store = store
   }
 
@@ -32,7 +32,7 @@ public final class DayChanceModel {
   /// `days` days whose plays have times, or all of them when it is nil.
   /// - Parameter counts: What the archive had when the plays were asked for.
   /// - Parameter now: Today, which is not counted, since it is not over.
-  public func load(
+  func load(
     policy: ListeningPolicy, counts: ArchiveCounts?, subject: RankingSubject, days: Int?,
     limit: Int, now: Date = .now
   ) async {

@@ -34,11 +34,11 @@ iTunesArchive                  ArchiveReading, ArchiveMaintaining, app types (RF
 
 ### `iTunesUI`
 
-- **The views are a function of `(state, actions)`.** `ArchiveWindowView(state:, actions:)` holds no logic, so a `#Preview` per state needs no fake store: a ready state with fixtures, a failed state, a long list.
+- **The views are a function of `(state, actions)`.** `ArchiveWindowView(state:, actions:)` holds no logic, so a `#Preview` per state needs no fake store: a ready state with fixtures, a failed state, a long list. A host makes it with `ArchiveWindowView(model:actions:)`, so the state and the archive it reads stay inside the package (issue #1113).
 - **The model** is an `@Observable @MainActor final class`. It takes an `ArchiveReading` or a database location, and an optional `ArchiveMaintaining` (RFC 0006), and holds one `enum` state:
 
   ```swift
-  public enum ArchiveWindowState: Equatable {
+  enum ArchiveWindowState: Equatable {
     case noDatabase                     // nothing at the stored location yet
     case needsRecreate                  // another schema version
     case interruptedUpdate              // an update stopped in the middle (RFC 0006, "Hot journals")

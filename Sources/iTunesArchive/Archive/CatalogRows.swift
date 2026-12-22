@@ -16,50 +16,50 @@ import Foundation
 /// to be written.
 ///
 /// An artist, an album or a song is found by its index in `artists`, `albums` or `songs`.
-package struct CatalogRows: Sendable, Equatable {
+struct CatalogRows: Sendable, Equatable {
   /// A name that a track has as its artist or as the owner of its album.
-  package struct Artist: Sendable, Equatable {
-    package let name: String
-    package let sortName: String
+  struct Artist: Sendable, Equatable {
+    let name: String
+    let sortName: String
   }
 
-  package struct Album: Sendable, Equatable {
-    package let identity: AlbumIdentity
+  struct Album: Sendable, Equatable {
+    let identity: AlbumIdentity
     /// The index of the owner in `artists`.
-    package let ownerIndex: Int
-    package let sortName: String
+    let ownerIndex: Int
+    let sortName: String
   }
 
-  package struct Song: Sendable, Equatable {
-    package let persistentID: UInt
+  struct Song: Sendable, Equatable {
+    let persistentID: UInt
     /// The index of the artist of the track in `artists`, and of its album in `albums`.
-    package let artistIndex: Int
-    package let albumIndex: Int
-    package let name: String
-    package let sortName: String
-    package let composer: String
-    package let trackNumber: Int
-    package let year: Int
-    package let duration: Int
-    package let comments: String
-    package let genre: String
+    let artistIndex: Int
+    let albumIndex: Int
+    let name: String
+    let sortName: String
+    let composer: String
+    let trackNumber: Int
+    let year: Int
+    let duration: Int
+    let comments: String
+    let genre: String
   }
 
   /// The artists, in the order that they are written: by name.
-  package let artists: [Artist]
+  let artists: [Artist]
   /// The albums, in the order that they are written: by owner, name, disc number, track count, disc
   /// count and compilation flag.
-  package let albums: [Album]
+  let albums: [Album]
   /// The songs, in the order of the tracks.
-  package let songs: [Song]
+  let songs: [Song]
   /// The first track that has no artist, which the write has to say. When there is one, there are
   /// no `artists`, `albums` or `songs`.
-  package let firstWithoutArtist: UInt?
+  let firstWithoutArtist: UInt?
   /// The first track whose album has no name, which the write has to say. When there is one, there
   /// are no `albums` or `songs`, and the `artists` are those of the tracks.
-  package let firstWithoutAlbumName: UInt?
+  let firstWithoutAlbumName: UInt?
 
-  package init(tracks: [Track]) {
+  init(tracks: [Track]) {
     // Artists: the sort name is the one the artist's tracks have. A name that is only the owner of
     // an album takes the sort name of the owner.
     let soleArtists = SoleArtistCompilations(tracks)

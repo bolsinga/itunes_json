@@ -16,14 +16,14 @@ import Foundation
 /// what the database has. A transaction makes a `CatalogDelta` of what it wrote, and the delta is
 /// applied after the transaction commits, so a transaction that is rolled back leaves the mirror as
 /// it was. Only one `Database` writes a file at a time (`ArchiveEngine` holds a lock).
-package struct CatalogMirror: Sendable {
-  package struct ArtistRow: Equatable, Sendable {
+struct CatalogMirror: Sendable {
+  struct ArtistRow: Equatable, Sendable {
     let id: Int64
     let sortName: String
   }
 
   /// The identity of an album row.
-  package struct AlbumKey: Hashable, Sendable {
+  struct AlbumKey: Hashable, Sendable {
     let artistID: Int64
     let name: String
     let trackCount: Int
@@ -32,13 +32,13 @@ package struct CatalogMirror: Sendable {
     let compilation: Bool
   }
 
-  package struct AlbumRow: Equatable, Sendable {
+  struct AlbumRow: Equatable, Sendable {
     let id: Int64
     let sortName: String
   }
 
   /// Every column of a row of `songs` that a snapshot sets.
-  package struct SongRow: Equatable, Sendable {
+  struct SongRow: Equatable, Sendable {
     let name: String
     let sortName: String
     let artistID: Int64
@@ -58,7 +58,7 @@ package struct CatalogMirror: Sendable {
   var gone = Set<UInt>()
 
   /// What a transaction wrote, to apply to the mirror once it has committed.
-  package struct CatalogDelta: Sendable {
+  struct CatalogDelta: Sendable {
     var artists = [String: ArtistRow]()
     var albums = [AlbumKey: AlbumRow]()
     var songs = [UInt: SongRow]()
@@ -91,7 +91,7 @@ package struct CatalogMirror: Sendable {
 
 extension Database {
   /// The mirror, read from the tables if this is the first time.
-  package func loadedCatalogMirror() throws -> CatalogMirror {
+  func loadedCatalogMirror() throws -> CatalogMirror {
     if let catalogMirror { return catalogMirror }
     var mirror = CatalogMirror()
     for row in try rows("SELECT id, name, sortname FROM artists") {
