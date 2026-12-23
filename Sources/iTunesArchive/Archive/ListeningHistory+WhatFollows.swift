@@ -15,7 +15,9 @@ extension ListeningHistory {
   /// (`sessionSplit(now:)`). A step is a song and the next one played, in the same session or
   /// after a pause between sessions, however long, since what is played after a pause is still
   /// what came next. A step to a row with plays that have no time is not counted, since those
-  /// plays may be between them. A step to the same artist or album is counted apart. For the
+  /// plays may be between them. A step to the same artist or album is counted apart, and so is a
+  /// step of artists to another artist of the same album, as on a compilation, since the album
+  /// chose who came next. For the
   /// steps to another, chance would have `to` after `from` as often as `from` changes, times the
   /// part of the changes that go to `to` among those that could, which leaves out `from` itself.
   /// A pair is listed when it is played at least `followMinimumCount` times and more often than
@@ -44,6 +46,10 @@ extension ListeningHistory {
       let to = key(of: songIndices[row], by: subject)
       guard from != to else {
         follows.same += 1
+        continue
+      }
+      if subject == .artist && songs[songIndices[row - 1]].album == songs[songIndices[row]].album {
+        follows.withinAlbum += 1
         continue
       }
       if sessionStarts.contains(row) { follows.afterPause += 1 }

@@ -46,6 +46,7 @@ enum FollowsWording {
     let steps = follows.steps.formatted(.songs.locale(locale))
     let same = share(Double(follows.same) / Double(follows.steps), locale: locale)
     let other = share(Double(follows.changes) / Double(follows.steps), locale: locale)
+    let withinAlbum = share(Double(follows.withinAlbum) / Double(follows.steps), locale: locale)
     let fewest = ListeningHistory.followMinimumCount.formatted(.times.locale(locale))
     var lines = [
       follows.subject == .album
@@ -56,13 +57,21 @@ enum FollowsWording {
             comment:
               "How often the next song is of the same album. The first variable is a number of songs, such as 1,200 songs; the second and third are percentages of them."
           ))
-        : String(
-          localized: LocalizedStringResource(
-            "Of \(steps) followed by another, \(same) were followed by a song of the same artist and \(other) by one of another.",
-            locale: locale, bundle: #bundle,
-            comment:
-              "How often the next song is of the same artist. The first variable is a number of songs, such as 1,200 songs; the second and third are percentages of them."
-          ))
+        : follows.withinAlbum > 0
+          ? String(
+            localized: LocalizedStringResource(
+              "Of \(steps) followed by another, \(same) were followed by a song of the same artist, \(withinAlbum) by another artist of the same album, and \(other) by one of another.",
+              locale: locale, bundle: #bundle,
+              comment:
+                "How often the next song is of the same artist, of another artist of the same album, as on a compilation, or of another. The first variable is a number of songs, such as 1,200 songs; the others are percentages of them."
+            ))
+          : String(
+            localized: LocalizedStringResource(
+              "Of \(steps) followed by another, \(same) were followed by a song of the same artist and \(other) by one of another.",
+              locale: locale, bundle: #bundle,
+              comment:
+                "How often the next song is of the same artist. The first variable is a number of songs, such as 1,200 songs; the second and third are percentages of them."
+            ))
     ]
     if follows.changes > 0 {
       let paused = share(Double(follows.afterPause) / Double(follows.changes), locale: locale)
@@ -184,6 +193,14 @@ enum FollowsWording {
           "The pairs most above chance are first.", locale: locale, bundle: #bundle,
           comment: "A note under what follows what.")),
     ]
+    if follows.subject == .artist {
+      notes.insert(
+        String(
+          localized: LocalizedStringResource(
+            "A song followed by another artist of the same album, as on a compilation, is not a pair, since the album chose who came next.",
+            locale: locale, bundle: #bundle, comment: "A note under what follows what of artists.")),
+        at: 1)
+    }
     if follows.undatedShare >= ChangesWording.noteShare
       && follows.undatedShare <= ChangesWording.warningShare
     {

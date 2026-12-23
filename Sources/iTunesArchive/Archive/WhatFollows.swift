@@ -21,6 +21,9 @@ package struct WhatFollows: Sendable, Hashable {
   package var steps: Int
   /// Those followed by the same artist or album.
   package var same: Int
+  /// Of artists, those followed by another artist of the same album, as on a compilation. They
+  /// are not changes, since the album chose who came next.
+  package var withinAlbum: Int
   /// The changes to another artist or album after a pause between sessions.
   package var afterPause: Int
   /// The pairs played at least `ListeningHistory.followMinimumCount` times and more often than
@@ -31,7 +34,8 @@ package struct WhatFollows: Sendable, Hashable {
 
   package init(
     subject: RankingSubject, window: DateInterval?, days: Int = 0, split: Bool = false,
-    steps: Int = 0, same: Int = 0, afterPause: Int = 0, pairs: [FollowPair] = [],
+    steps: Int = 0, same: Int = 0, withinAlbum: Int = 0, afterPause: Int = 0,
+    pairs: [FollowPair] = [],
     undatedShare: Double = 0
   ) {
     self.subject = subject
@@ -40,11 +44,12 @@ package struct WhatFollows: Sendable, Hashable {
     self.split = split
     self.steps = steps
     self.same = same
+    self.withinAlbum = withinAlbum
     self.afterPause = afterPause
     self.pairs = pairs
     self.undatedShare = undatedShare
   }
 
-  /// The steps to another artist or album.
-  package var changes: Int { steps - same }
+  /// The steps to another artist or album, leaving out those inside one album.
+  package var changes: Int { steps - same - withinAlbum }
 }

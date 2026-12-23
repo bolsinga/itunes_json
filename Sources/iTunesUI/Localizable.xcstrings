@@ -1253,6 +1253,9 @@
         }
       }
     },
+    "A song followed by another artist of the same album, as on a compilation, is not a pair, since the album chose who came next." : {
+      "comment" : "A note under what follows what of artists."
+    },
     "A song is added in the year it was first added, even when Music replaced it with another." : {
       "comment" : "A note under the chart of the plays by when their songs were added. Music is the name of the app."
     },
@@ -2278,6 +2281,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Of %1$@ followed by another, %2$@ were followed by a song of the same artist and %3$@ by one of another."
+          }
+        }
+      }
+    },
+    "Of %@ followed by another, %@ were followed by a song of the same artist, %@ by another artist of the same album, and %@ by one of another." : {
+      "comment" : "How often the next song is of the same artist, of another artist of the same album, as on a compilation, or of another. The first variable is a number of songs, such as 1,200 songs; the others are percentages of them.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Of %1$@ followed by another, %2$@ were followed by a song of the same artist, %3$@ by another artist of the same album, and %4$@ by one of another."
           }
         }
       }

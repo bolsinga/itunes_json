@@ -12,10 +12,10 @@ import Testing
 
 /// What artist or album comes right after another (RFC 0008, Step 6).
 struct ListeningWhatFollowsTests {
-  /// Songs 0 and 1 are by artist X, 2 by Y, 3 by Z, each on an album of its own, and song 4 is by
-  /// X on album 1, beside song 1.
+  /// Songs 0 and 1 are by artist X, 2 by Y, 3 by Z, each on an album of its own, song 4 is by X
+  /// on album 1, beside song 1, and song 5 is by Y on album 3, beside song 3, as on a compilation.
   private var songs: [ListeningHistory.Song] {
-    [(0, 0), (0, 1), (1, 2), (2, 3), (0, 1)].enumerated().map { index, pair in
+    [(0, 0), (0, 1), (1, 2), (2, 3), (0, 1), (1, 3)].enumerated().map { index, pair in
       ListeningHistory.Song(
         id: "\(index)", name: "S\(index)", duration: 200_000, artist: pair.0, album: pair.1)
     }
@@ -94,6 +94,18 @@ struct ListeningWhatFollowsTests {
     let follows = history([0, 2, 0, 2, 0, 2]).whatFollows(by: .artist, now: now)
     #expect(follows.changes == 719)
     #expect(follows.pairs.isEmpty)
+  }
+
+  @Test func anotherArtistOfTheSameAlbumIsNotAPair() throws {
+    // Each session is Z Y X Z Y X, where each Z to Y is inside album 3: 240 steps inside it, and
+    // Y to X, X to Z and the 119 pauses, X to Z, are the 479 changes.
+    let follows = history([3, 5, 0, 3, 5, 0]).whatFollows(by: .artist, now: now)
+    #expect(follows.steps == 719 && follows.same == 0 && follows.withinAlbum == 240)
+    #expect(follows.changes == 479)
+    #expect(!follows.pairs.contains { $0.fromTitle == "Z" && $0.toTitle == "Y" })
+    // By album, Z to Y stays on album 3.
+    let albums = history([3, 5, 0, 3, 5, 0]).whatFollows(by: .album, now: now)
+    #expect(albums.same == 240 && albums.withinAlbum == 0)
   }
 
   @Test func withoutSessionsNothingFollows() {

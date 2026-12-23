@@ -121,6 +121,12 @@ struct FollowsWordingTests {
     #expect(
       FollowsWording.summaries(of: WhatFollows(subject: .artist, window: nil), locale: locale)
         .isEmpty)
+    var compilations = follows()
+    compilations.withinAlbum = 60
+    #expect(
+      FollowsWording.summaries(of: compilations, locale: locale)[0]
+        == "Of 1,200 songs followed by another, 75% were followed by a song of the same artist, 5% by another artist of the same album, and 20% by one of another."
+    )
   }
 
   @Test func theRows() {
@@ -140,9 +146,16 @@ struct FollowsWordingTests {
   }
 
   @Test func theNotesAndTheWarning() {
-    #expect(FollowsWording.notes(for: follows(), locale: locale).count == 3)
+    // Artists have a note about the songs of one album, and albums do not.
+    let artists = FollowsWording.notes(for: follows(), locale: locale)
+    #expect(artists.count == 4)
+    #expect(
+      artists[1]
+        == "A song followed by another artist of the same album, as on a compilation, is not a pair, since the album chose who came next."
+    )
+    #expect(FollowsWording.notes(for: follows(subject: .album), locale: locale).count == 3)
     let some = FollowsWording.notes(for: follows(undatedShare: 0.1), locale: locale)
-    #expect(some.count == 5)
+    #expect(some.count == 6)
     #expect(some.contains { $0.hasPrefix("10% of the plays of these days have no time") })
     #expect(FollowsWording.warning(for: follows(undatedShare: 0.1), locale: locale) == nil)
     #expect(FollowsWording.warning(for: follows(undatedShare: 0.3), locale: locale) != nil)
