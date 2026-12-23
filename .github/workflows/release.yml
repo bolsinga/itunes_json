@@ -34,7 +34,8 @@ jobs:
       run: xcodebuild -verbose -skipPackagePluginValidation -project iTunesJson/iTunesJson.xcodeproj -scheme iTunesJson -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO
 
   format:
-    runs-on: xcode-27
+    runs-on: ubuntu-latest
+    container: swift:6.4-jammy
 
     steps:
     - uses: actions/checkout@v7
