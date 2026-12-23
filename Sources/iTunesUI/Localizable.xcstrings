@@ -2122,11 +2122,11 @@
     "No Plays" : {
       "comment" : "The title shown when a report has no plays."
     },
-    "No plays have their days: the snapshots are never within %@ of each other in the history that is shown." : {
-      "comment" : "Why the chances are empty. The variable is a number of days, such as 7 days."
+    "No plays have their days: in the history that is shown, the snapshots are too far apart and too many of the plays between them have no time." : {
+      "comment" : "Why the chances are empty."
     },
-    "No plays have their times: the snapshots are never within %@ of each other in the history that is shown." : {
-      "comment" : "Why the sessions are empty. The variable is a number of days, such as 7 days."
+    "No plays have their times: in the history that is shown, the snapshots are too far apart and too many of the plays between them have no time." : {
+      "comment" : "Why the sessions are empty."
     },
     "No plays." : {
       "comment" : "What a year says when nothing was played on the date."
@@ -2226,8 +2226,16 @@
         }
       }
     },
-    "Only days whose plays have times are counted: from the last time the snapshots were more than %@ apart, through the last snapshot. Today is not over, so it is not counted." : {
-      "comment" : "A note under the chances. The variable is a number of days, such as 7 days.\nA note under the sessions. The variable is a number of days, such as 7 days."
+    "Only days whose plays have times are counted: from the last time the snapshots were more than %@ apart and more than %@ of the plays between them had no time, through the last snapshot. Today is not over, so it is not counted." : {
+      "comment" : "A note under the chances. The first variable is a number of days, such as 7 days; the second a percentage of the plays.\nA note under the sessions. The first variable is a number of days, such as 7 days; the second a percentage of the plays.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Only days whose plays have times are counted: from the last time the snapshots were more than %1$@ apart and more than %2$@ of the plays between them had no time, through the last snapshot. Today is not over, so it is not counted."
+          }
+        }
+      }
     },
     "Over" : {
       "comment" : "The label of the picker of how many of the latest days are counted."
