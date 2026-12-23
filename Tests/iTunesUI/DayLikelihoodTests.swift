@@ -19,8 +19,8 @@ struct DayLikelihoodTests {
   private let english = Locale(identifier: "en_US")
   private let now = "2030-01-01T00:00:00Z".iso8601Date ?? .now
 
-  /// Daily snapshots from January 1, 2022 for 120 days, after one a month before, and artist 0
-  /// played on every Saturday and every fifth other day.
+  /// Daily snapshots from January 1, 2022 for 120 days, after one a month before whose
+  /// gap hides plays, and artist 0 played on every Saturday and every fifth other day.
   private func plays() throws -> ListeningHistory {
     let start = 1_640_995_200.0  // Saturday, January 1, 2022.
     let snapshots =
@@ -31,6 +31,9 @@ struct DayLikelihoodTests {
       songs: [ListeningHistory.Song(id: "1", name: "S", duration: 1000, artist: 0, album: 0)],
       albums: [ListeningHistory.Album(name: "A", owner: 0, compilation: false)], artists: ["X"],
       snapshotDates: snapshots)
+    // The month's gap hides plays: the play in it was one of 3, so the days start after it.
+    builder.append(
+      date: try #require("2021-12-15T12:00:00Z".iso8601Date), song: 0, plays: 3, snapshot: 1)
     for day in 1..<120 where day % 7 == 0 || day % 5 == 0 {
       builder.append(
         date: Date(timeIntervalSince1970: start + Double(day) * 86_400 + 3_600), song: 0,

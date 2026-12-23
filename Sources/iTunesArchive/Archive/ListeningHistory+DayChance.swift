@@ -10,25 +10,49 @@ import Foundation
 extension ListeningHistory {
   /// The probability that the range of a chance holds it.
   static let dayChanceLevel = 0.95
-  /// The most days apart that snapshots can be for the plays between them to have their days. A
-  /// play that a snapshot did not catch before the song was played again has no time, and in a
-  /// longer gap too many of them are missing from their days (RFC 0008, "Resolution").
+  /// The most days apart that snapshots can be for the plays between them to have their days
+  /// whatever they hold. A play that a snapshot did not catch before the song was played again has
+  /// no time, and in a longer gap more of them can be missing from their days (RFC 0008,
+  /// "Resolution").
   package static let daySnapshotGap = 7
+  /// The largest share, 0 to 1, of the plays of a longer gap between snapshots that can have no
+  /// time for the plays of the gap to have their days. A gap when little was played, or each song
+  /// only once, hides few plays, however long it is.
+  package static let daySnapshotGapUndatedShare = 0.25
   /// The fewest days that a chance is worked out from: four weeks, so that the weeks can vary.
   package static let dayChanceMinimumDays = 28
 
   /// The days whose plays have times, in the time zone of the policy: from the end of the day of
-  /// the last snapshot that ends a gap of more than `daySnapshotGap` days (or of the first
-  /// snapshot, whose plays have no time back to the dates added) and no earlier than the start of
-  /// the policy, to the end of the day of the last snapshot, or to the start of the day of `now`
-  /// when that is earlier.
+  /// the last snapshot that ends a gap of more than `daySnapshotGap` days in which more than
+  /// `daySnapshotGapUndatedShare` of the plays have no time (or of the first snapshot, whose plays
+  /// have no time back to the dates added) and no earlier than the start of the policy, to the end
+  /// of the day of the last snapshot, or to the start of the day of `now` when that is earlier.
   func daysWithTimes(in calendar: Calendar, now: Date) -> DateInterval? {
-    let ends = snapshotDates.compactMap { $0 }.compactMap { endOfSnapshotDay($0, in: calendar) }
-    guard var start = ends.first, let last = ends.last else { return nil }
+    let ends = snapshotDates.indices.compactMap { index in
+      snapshotDates[index].flatMap { endOfSnapshotDay($0, in: calendar) }.map {
+        (index: index, end: $0)
+      }
+    }
+    guard var start = ends.first?.end, let last = ends.last?.end else { return nil }
+    // The plays that each snapshot found, with a time and without one. Carried plays are of the
+    // whole history of a song, and not of a gap, so they are left out.
+    var dated = Array(repeating: 0, count: snapshotDates.count)
+    var undated = dated
+    for row in plays.indices where !carried[row] && dated.indices.contains(snapshotIndices[row]) {
+      dated[snapshotIndices[row]] += 1
+      undated[snapshotIndices[row]] += plays[row] - 1
+    }
     let gap = Double(Self.daySnapshotGap) * 86_400
-    for (earlier, later) in zip(ends, ends.dropFirst()) where later.timeIntervalSince(earlier) > gap
-    {
-      start = later
+    for (earlier, later) in zip(ends, ends.dropFirst())
+    where later.end.timeIntervalSince(earlier.end) > gap {
+      // A snapshot with no date between the two is a part of the gap.
+      let found = (earlier.index + 1)...later.index
+      let withTime = found.reduce(0) { $0 + dated[$1] }
+      let withoutTime = found.reduce(0) { $0 + undated[$1] }
+      let all = withTime + withoutTime
+      if all > 0 && Double(withoutTime) / Double(all) > Self.daySnapshotGapUndatedShare {
+        start = later.end
+      }
     }
     if policy.since != .distantPast {
       start = max(start, calendar.startOfDay(for: policy.since))

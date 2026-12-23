@@ -127,7 +127,10 @@ struct SessionsWordingTests {
     #expect(
       SessionsWording.tooFewGaps(40, locale: locale)
         == "These days have only 40 gaps between songs, too few to find where a session ends.")
-    #expect(SessionsWording.noDays(locale: locale).contains("7 days"))
+    #expect(SessionsWording.noDays(locale: locale).contains("too far apart"))
+    #expect(
+      SessionsWording.notes(for: sessions(), locale: locale)[0].contains(
+        "more than 7 days apart and more than 25% of the plays between them had no time"))
   }
 
   @Test func theSummariesSayWhereASessionEnds() {

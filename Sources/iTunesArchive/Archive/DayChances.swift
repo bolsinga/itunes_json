@@ -11,8 +11,9 @@ import Foundation
 package struct DayChances: Sendable, Hashable {
   package var subject: RankingSubject
   /// The days that are counted, or nil when no day has plays with times. They start after the last
-  /// gap between snapshots of more than `ListeningHistory.daySnapshotGap` days, and end at the end
-  /// of the day of the last snapshot, or at the start of today when that is earlier.
+  /// gap between snapshots of more than `ListeningHistory.daySnapshotGap` days that hides too many
+  /// plays (`ListeningHistory.daySnapshotGapUndatedShare`), and end at the end of the day of the
+  /// last snapshot, or at the start of today when that is earlier.
   package var window: DateInterval?
   /// The days of the window.
   package var days: Int
