@@ -309,11 +309,20 @@
     "%@ of songs added the year before" : {
       "comment" : "What VoiceOver reads for a part of a bar. The variable is a number of plays, such as 120 plays."
     },
+    "%@ of the changes came after a pause between sessions." : {
+      "comment" : "How many of the changes from one artist or album to another came after a pause in the listening. The variable is a percentage of the changes."
+    },
     "%@ of the plays of these days have no time, and a run ends at one, since the plays with no time are somewhere before it." : {
       "comment" : "A note under which albums are played in order. The variable is a percentage of the plays."
     },
+    "%@ of the plays of these days have no time, and the step to one is left out, since the plays with no time may be before it." : {
+      "comment" : "A note under what follows what. The variable is a percentage of the plays."
+    },
     "%@ of the plays of these days have no time, so many runs are broken and these shares are less sure. When a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
       "comment" : "A warning over which albums are played in order. The variable is a percentage of the plays."
+    },
+    "%@ of the plays of these days have no time, so many steps from one song to the next are missed and these pairs are less sure. When a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
+      "comment" : "A warning over what follows what. The variable is a percentage of the plays."
     },
     "%@ of the plays of these days have no time, so some gaps hide plays and these sessions are less sure. When a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
       "comment" : "A warning over the sessions. The variable is a percentage of the plays."
@@ -431,6 +440,9 @@
         }
       }
     },
+    "%@ times as often as chance" : {
+      "comment" : "How much more often one artist or album came right after another than chance would have it. The variable is a number with a decimal, such as 3.2."
+    },
     "%@ to %@" : {
       "comment" : "The range of a half-life. The variables are numbers of months, such as 2 months and 9 months.",
       "localizations" : {
@@ -464,6 +476,17 @@
         }
       }
     },
+    "%@, %@." : {
+      "comment" : "What VoiceOver reads for a pair of artists or albums. The first variable is a number of times, such as 12 times; the second how that compares with chance.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@."
+          }
+        }
+      }
+    },
     "%@, %@. %@." : {
       "comment" : "What VoiceOver reads for a kind of day. The variables are how likely it is, its range and its days.\nWhat VoiceOver reads for the chance of a day. The variables are the chance, its range and its days.",
       "localizations" : {
@@ -477,6 +500,17 @@
     },
     "%@, so far" : {
       "comment" : "The plays of a period that is not over. The variable is a number of plays, such as 1,204 plays.\nThe plays of the day that is not over. The variable is its plays, such as 42 plays or No plays."
+    },
+    "%@, then %@" : {
+      "comment" : "An artist or album played right before another. The variables are their names.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, then %2$@"
+          }
+        }
+      }
     },
     "%@: %@" : {
       "comment" : "A day that songs were added in bulk on. The first variable is the day, such as Sunday, March 3, 2019; the second is a number of songs, such as 3,700 songs.\nThe plays of a cell of a grid. The first variable is an artist or album and a month; the second is a number of plays, such as 12 plays.\nWhat VoiceOver reads for a day of the calendar. The first variable is the day, such as Thursday, November 20, 2025; the second is its plays, such as 42 plays.",
@@ -921,6 +955,29 @@
         }
       }
     },
+    "%lld pairs came up at least %@ and more often than chance." : {
+      "comment" : "How many pairs of artists or albums are listed, one played right after the other. The first variable is a number of pairs; the second a number of times, such as 3 times.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%1$lld pair came up at least %2$@ and more often than chance."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%1$lld pairs came up at least %2$@ and more often than chance."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld plays" : {
       "comment" : "A number of times that songs were played.",
       "localizations" : {
@@ -1179,6 +1236,9 @@
     "A gap of more than %@ between songs ends a session." : {
       "comment" : "Where a session of songs played one after another ends. The variable is a length of time, such as 25 min."
     },
+    "A pair is a song and the next one played, by different artists or of different albums, in a session or after a pause between sessions, however long." : {
+      "comment" : "A note under what follows what."
+    },
     "A run is %@ or more of one album played one after another. It is in order when each song is a later track than the one before, leaving out at most one, or one of the first tracks of the next disc. A run goes on after a pause, however long, when the next song played picks the album up where it stopped." : {
       "comment" : "A note under which albums are played in order. The variable is a number of songs, such as 3 songs."
     },
@@ -1192,6 +1252,9 @@
           }
         }
       }
+    },
+    "A song followed by another artist of the same album, as on a compilation, is not a pair, since the album chose who came next." : {
+      "comment" : "A note under what follows what of artists."
     },
     "A song is added in the year it was first added, even when Music replaced it with another." : {
       "comment" : "A note under the chart of the plays by when their songs were added. Music is the name of the app."
@@ -1321,8 +1384,14 @@
     "Against" : {
       "comment" : "The label of the picker of what the latest days are compared with."
     },
+    "Against Chance" : {
+      "comment" : "The heading of the column of how much more often a pair came up than chance would have it, in a table of what follows what."
+    },
     "Album" : {
       "comment" : "The heading of the column of the albums in a table of the songs added."
+    },
+    "Album after album, %@" : {
+      "comment" : "The title of which album tends to be played right after another. The variable is a range of days."
     },
     "Albums" : {
       "comment" : "A choice to show albums.\nThe heading of the column of the albums added in a month.\nThe heading of the column of the albums added in a year.\nThe label of the picker of which kind of albums is shown.\nThe title of how fast albums fade, when there are no months.\nThe title of how long albums are played before they go quiet, with no months.\nThe title of which albums are gone back to, when there are no months.\nThe title of which albums are played in order, with no days."
@@ -1464,6 +1533,9 @@
         }
       }
     },
+    "Artist after artist, %@" : {
+      "comment" : "The title of which artist tends to be played right after another. The variable is a range of days."
+    },
     "Artists" : {
       "comment" : "A choice to show artists."
     },
@@ -1578,6 +1650,9 @@
     },
     "Chance" : {
       "comment" : "The heading of the column of the chance of a day with a play.\nThe name of the report of how likely a day is to have a play of each artist or album."
+    },
+    "Chance gives each a share of the changes away from the first as large as its share of all the changes into the others." : {
+      "comment" : "A note under what follows what."
     },
     "Change" : {
       "comment" : "The heading of the column of the change in words, in a table of changes."
@@ -1753,6 +1828,9 @@
     },
     "Finding the albums you go back to needs at least %@ in full. Choose an earlier start in the settings." : {
       "comment" : "Why which albums are gone back to cannot be worked out. The variable is a number of months, such as 12 months."
+    },
+    "First" : {
+      "comment" : "The heading of the column of the artist or album played first, in a table of what follows what."
     },
     "Fitting how albums fade needs at least %@ in full. Choose an earlier start in the settings." : {
       "comment" : "Why how fast albums fade cannot be worked out. The variable is a number of months, such as 6 months."
@@ -2086,6 +2164,9 @@
     "New or Old" : {
       "comment" : "The name of the report of whether the plays of each year are of songs added lately or long ago."
     },
+    "Next" : {
+      "comment" : "The heading of the column of the artist or album played right after, in a table of what follows what."
+    },
     "No album added during the history that is shown has enough months and plays to fit." : {
       "comment" : "Why how fast albums fade is empty."
     },
@@ -2112,6 +2193,9 @@
     },
     "No artist clearly drifted toward." : {
       "comment" : "What the list of artists drifted toward says when it is empty."
+    },
+    "No pair came up at least %@ and more often than chance." : {
+      "comment" : "Why what follows what is empty. The variable is a number of times, such as 3 times."
     },
     "no plays" : {
       "comment" : "What VoiceOver reads for the plays of a day of the calendar with none."
@@ -2167,6 +2251,9 @@
     "Nothing added on this date." : {
       "comment" : "What the report says when no songs were added to the library on the date."
     },
+    "Nothing Follows" : {
+      "comment" : "The title shown when no artist or album tends to come right after another."
+    },
     "Nothing to Compare" : {
       "comment" : "The title shown when kinds of day cannot be compared."
     },
@@ -2175,6 +2262,39 @@
     },
     "Nothing was clearly played more." : {
       "comment" : "What the list of things played more says when it is empty."
+    },
+    "Of %@ followed by another, %@ were followed by a song of the same album and %@ by one of another." : {
+      "comment" : "How often the next song is of the same album. The first variable is a number of songs, such as 1,200 songs; the second and third are percentages of them.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Of %1$@ followed by another, %2$@ were followed by a song of the same album and %3$@ by one of another."
+          }
+        }
+      }
+    },
+    "Of %@ followed by another, %@ were followed by a song of the same artist and %@ by one of another." : {
+      "comment" : "How often the next song is of the same artist. The first variable is a number of songs, such as 1,200 songs; the second and third are percentages of them.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Of %1$@ followed by another, %2$@ were followed by a song of the same artist and %3$@ by one of another."
+          }
+        }
+      }
+    },
+    "Of %@ followed by another, %@ were followed by a song of the same artist, %@ by another artist of the same album, and %@ by one of another." : {
+      "comment" : "How often the next song is of the same artist, of another artist of the same album, as on a compilation, or of another. The first variable is a number of songs, such as 1,200 songs; the others are percentages of them.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Of %1$@ followed by another, %2$@ were followed by a song of the same artist, %3$@ by another artist of the same album, and %4$@ by one of another."
+          }
+        }
+      }
     },
     "Of the %@ played in sessions, %@ were in runs in order, %@ in shuffled runs, and the rest among the songs of other albums." : {
       "comment" : "Where the songs of the sessions were. The first variable is a number of songs, such as 1,200 songs; the second and third are percentages of them.",
@@ -2795,6 +2915,9 @@
     "The months need %@, so that a month is a season and not one stretch of weeks." : {
       "comment" : "A note under how likely kinds of day are. The variable is a number of days, such as 1,095 days."
     },
+    "The pairs most above chance are first." : {
+      "comment" : "A note under what follows what."
+    },
     "The plays start at the start of the history in the settings, and a song added before it counts as added earlier." : {
       "comment" : "A note under the chart of the plays by when their songs were added."
     },
@@ -2864,6 +2987,9 @@
         }
       }
     },
+    "Times" : {
+      "comment" : "The heading of the column of how often a pair came up, in a table of what follows what."
+    },
     "To Date" : {
       "comment" : "The name of the report of the plays of each year through a day."
     },
@@ -2871,7 +2997,7 @@
       "comment" : "A choice that the latest days end today."
     },
     "Top" : {
-      "comment" : "The label of the picker of how many albums are shown.\nThe label of the picker of how many are shown.\nThe label of the picker of how many of each list are shown.\nThe name of the report of the most played."
+      "comment" : "The label of the picker of how many albums are shown.\nThe label of the picker of how many are shown.\nThe label of the picker of how many of each list are shown.\nThe label of the picker of how many pairs of artists or albums are shown.\nThe name of the report of the most played."
     },
     "Top %lld albums by play time of %@" : {
       "comment" : "The title of a list of the most played albums by how long they were played of a year. The first variable is how many are in the list; the second is a year.",
@@ -2991,6 +3117,12 @@
     },
     "Weekdays" : {
       "comment" : "The heading of how likely each weekday is to have a play."
+    },
+    "What Follows" : {
+      "comment" : "The name of the report of which artist or album tends to be played right after another."
+    },
+    "What follows what needs sessions, and the gaps between songs do not split into them. See Sessions." : {
+      "comment" : "Why what follows what is empty. Sessions is the name of a report."
     },
     "When a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
       "comment" : "Why some plays have no time. A snapshot is a copy of the library taken now and then. Music is the name of the app."
