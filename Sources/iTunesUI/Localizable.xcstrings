@@ -24,6 +24,29 @@
         }
       }
     },
+    "…and %lld more artists." : {
+      "comment" : "Under a list of artists cut short. The variable is how many more there are.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "…and %lld more artist."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "…and %lld more artists."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "…and %lld more clearly drifted away." : {
       "comment" : "Under a list cut short. The variable is how many more were drifted away from."
     },
@@ -297,6 +320,17 @@
         }
       }
     },
+    "%@ of %@ had music." : {
+      "comment" : "How many days had a song played. The first variable is a number; the second a number of days, such as 365 days.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ had music."
+          }
+        }
+      }
+    },
     "%@ of music" : {
       "comment" : "How long the songs added in a period play. The variable is a time, such as 3 days, 4 hours."
     },
@@ -326,6 +360,12 @@
     },
     "%@ of the plays of these days have no time, so some gaps hide plays and these sessions are less sure. When a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
       "comment" : "A warning over the sessions. The variable is a percentage of the plays."
+    },
+    "%@ of the plays of these days have no time, so some songs played first or last may be missing." : {
+      "comment" : "A note under the artists or albums played first and last on a day. The variable is a percentage of the plays."
+    },
+    "%@ of the plays of these days have no time, so the first and last songs of many days are less sure. When a song is played more than once between two snapshots, Music keeps the time of only the last play." : {
+      "comment" : "A warning over the artists or albums played first and last on a day. The variable is a percentage of the plays."
     },
     "%@ of the plays of these days have no time, so the gaps that hide them are left out of the curves." : {
       "comment" : "A note under the sessions. The variable is a percentage of the plays."
@@ -426,6 +466,12 @@
         }
       }
     },
+    "%@ started with the album that ended the day before." : {
+      "comment" : "How many days started with the album played last the day before. The variable is a number of days, such as 12 days."
+    },
+    "%@ started with the artist that ended the day before." : {
+      "comment" : "How many days started with the artist played last the day before. The variable is a number of days, such as 12 days."
+    },
     "%@ that have a date" : {
       "comment" : "What VoiceOver reads for the part of a bar of the plays that have a date. The variable is a number of plays, such as 1,204 plays."
     },
@@ -441,7 +487,7 @@
       }
     },
     "%@ times as often as chance" : {
-      "comment" : "How much more often one artist or album came right after another than chance would have it. The variable is a number with a decimal, such as 3.2."
+      "comment" : "How much more often an artist or album was played first, or last, on a day than chance would have it. The variable is a number with a decimal, such as 3.2.\nHow much more often one artist or album came right after another than chance would have it. The variable is a number with a decimal, such as 3.2."
     },
     "%@ to %@" : {
       "comment" : "The range of a half-life. The variables are numbers of months, such as 2 months and 9 months.",
@@ -477,7 +523,7 @@
       }
     },
     "%@, %@." : {
-      "comment" : "What VoiceOver reads for a pair of artists or albums. The first variable is a number of times, such as 12 times; the second how that compares with chance.",
+      "comment" : "What VoiceOver reads for a pair of artists or albums. The first variable is a number of times, such as 12 times; the second how that compares with chance.\nWhat VoiceOver reads for an artist or album played first or last on a day. The first variable is how many days, such as First on 14 days; the second how that compares with chance.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1230,6 +1276,9 @@
     "6 Months" : {
       "comment" : "A choice to follow the drift half-year by half-year."
     },
+    "A day is midnight to midnight, and a session is of the day it starts on, so one that goes on past midnight ends the day before. The first of a day is the first song of its first session, and the last the last song of its last." : {
+      "comment" : "A note under the artists or albums played first and last on a day."
+    },
     "A gap is the time from the end of a song, its start and its length, to the start of the next. A song skipped early ends after the next starts, and its gap counts as a second." : {
       "comment" : "A note under the sessions."
     },
@@ -1385,7 +1434,7 @@
       "comment" : "The label of the picker of what the latest days are compared with."
     },
     "Against Chance" : {
-      "comment" : "The heading of the column of how much more often a pair came up than chance would have it, in a table of what follows what."
+      "comment" : "The heading of the column of how much more often a pair came up than chance would have it, in a table of what follows what.\nThe heading of the column of how much more often an artist or album was played first, or last, than chance would have it, in a table of what starts and ends a day."
     },
     "Album" : {
       "comment" : "The heading of the column of the albums in a table of the songs added."
@@ -1428,6 +1477,9 @@
     },
     "Albums played through most often: a run in order of at least %@ of the album’s tracks." : {
       "comment" : "Over the list of albums played from start to end. The variable is a percentage, such as 80%."
+    },
+    "Albums that start and end the day, %@" : {
+      "comment" : "The title of the albums played first and last on a day. The variable is a range of days."
     },
     "Albums whose runs are most often in the album’s order." : {
       "comment" : "Over the list of albums whose songs are played in order. A run is songs of one album played one after another."
@@ -1551,6 +1603,9 @@
     "Artists by year, %@" : {
       "comment" : "The title of the drift of artists by year. The variable is a range of years."
     },
+    "Artists that start and end the day, %@" : {
+      "comment" : "The title of the artists played first and last on a day. The variable is a range of days."
+    },
     "Artists, %@" : {
       "comment" : "The title of the chance of a day with each artist. The variable is a range of days."
     },
@@ -1654,6 +1709,9 @@
     "Chance gives each a share of the changes away from the first as large as its share of all the changes into the others." : {
       "comment" : "A note under what follows what."
     },
+    "Chance gives each one played on a day the same chance to start it, and to end it." : {
+      "comment" : "A note under the artists or albums played first and last on a day."
+    },
     "Change" : {
       "comment" : "The heading of the column of the change in words, in a table of changes."
     },
@@ -1685,7 +1743,10 @@
       "comment" : "The label of the picker of the day of a date.\nThe label of the picker of the day the years are compared through."
     },
     "Days" : {
-      "comment" : "The heading of the column of the days with a play of an artist or album."
+      "comment" : "The heading of the column of how many days an artist or album was played first, or last, in a table of what starts and ends a day.\nThe heading of the column of the days with a play of an artist or album."
+    },
+    "Days Played" : {
+      "comment" : "The heading of the column of how many days an artist or album was played at all, in a table of what starts and ends a day."
     },
     "Days with plays" : {
       "comment" : "The heading of the column of how many days of a month have plays."
@@ -1796,6 +1857,9 @@
     "End of %@" : {
       "comment" : "A choice that the latest days end at the end of a year. The variable is a year."
     },
+    "End of the Day" : {
+      "comment" : "The label of the picker of whether the start or the end of a day is shown."
+    },
     "Ending" : {
       "comment" : "The label of the picker of when the latest days end."
     },
@@ -1830,7 +1894,13 @@
       "comment" : "Why which albums are gone back to cannot be worked out. The variable is a number of months, such as 12 months."
     },
     "First" : {
-      "comment" : "The heading of the column of the artist or album played first, in a table of what follows what."
+      "comment" : "The heading of the column of the artist or album played first, in a table of what follows what.\nThe name of the list of the artists or albums that start a day."
+    },
+    "First and Last" : {
+      "comment" : "The name of the report of the artists or albums that start and end a day."
+    },
+    "First on %@" : {
+      "comment" : "How many days an artist or album was played first. The variable is a number of days, such as 14 days."
     },
     "Fitting how albums fade needs at least %@ in full. Choose an earlier start in the settings." : {
       "comment" : "Why how fast albums fade cannot be worked out. The variable is a number of months, such as 6 months."
@@ -2081,6 +2151,12 @@
     "Kind" : {
       "comment" : "The label of the curves of a chart: gaps inside a session or between sessions."
     },
+    "Last" : {
+      "comment" : "The name of the list of the artists or albums that end a day."
+    },
+    "Last on %@" : {
+      "comment" : "How many days an artist or album was played last. The variable is a number of days, such as 14 days."
+    },
     "Lately" : {
       "comment" : "The heading of the column of an album's latest run or how long it has been quiet, in a table of albums that are gone back to.\nThe heading of the column of the plays lately, in a table of changes.\nThe label of the picker of how many of the latest days are compared."
     },
@@ -2089,6 +2165,9 @@
     },
     "Latest run from %@" : {
       "comment" : "When an album that is gone back to was last played a lot. The variable is a month, such as Mar 2024."
+    },
+    "Left out of the firsts: %@ whose first song has plays with no time, which may have been earlier." : {
+      "comment" : "A note under the artists or albums played first on a day. The variable is a number of days, such as 4 days."
     },
     "Left out: %@ of songs with no date added." : {
       "comment" : "A note of the plays that are not counted. The variable is a number of plays, such as 3 plays."
@@ -2194,6 +2273,9 @@
     "No artist clearly drifted toward." : {
       "comment" : "What the list of artists drifted toward says when it is empty."
     },
+    "No First or Last" : {
+      "comment" : "The title shown when no artist or album starts or ends a day."
+    },
     "No pair came up at least %@ and more often than chance." : {
       "comment" : "Why what follows what is empty. The variable is a number of times, such as 3 times."
     },
@@ -2235,6 +2317,9 @@
     },
     "None of these days has a play." : {
       "comment" : "Why there is nothing to show: the artist or album was not played."
+    },
+    "None was here on at least %@ and more often than chance." : {
+      "comment" : "Why a list of the artists or albums played first, or last, on a day is empty. The variable is a number of days, such as 3 days."
     },
     "Not clearly different, about %@" : {
       "comment" : "A kind of day whose range has no change in it. The variable is a ratio, such as 1.1× or 90%."
@@ -2323,6 +2408,9 @@
     },
     "On this date, %@" : {
       "comment" : "The title of what was played on a date in each year. The variable is a month and a day, such as December 6."
+    },
+    "One is listed when it is first, or last, on at least %@ and more often than chance, the most above chance first." : {
+      "comment" : "A note under the artists or albums played first and last on a day. The variable is a number of days, such as 3 days."
     },
     "Only %@ can be counted, and this needs %@." : {
       "comment" : "Why there is nothing to show. The variables are numbers of days, such as 30 days and 56 days.",
@@ -2821,6 +2909,12 @@
     "The albums are fitted together, so an album with few plays is drawn toward a typical album. A half-life is not known when its range is more than three doublings wide, or longer than the album has been followed." : {
       "comment" : "A note under how fast albums fade."
     },
+    "The albums that end a day more often than chance." : {
+      "comment" : "Over the list of the albums played last on a day."
+    },
+    "The albums that start a day more often than chance." : {
+      "comment" : "Over the list of the albums played first on a day."
+    },
     "The archive database is of another version. Create it again." : {
       "comment" : "What the window says when the archive database has an older schema."
     },
@@ -2829,6 +2923,12 @@
     },
     "The archive has no songs with a date added." : {
       "comment" : "Why the report of the songs added is empty."
+    },
+    "The artists that end a day more often than chance." : {
+      "comment" : "Over the list of the artists played last on a day."
+    },
+    "The artists that start a day more often than chance." : {
+      "comment" : "Over the list of the artists played first on a day."
     },
     "The busiest days:" : {
       "comment" : "The heading of the list of the days of a year with the most plays."
@@ -2850,6 +2950,9 @@
     },
     "The drift is the steady change that fits its years best, and its range is as wide as its plays vary from year to year. In the chart, the line is its share each year and the dashed line is the drift." : {
       "comment" : "A note under the drift by year."
+    },
+    "The first and last of a day need sessions, and the gaps between songs do not split into them. See Sessions." : {
+      "comment" : "Why the artists or albums played first and last on a day are empty. Sessions is the name of a report."
     },
     "the first full half-year after its first song was added" : {
       "comment" : "When an artist or album is followed from, put into a note."
@@ -2997,7 +3100,7 @@
       "comment" : "A choice that the latest days end today."
     },
     "Top" : {
-      "comment" : "The label of the picker of how many albums are shown.\nThe label of the picker of how many are shown.\nThe label of the picker of how many of each list are shown.\nThe label of the picker of how many pairs of artists or albums are shown.\nThe name of the report of the most played."
+      "comment" : "The label of the picker of how many albums are shown.\nThe label of the picker of how many are shown.\nThe label of the picker of how many artists or albums are shown.\nThe label of the picker of how many of each list are shown.\nThe label of the picker of how many pairs of artists or albums are shown.\nThe name of the report of the most played."
     },
     "Top %lld albums by play time of %@" : {
       "comment" : "The title of a list of the most played albums by how long they were played of a year. The first variable is how many are in the list; the second is a year.",
@@ -3088,6 +3191,17 @@
     },
     "Total plays" : {
       "comment" : "The heading of the column of all the plays of an artist or album in a table of places."
+    },
+    "Typically the first song of a day started at %@, and the last ended at %@." : {
+      "comment" : "The median times of the start of the first song of a day and of the end of the last. The variables are times of day, such as 9:14 AM.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Typically the first song of a day started at %1$@, and the last ended at %2$@."
+          }
+        }
+      }
     },
     "Up to %@" : {
       "comment" : "A row of a table of the lengths of sessions. The variable is a length of time, such as 15 min."
