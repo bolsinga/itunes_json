@@ -42,12 +42,10 @@ enum SessionsWording {
 
   /// Why there are no sessions, when no day has plays with times.
   static func noDays(locale: Locale = .current) -> String {
-    let gap = ListeningHistory.daySnapshotGap.formatted(.days.locale(locale))
-    return String(
+    String(
       localized: LocalizedStringResource(
-        "No plays have their times: the snapshots are never within \(gap) of each other in the history that is shown.",
-        locale: locale, bundle: #bundle,
-        comment: "Why the sessions are empty. The variable is a number of days, such as 7 days."))
+        "No plays have their times: in the history that is shown, the snapshots are too far apart and too many of the plays between them have no time.",
+        locale: locale, bundle: #bundle, comment: "Why the sessions are empty."))
   }
 
   /// Why there are no sessions, when too few gaps have times.
@@ -229,12 +227,16 @@ enum SessionsWording {
   /// The notes under the report, in the order they are shown.
   static func notes(for sessions: ListeningSessions, locale: Locale = .current) -> [String] {
     let gap = ListeningHistory.daySnapshotGap.formatted(.days.locale(locale))
+    let hidden = ListeningHistory.daySnapshotGapUndatedShare.formatted(
+      .percent.precision(.fractionLength(0)).locale(locale))
     var notes = [
       String(
         localized: LocalizedStringResource(
-          "Only days whose plays have times are counted: from the last time the snapshots were more than \(gap) apart, through the last snapshot. Today is not over, so it is not counted.",
+          "Only days whose plays have times are counted: from the last time the snapshots were more than \(gap) apart and more than \(hidden) of the plays between them had no time, through the last snapshot. Today is not over, so it is not counted.",
           locale: locale, bundle: #bundle,
-          comment: "A note under the sessions. The variable is a number of days, such as 7 days.")),
+          comment:
+            "A note under the sessions. The first variable is a number of days, such as 7 days; the second a percentage of the plays."
+        )),
       String(
         localized: LocalizedStringResource(
           "A gap is the time from the end of a song, its start and its length, to the start of the next. A song skipped early ends after the next starts, and its gap counts as a second.",

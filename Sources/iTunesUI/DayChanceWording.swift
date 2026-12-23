@@ -99,12 +99,10 @@ enum DayChanceWording {
 
   /// Why there are no chances, when no day has plays with times.
   static func noDays(locale: Locale = .current) -> String {
-    let gap = ListeningHistory.daySnapshotGap.formatted(.days.locale(locale))
-    return String(
+    String(
       localized: LocalizedStringResource(
-        "No plays have their days: the snapshots are never within \(gap) of each other in the history that is shown.",
-        locale: locale, bundle: #bundle,
-        comment: "Why the chances are empty. The variable is a number of days, such as 7 days."))
+        "No plays have their days: in the history that is shown, the snapshots are too far apart and too many of the plays between them have no time.",
+        locale: locale, bundle: #bundle, comment: "Why the chances are empty."))
   }
 
   /// Why there are no chances, when too few days have plays with times.
@@ -123,13 +121,17 @@ enum DayChanceWording {
   /// The notes under the list, in the order they are shown.
   static func notes(for chances: DayChances, locale: Locale = .current) -> [String] {
     let gap = ListeningHistory.daySnapshotGap.formatted(.days.locale(locale))
+    let hidden = ListeningHistory.daySnapshotGapUndatedShare.formatted(
+      .percent.precision(.fractionLength(0)).locale(locale))
     let level = ChangesWording.timesIn100(chances.level)
     var notes = [
       String(
         localized: LocalizedStringResource(
-          "Only days whose plays have times are counted: from the last time the snapshots were more than \(gap) apart, through the last snapshot. Today is not over, so it is not counted.",
+          "Only days whose plays have times are counted: from the last time the snapshots were more than \(gap) apart and more than \(hidden) of the plays between them had no time, through the last snapshot. Today is not over, so it is not counted.",
           locale: locale, bundle: #bundle,
-          comment: "A note under the chances. The variable is a number of days, such as 7 days.")),
+          comment:
+            "A note under the chances. The first variable is a number of days, such as 7 days; the second a percentage of the plays."
+        )),
       String(
         localized: LocalizedStringResource(
           "Each range holds the real chance \(level) times in 100.", locale: locale,
