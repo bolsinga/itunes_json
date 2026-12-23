@@ -105,10 +105,13 @@ struct ListeningDayChanceTests {
     var builder = ListeningHistory.Builder(
       policy: policy, songs: songs, albums: albums, artists: ["X", "Y"],
       snapshotDates: snapshots.compactMap(\.iso8601Date))
+    // A play is found by the first snapshot on or after it.
+    let days = snapshots.compactMap(\.iso8601Date)
     for (date, song, plays) in rows {
+      let date = try #require(date.iso8601Date)
       builder.append(
-        date: try #require(date.iso8601Date), song: song, plays: plays,
-        snapshot: snapshots.count - 1)
+        date: date, song: song, plays: plays,
+        snapshot: days.firstIndex { $0 >= date } ?? days.count - 1)
     }
     return builder.finish()
   }
@@ -123,17 +126,40 @@ struct ListeningDayChanceTests {
       }
   }
 
-  @Test func theDaysStartAfterTheLastLongGapBetweenSnapshots() throws {
-    // The daily snapshots start on January 1, 2022, after a month's gap, so the days start on
-    // January 2, and end at the end of the day of the last snapshot, March 31.
+  @Test func theDaysStartAfterTheLastLongGapThatHidesPlays() throws {
+    // The daily snapshots start on January 1, 2022, after a month's gap in which 2 of the 3 plays
+    // have no time, so the days start on January 2, and end at the end of the day of the last
+    // snapshot, March 31.
     let history = try history(
-      [("2021-12-15T10:00:00Z", 0, 1), ("2022-01-05T10:00:00Z", 0, 1)], snapshots: snapshots)
+      [("2021-12-15T10:00:00Z", 0, 3), ("2022-01-05T10:00:00Z", 0, 1)], snapshots: snapshots)
     let chances = history.dayChances(by: .artist, limit: 5, now: now)
     #expect(chances.window?.start == "2022-01-02T00:00:00Z".iso8601Date)
     #expect(chances.window?.end == "2022-04-01T00:00:00Z".iso8601Date)
     #expect(chances.days == 89)
     // The play in December is before the days, so artist 0 has one day.
     #expect(chances.items.map(\.days) == [1])
+  }
+
+  @Test func aLongGapThatHidesFewPlaysKeepsItsDays() throws {
+    // Neither month's gap hides a play: the first has none, and in the second each song is played
+    // once. So the days start after the first snapshot, on November 2, 2021.
+    let rows = [
+      ("2021-12-10T10:00:00Z", 0, 1), ("2021-12-15T10:00:00Z", 1, 1),
+      ("2022-01-05T10:00:00Z", 0, 1),
+    ]
+    let chances = try history(rows, snapshots: snapshots).dayChances(
+      by: .artist, limit: 5, now: now)
+    #expect(chances.window?.start == "2021-11-02T00:00:00Z".iso8601Date)
+    #expect(chances.days == 150)
+    #expect(chances.items.map(\.days) == [2, 1])
+    // One play in four with no time is not more than the share.
+    let some = try history(
+      [
+        ("2021-12-10T10:00:00Z", 0, 2), ("2021-12-15T10:00:00Z", 1, 1),
+        ("2021-12-20T10:00:00Z", 1, 1),
+      ], snapshots: snapshots
+    ).dayChances(by: .artist, limit: 5, now: now)
+    #expect(some.window?.start == "2021-11-02T00:00:00Z".iso8601Date)
   }
 
   @Test func eachItemCountsItsDaysOnceAndTheMostDaysComeFirst() throws {
@@ -162,8 +188,9 @@ struct ListeningDayChanceTests {
 
   @Test func todayIsNotCountedAndTooFewDaysHaveNoChances() throws {
     let today = try #require("2022-01-20T15:00:00Z".iso8601Date)
-    let chances = try history([("2022-01-10T10:00:00Z", 0, 1)], snapshots: snapshots)
-      .dayChances(by: .artist, limit: 5, now: today)
+    let chances = try history(
+      [("2021-12-15T10:00:00Z", 1, 3), ("2022-01-10T10:00:00Z", 0, 1)], snapshots: snapshots
+    ).dayChances(by: .artist, limit: 5, now: today)
     #expect(chances.window?.end == "2022-01-20T00:00:00Z".iso8601Date)
     #expect(chances.days == 18 && chances.items.isEmpty)
   }

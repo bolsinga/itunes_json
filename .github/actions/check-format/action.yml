@@ -9,15 +9,21 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: ./.github/actions/setup-xcode
+    # The checkout belongs to another user in a container, and git refuses to read it unless told it is safe.
+    - name: Trust the checkout
+      shell: bash
+      run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+    - name: Swift Version
+      shell: bash
+      run: swift --version
     - name: swift-format
       shell: bash
       env:
         PATHS: ${{ inputs.paths }}
       run: |
-        xcrun swift-format format --in-place --recursive $PATHS
+        swift format format --in-place --recursive $PATHS
         if ! git diff --exit-code; then
-          echo "::error::swift-format changed files. Run: xcrun swift-format format --in-place --recursive $PATHS"
+          echo "::error::swift-format changed files. Run: swift format format --in-place --recursive $PATHS"
           exit 1
         fi
     - name: swift-format lint
@@ -25,7 +31,7 @@ runs:
       env:
         PATHS: ${{ inputs.paths }}
       run: |
-        if ! xcrun swift-format lint --strict --recursive $PATHS; then
+        if ! swift format lint --strict --recursive $PATHS; then
           echo "::error::swift-format lint found problems. Fix them, or mark a deliberate one with // swift-format-ignore: <Rule>."
           exit 1
         fi
