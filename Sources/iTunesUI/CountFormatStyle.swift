@@ -80,7 +80,8 @@ struct CountFormatStyle: FormatStyle {
     case .times:
       LocalizedStringResource(
         "\(value) times", locale: locale, bundle: #bundle,
-        comment: "A number of times an album was gone back to, such as Back 3 times.")
+        comment:
+          "A number of times, such as Back 3 times, or an album played through in order 3 times.")
     }
   }
 }

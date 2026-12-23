@@ -173,7 +173,8 @@ struct AdditionsHistoryTests {
       [
         columns([
           "id": .integer(1), "name": .string("A"), "artistid": .integer(1),
-          "compilation": .integer(0), "disccount": .integer(1), "trackcount": .integer(3),
+          "compilation": .integer(0), "disccount": .integer(1), "discnumber": .integer(1),
+          "trackcount": .integer(3),
         ])
       ],
       [columns(["id": .integer(1), "name": .string("Artist")])],

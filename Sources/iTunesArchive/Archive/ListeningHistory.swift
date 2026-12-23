@@ -34,6 +34,10 @@ package struct ListeningHistory: Sendable, Equatable {
     /// Whether the song is no longer in the library (RFC 0005, `songsgone`). Only a history of
     /// `ListeningMeasure.additions` says so.
     package var gone = false
+    /// The disc of the album the song is on, from 1, and its track on that disc, from 1, which put
+    /// the songs of an album in order (RFC 0008, Step 6). 0 when the history does not read them.
+    package var disc = 0
+    package var track = 0
   }
 
   package struct Album: Sendable, Hashable {
@@ -42,6 +46,8 @@ package struct ListeningHistory: Sendable, Equatable {
     /// owner").
     var owner: Int
     package var compilation: Bool
+    /// The tracks of all of its discs, or 0 when the history does not read them.
+    package var trackCount = 0
   }
 
   package let policy: ListeningPolicy
