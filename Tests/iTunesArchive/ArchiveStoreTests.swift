@@ -78,13 +78,41 @@ struct ArchiveStoreTests {
 
   // MARK: Counts
 
+  @Test func theCountsHaveTheVersionOfTheFile() async throws {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = try await makeArchive(plays, in: directory)
+    let store = try ArchiveStore(file: url)
+    let first = try await store.counts()
+    #expect(first.version != nil)
+    #expect(try await store.counts() == first)
+    await store.close()
+  }
+
+  @Test func anArchiveMadeAgainWithTheSameCountsHasAnotherVersion() async throws {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = try await makeArchive(plays, in: directory)
+    let store = try ArchiveStore(file: url)
+    let before = try await store.counts()
+
+    // A create makes a new file and renames it over the old one.
+    let again = try await makeArchive(plays, named: "again.db", in: directory)
+    #expect(rename(again.path, url.path) == 0)
+
+    let after = try await store.counts()
+    #expect(after.numbers == before.numbers)
+    #expect(after != before)
+    await store.close()
+  }
+
   @Test func countsAreWhatAPersonSees() async throws {
     let directory = try makeDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
     let store = try ArchiveStore(file: try await makeArchive(plays, in: directory))
 
     #expect(
-      try await store.counts() == ArchiveCounts(artists: 4, songs: 6, albums: 4, plays: 31))
+      try await store.counts().numbers == ArchiveCounts(artists: 4, songs: 6, albums: 4, plays: 31))
     await store.close()
   }
 
@@ -93,7 +121,8 @@ struct ArchiveStoreTests {
     defer { try? FileManager.default.removeItem(at: directory) }
     let store = try ArchiveStore(file: try await makeArchive([], in: directory))
 
-    #expect(try await store.counts() == ArchiveCounts(artists: 0, songs: 0, albums: 0, plays: 0))
+    #expect(
+      try await store.counts().numbers == ArchiveCounts(artists: 0, songs: 0, albums: 0, plays: 0))
     for subject in RankingSubject.allCases {
       #expect(try await store.top(subject, in: .allTime, limit: 10).isEmpty)
       #expect(try await store.top(subject, in: .year(2026), limit: 10).isEmpty)
@@ -512,7 +541,7 @@ struct ArchiveStoreTests {
 
     let store = try ArchiveStore(file: url)
     let counts = try await store.counts()
-    #expect(counts == ArchiveCounts(artists: 1, songs: 1, albums: 1, plays: 4))
+    #expect(counts.numbers == ArchiveCounts(artists: 1, songs: 1, albums: 1, plays: 4))
     #expect(try await store.top(.song, in: .allTime, limit: 10).map(\.plays) == [4])
     #expect(try await store.top(.album, in: .allTime, limit: 10).map(\.plays) == [4])
     #expect(try await store.top(.artist, in: .allTime, limit: 10).map(\.plays) == [4])
@@ -548,7 +577,7 @@ struct ArchiveStoreTests {
 
     let store = try ArchiveStore(file: url)
     #expect(
-      try await store.counts() == ArchiveCounts(artists: 1, songs: 1, albums: 1, plays: 5))
+      try await store.counts().numbers == ArchiveCounts(artists: 1, songs: 1, albums: 1, plays: 5))
     #expect(try await store.top(.song, in: .allTime, limit: 10).map(\.plays) == [5])
     #expect(try await store.top(.artist, in: .allTime, limit: 10).map(\.plays) == [5])
     await store.close()
@@ -673,7 +702,7 @@ struct ArchiveStoreTests {
     #expect(rename(replacement.path, url.path) == 0)
 
     #expect(
-      try await store.counts() == ArchiveCounts(artists: 1, songs: 1, albums: 1, plays: 2))
+      try await store.counts().numbers == ArchiveCounts(artists: 1, songs: 1, albums: 1, plays: 2))
     await store.close()
   }
 
@@ -751,5 +780,12 @@ struct ArchiveStoreTests {
     let store = try ArchiveStore(file: url, timeZone: Self.pacific)
     await #expect(throws: ArchiveReadError.self) { try await store.counts() }
     await store.close()
+  }
+}
+
+extension ArchiveCounts {
+  /// The counts without the version of the file, to compare what a person sees.
+  fileprivate var numbers: ArchiveCounts {
+    ArchiveCounts(artists: artists, songs: songs, albums: albums, plays: plays)
   }
 }

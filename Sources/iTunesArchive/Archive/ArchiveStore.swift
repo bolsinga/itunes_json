@@ -87,8 +87,24 @@ package actor ArchiveStore: ArchiveReading {
     checkedIdentity = identity
   }
 
+  /// How many times a file that changes while it is counted is counted again.
+  private static let countAttempts = 3
+
+  /// The counts, with the version of the file that they are of. A file that changes while it is
+  /// counted is counted again, so that the version is the one that was counted.
   package func counts() async throws -> ArchiveCounts {
-    try await run(Counts())
+    var version = try ArchiveVersion(of: file)
+    var attempt = 1
+    while true {
+      var counts = try await run(Counts())
+      let after = try ArchiveVersion(of: file)
+      if after == version || attempt == Self.countAttempts {
+        counts.version = after
+        return counts
+      }
+      version = after
+      attempt += 1
+    }
   }
 
   package func top(
