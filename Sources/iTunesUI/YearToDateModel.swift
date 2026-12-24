@@ -31,20 +31,25 @@ final class YearToDateModel {
   /// - Parameter through: The last day of the windows. nil is yesterday.
   /// - Parameter counts: What the archive had when the plays were asked for.
   /// - Parameter now: The time that is not over yet, which is today for the default.
+  /// - Parameter estimate: Whether to spread the plays that have no time over the days of their
+  ///   span, where the snapshots are close enough (RFC 0008, Step 2).
   func load(
-    policy: ListeningPolicy, counts: ArchiveCounts?, through: MonthDay?, now: Date = .now
+    policy: ListeningPolicy, counts: ArchiveCounts?, through: MonthDay?, now: Date = .now,
+    estimate: Bool = false
   ) async {
     latest += 1
     let call = latest
     let source = ListeningHistoryStore.Source(policy: policy, counts: counts)
     do {
       if shownSource != source {
-        // The windows of another policy are not shown while this one is read.
+        // The windows of another policy are not shown while this one is read. The estimate is of
+        // the same history, so the windows stay until it is worked out.
         result = nil
         shownSource = source
       }
       let history = try await store.history(policy: policy, counts: counts)
-      let worked = await Self.windows(of: history, through: through, now: now)
+      let worked = await Self.windows(
+        of: history, through: through, now: now, estimate: estimate)
       guard call == latest else { return }
       result = worked
       failure = nil
@@ -58,9 +63,9 @@ final class YearToDateModel {
 
   /// Works out the windows off the main actor.
   @concurrent
-  private static func windows(of history: ListeningHistory, through: MonthDay?, now: Date) async
-    -> YearsToDate
-  {
-    history.yearsToDate(through: through, now: now)
+  private static func windows(
+    of history: ListeningHistory, through: MonthDay?, now: Date, estimate: Bool
+  ) async -> YearsToDate {
+    history.yearsToDate(through: through, now: now, estimate: estimate)
   }
 }

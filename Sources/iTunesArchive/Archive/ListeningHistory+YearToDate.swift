@@ -15,11 +15,16 @@ extension ListeningHistory {
   ///   of the current year is over, or today on January 1.
   /// - Parameter now: The time that is not over yet, which is today for the default. The window of
   ///   a year that has days after it is not `complete`.
-  package func yearsToDate(through: MonthDay? = nil, now: Date = .now) -> YearsToDate {
+  /// - Parameter estimate: Whether the plays that have no time are spread over the days of their
+  ///   span, when their snapshots are close enough (`daySpans(in:)`).
+  package func yearsToDate(through: MonthDay? = nil, now: Date = .now, estimate: Bool = false)
+    -> YearsToDate
+  {
     let calendar = calendar
+    let spans = estimate ? daySpans(in: calendar) : []
     var day = through ?? Self.yesterday(of: now, in: calendar)
     guard let firstYear = years.first, let lastYear = years.last else {
-      return YearsToDate(through: day, years: [])
+      return YearsToDate(through: day, years: [], isEstimated: estimate)
     }
     // February 29 is a day of the years that have one, so with none it is February 28.
     if day.month == 2, day.day == 29, !(firstYear...lastYear).contains(where: Self.isLeap) {
@@ -37,13 +42,21 @@ extension ListeningHistory {
       }
       let rows = firstRow(notBefore: start)..<firstRow(notBefore: end)
       let dated = rows.count
-      let undated = plays[rows].reduce(0) { $0 + $1 - 1 }
-      let total = dated + undated
+      guard estimate else {
+        let undated = plays[rows].reduce(0) { $0 + $1 - 1 }
+        let total = dated + undated
+        return YearToDate(
+          year: year, plays: dated,
+          undatedShare: total == 0 ? 0 : Double(undated) / Double(total), complete: end <= now)
+      }
+      let (estimated, unplaced) = estimatedDays(
+        in: EstimateBuckets(starts: [start, end]), spans: spans)
+      let total = Double(dated) + estimated[0] + Double(unplaced)
       return YearToDate(
-        year: year, plays: dated, undatedShare: total == 0 ? 0 : Double(undated) / Double(total),
-        complete: end <= now)
+        year: year, plays: dated, estimatedPlays: estimated[0],
+        undatedShare: total == 0 ? 0 : Double(unplaced) / total, complete: end <= now)
     }
-    return YearsToDate(through: day, years: years)
+    return YearsToDate(through: day, years: years, isEstimated: estimate)
   }
 
   /// The day before the day that a time is in, or that day on January 1, as a month and day.

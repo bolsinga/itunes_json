@@ -64,12 +64,17 @@ struct YearCalendarMarkdown: FormatStyle, Sendable {
     let months = Dictionary(grouping: year.days) { calendar.component(.month, from: $0.date) }
     for month in months.keys.sorted() {
       let days = months[month] ?? []
-      let busiest = days.filter { $0.plays > 0 }.max { ($0.plays, $1.date) < ($1.plays, $0.date) }
+      let busiest = days.filter { $0.totalPlays > 0 }.max {
+        ($0.totalPlays, $1.date) < ($1.totalPlays, $0.date)
+      }
       let best =
         busiest.map {
           let day = $0.date.formatted(
             Date.FormatStyle(locale: locale, timeZone: timeZone).month(.abbreviated).day())
-          let plays = $0.plays.formatted(number)
+          let plays =
+            year.isEstimated
+            ? $0.totalPlays.formatted(.number.precision(.fractionLength(0...1)).locale(locale))
+            : $0.plays.formatted(number)
           return String(
             localized: LocalizedStringResource(
               "\(day) (\(plays))", locale: locale, bundle: #bundle,
@@ -77,7 +82,8 @@ struct YearCalendarMarkdown: FormatStyle, Sendable {
                 "The busiest day of a month and its plays, such as Jan 6 (7). The first variable is a day; the second is a number of plays."
             ))
         } ?? "–"
-      let withPlays = days.filter { $0.plays > 0 }.count.formatted(number)
+      let withPlays = days.filter { $0.totalPlays > 0 }.count.formatted(number)
+      let dated = days.reduce(0) { $0 + $1.plays }
       let all = days.count.formatted(number)
       table.append([
         calendar.monthSymbols[month - 1],
@@ -87,12 +93,15 @@ struct YearCalendarMarkdown: FormatStyle, Sendable {
             comment:
               "How many days of a month have plays, such as 2 of 31. The variables are numbers of days."
           )),
-        days.reduce(0) { $0 + $1.plays }.formatted(number), best,
+        year.isEstimated
+          ? ReportWording.datedAndEstimated(
+            dated: dated, estimated: days.reduce(0) { $0 + $1.estimatedPlays }, locale: locale)
+          : dated.formatted(number), best,
       ])
     }
     lines += table.lines
-    let busiest = year.days.filter { $0.plays > 0 }
-      .sorted { ($1.plays, $0.date) < ($0.plays, $1.date) }.prefix(10)
+    let busiest = year.days.filter { $0.totalPlays > 0 }
+      .sorted { ($1.totalPlays, $0.date) < ($0.totalPlays, $1.date) }.prefix(10)
     if !busiest.isEmpty {
       lines += [
         "",
@@ -104,7 +113,7 @@ struct YearCalendarMarkdown: FormatStyle, Sendable {
       ]
       for day in busiest {
         let name = YearCalendar.dayName(day.date, timeZone: timeZone, locale: locale)
-        let plays = day.plays.formatted(.plays.locale(locale))
+        let plays = YearCalendar.plays(of: day, locale: locale)
         lines.append(
           "- "
             + String(

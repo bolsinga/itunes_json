@@ -50,7 +50,11 @@ struct YearsToDateMarkdown: FormatStyle, Sendable {
     ])
     for year in result.years.reversed() {
       table.append([
-        String(year.year), year.plays.formatted(.number.locale(locale)),
+        String(year.year),
+        result.isEstimated
+          ? ReportWording.datedAndEstimated(
+            dated: year.plays, estimated: year.estimatedPlays, locale: locale)
+          : year.plays.formatted(.number.locale(locale)),
         year.undatedShare.formatted(.percent.precision(.fractionLength(0)).locale(locale)),
         year.complete
           ? words(

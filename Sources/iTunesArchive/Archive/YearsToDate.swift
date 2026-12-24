@@ -13,9 +13,12 @@ package struct YearsToDate: Sendable, Hashable {
   package var through: MonthDay
   /// Every year from the first with a dated play to the last, oldest first.
   package var years: [YearToDate]
+  /// Whether the years have the estimate of the plays that have no time.
+  package var isEstimated: Bool
 
-  package init(through: MonthDay, years: [YearToDate]) {
+  package init(through: MonthDay, years: [YearToDate], isEstimated: Bool = false) {
     self.through = through
     self.years = years
+    self.isEstimated = isEstimated
   }
 }
