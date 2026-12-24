@@ -9,7 +9,7 @@ import Charts
 import SwiftUI
 import iTunesArchive
 
-/// The seasons of the plays in By Month: how far each month of the year is from the trend (RFC
+/// The typical year of the plays in By Month: how far each month of the year is from the trend (RFC
 /// 0008, Step 3), from values only.
 struct SeasonalityContent: View {
   let seasonality: Seasonality?
@@ -68,10 +68,11 @@ struct SeasonalityContent: View {
           ContentUnavailableView {
             Label {
               Text(
-                "No Seasons", bundle: #bundle,
-                comment: "The title shown when the plays have too few months to show seasons.")
+                "No Typical Year", bundle: #bundle,
+                comment:
+                  "The title shown when the plays have too few months to show a typical year.")
             } icon: {
-              Image(systemName: "leaf")
+              Image(systemName: "calendar")
             }
           } description: {
             Text(SeasonalityWording.unavailable(locale: locale))
@@ -140,10 +141,11 @@ private func sample(_ indices: [Double?]) -> Seasonality {
     last: calendar.date(from: DateComponents(year: 2026, month: 5)), measuredMonths: 116)
 }
 
-#Preview("Seasons") {
+#Preview("Typical year") {
   SeasonalityContent(
     seasonality: sample([0.97, 0.83, 1.04, 1.14, 0.97, 0.96, 1.01, 0.78, 1.27, 1.27, 0.89, 0.87]),
-    failure: nil, timeZone: .gmt, selectedShown: .constant(ByMonthPicker.Shown.seasons.rawValue),
+    failure: nil, timeZone: .gmt,
+    selectedShown: .constant(ByMonthPicker.Shown.typicalYear.rawValue),
     copy: {}, export: {}
   )
   .padding()
@@ -153,16 +155,17 @@ private func sample(_ indices: [Double?]) -> Seasonality {
 #Preview("A month with too few years") {
   SeasonalityContent(
     seasonality: sample([0.97, 0.83, 1.04, 1.14, 0.97, 0.96, 1.01, 0.78, 1.27, 1.27, 0.89, nil]),
-    failure: nil, timeZone: .gmt, selectedShown: .constant(ByMonthPicker.Shown.seasons.rawValue),
+    failure: nil, timeZone: .gmt,
+    selectedShown: .constant(ByMonthPicker.Shown.typicalYear.rawValue),
     copy: nil, export: nil
   )
   .padding()
 }
 
-#Preview("No seasons") {
+#Preview("No typical year") {
   SeasonalityContent(
     seasonality: sample(Array(repeating: nil, count: 12)), failure: nil, timeZone: .gmt,
-    selectedShown: .constant(ByMonthPicker.Shown.seasons.rawValue), copy: nil, export: nil
+    selectedShown: .constant(ByMonthPicker.Shown.typicalYear.rawValue), copy: nil, export: nil
   )
   .padding()
 }

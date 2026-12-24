@@ -54,8 +54,8 @@ struct SeasonalityModelTests {
     return builder.finish()
   }
 
-  @Test func showsTheSeasonsOfAllTheHistory() async throws {
-    // The seasons have the estimate, so they read all the history, whatever the start.
+  @Test func showsTheTypicalYearOfAllTheHistory() async throws {
+    // The typical year has the estimate, so they read all the history, whatever the start.
     let all = ListeningPolicy.all(timeZone: .gmt)
     let reader = StubReader()
     await reader.set(history(all), for: all)
@@ -82,7 +82,7 @@ struct SeasonalityWordingTests {
     let seasons = seasonality(indices)
     #expect(
       SeasonalityWording.title(of: seasons, timeZone: .gmt, locale: locale)
-        == "Seasons, Aug 2015\u{2009}–\u{2009}May 2026")
+        == "Typical Year, Aug 2015\u{2009}–\u{2009}May 2026")
     #expect(
       SeasonalityWording.summary(of: seasons, locale: locale)
         == "September is the busiest month, 27% above the trend, and August the quietest, 22% below it."
@@ -127,7 +127,7 @@ struct SeasonalityMarkdownTests {
     let markdown = SeasonalityMarkdown(timeZone: .gmt, locale: Locale(identifier: "en_US"))
       .format(seasonality(indices))
     let lines = markdown.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-    #expect(lines.first == "# Seasons, Aug 2015\u{2009}–\u{2009}May 2026")
+    #expect(lines.first == "# Typical Year, Aug 2015\u{2009}–\u{2009}May 2026")
     #expect(lines.contains { $0.contains("Against Trend") && $0.contains("Years") })
     #expect(
       lines.contains {
@@ -137,7 +137,7 @@ struct SeasonalityMarkdownTests {
     #expect(lines.last?.hasPrefix("- ") == true)
   }
 
-  @Test func noSeasonsSaysWhy() {
+  @Test func noTypicalYearSaysWhy() {
     let markdown = SeasonalityMarkdown(timeZone: .gmt, locale: Locale(identifier: "en_US"))
       .format(seasonality(Array(repeating: nil, count: 12)))
     #expect(!markdown.contains("|"))

@@ -10,7 +10,7 @@ import SwiftUI
 import iTunesArchive
 
 /// The plays of a year, month by month (RFC 0008, Step 1): the dated ones, and when the settings
-/// ask for it, an estimate of the others (Step 2). Or the seasons of all the years: how far each
+/// ask for it, an estimate of the others (Step 2). Or the typical year of all of them: how far each
 /// month of the year is from the trend (Step 3).
 struct PlaysByMonthView: View {
   /// A change of the start, of the archive or of the year reads again.
@@ -36,12 +36,12 @@ struct PlaysByMonthView: View {
   @Environment(\.locale) private var locale
 
   @State private var model: PlaysByMonthModel
-  @State private var seasons: SeasonalityModel
+  @State private var typicalYear: SeasonalityModel
   private let counts: ArchiveCounts?
 
   init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
     _model = State(initialValue: PlaysByMonthModel(store: history))
-    _seasons = State(initialValue: SeasonalityModel(store: history))
+    _typicalYear = State(initialValue: SeasonalityModel(store: history))
     self.counts = counts
   }
 
@@ -67,17 +67,18 @@ struct PlaysByMonthView: View {
       .task(id: LoadID(policy: policy, counts: counts, year: year, estimate: estimatePlays)) {
         await model.load(policy: policy, counts: counts, year: year, estimate: estimatePlays)
       }
-    case .seasons:
-      // The seasons have the estimate whatever the settings say, so a change of it does not read
+    case .typicalYear:
+      // The typical year has the estimate whatever the settings say, so a change of it does not read
       // them again.
       SeasonalityContent(
-        seasonality: seasons.seasonality, failure: seasons.failure, timeZone: policy.timeZone,
+        seasonality: typicalYear.seasonality, failure: typicalYear.failure,
+        timeZone: policy.timeZone,
         selectedShown: selectedShown,
-        copy: copyMarkdown.map { action in { action.perform(seasonsMarkdown) } },
-        export: exportMarkdown.map { action in { action.perform(seasonsMarkdown) } }
+        copy: copyMarkdown.map { action in { action.perform(typicalYearMarkdown) } },
+        export: exportMarkdown.map { action in { action.perform(typicalYearMarkdown) } }
       )
       .task(id: ListeningHistoryStore.Source(policy: policy, counts: counts)) {
-        await seasons.load(policy: policy, counts: counts)
+        await typicalYear.load(policy: policy, counts: counts)
       }
     }
   }
@@ -86,18 +87,18 @@ struct PlaysByMonthView: View {
     model.year.map { MonthsMarkdown(locale: locale).format($0) } ?? ""
   }
 
-  private var seasonsMarkdown: String {
-    seasons.seasonality.map {
+  private var typicalYearMarkdown: String {
+    typicalYear.seasonality.map {
       SeasonalityMarkdown(timeZone: policy.timeZone, locale: locale).format($0)
     } ?? ""
   }
 }
 
-/// Whether By Month shows the months of a year or the seasons of all of them.
+/// Whether By Month shows the months of a year or the typical year of all of them.
 struct ByMonthPicker: View {
   enum Shown: String, CaseIterable {
     case year
-    case seasons
+    case typicalYear
   }
 
   /// A stored choice that is not known is the year.
@@ -114,11 +115,11 @@ struct ByMonthPicker: View {
       )
       .tag(Shown.year.rawValue)
       Text(
-        "Seasons", bundle: #bundle,
+        "Typical Year", bundle: #bundle,
         comment:
           "A choice in By Month to show how far the plays of each month of the year are from the trend."
       )
-      .tag(Shown.seasons.rawValue)
+      .tag(Shown.typicalYear.rawValue)
     } label: {
       Text("Show", bundle: #bundle, comment: "The label of the picker of what the report shows.")
     }

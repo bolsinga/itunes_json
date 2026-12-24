@@ -9,8 +9,8 @@ import Foundation
 import Observation
 import iTunesArchive
 
-/// The seasons of the plays: how far each month of the year is from the trend (RFC 0008, Step 3).
-/// It gets the listening history from the store, and works out the seasons from it.
+/// The typical year of the plays: how far each month of the year is from the trend (RFC 0008, Step 3).
+/// It gets the listening history from the store, and works out the typical year from it.
 @Observable
 @MainActor
 final class SeasonalityModel {
@@ -18,7 +18,7 @@ final class SeasonalityModel {
   private(set) var failure: String?
 
   private let store: ListeningHistoryStore
-  /// What the seasons shown are of. Seasons of another source are not shown.
+  /// What the typical year shown is of. One of another source is not shown.
   @ObservationIgnored private var shownSource: ListeningHistoryStore.Source?
   /// The number of the last call of `load`. A call that is not the last does not show its result.
   @ObservationIgnored private var latest = 0
@@ -27,7 +27,7 @@ final class SeasonalityModel {
     self.store = store
   }
 
-  /// Shows the seasons of the history in the time zone of the policy. The plays with no time are
+  /// Shows the typical year of the history in the time zone of the policy. The plays with no time are
   /// part of the months, so the history is all of it, whatever the policy says of the start, since
   /// the span of a play can start before it.
   /// - Parameter counts: What the archive had when the plays were asked for.
@@ -39,7 +39,7 @@ final class SeasonalityModel {
     let source = ListeningHistoryStore.Source(policy: policy, counts: counts)
     do {
       if shownSource != source {
-        // The seasons of another policy are not shown while this one is read.
+        // The typical year of another policy is not shown while this one is read.
         seasonality = nil
         shownSource = source
       }
@@ -57,7 +57,7 @@ final class SeasonalityModel {
     }
   }
 
-  /// Works out the seasons off the main actor.
+  /// Works out the typical year off the main actor.
   @concurrent
   private static func seasonality(of history: ListeningHistory, now: Date) async -> Seasonality {
     history.seasonality(now: now)

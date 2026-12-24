@@ -8,7 +8,7 @@
 import Foundation
 import iTunesArchive
 
-/// The words of the seasons of the plays (RFC 0008, Step 3), for the window and the Markdown.
+/// The words of the typical year of the plays (RFC 0008, Step 3), for the window and the Markdown.
 enum SeasonalityWording {
   /// The months measured, as "Aug 2015 – May 2026", in the zone of the policy.
   static func months(of seasonality: Seasonality, timeZone: TimeZone, locale: Locale = .current)
@@ -25,12 +25,12 @@ enum SeasonalityWording {
     guard let months = months(of: seasonality, timeZone: timeZone, locale: locale) else {
       return String(
         localized: LocalizedStringResource(
-          "Seasons", locale: locale, bundle: #bundle,
+          "Typical Year", locale: locale, bundle: #bundle,
           comment: "The title of how far the plays of each month of the year are from the trend."))
     }
     return String(
       localized: LocalizedStringResource(
-        "Seasons, \(months)", locale: locale, bundle: #bundle,
+        "Typical Year, \(months)", locale: locale, bundle: #bundle,
         comment:
           "The title of how far the plays of each month of the year are from the trend. The variable is a range of months, such as Aug 2015 – May 2026."
       ))
@@ -98,7 +98,7 @@ enum SeasonalityWording {
       ))
   }
 
-  /// How the seasons are worked out, and what they are of.
+  /// How the typical year is worked out, and what they are of.
   static func notes(of seasonality: Seasonality, locale: Locale = .current) -> [String] {
     let gap = ListeningHistory.yearEarlierSnapshotGap.formatted(.days.locale(locale))
     let measured = seasonality.measuredMonths.formatted(.months.locale(locale))
@@ -113,7 +113,7 @@ enum SeasonalityWording {
           "Only \(measured) are measured: those with snapshots no more than \(gap) apart, all through the twelve months around them. Where snapshots are further apart, the months are the estimate and not what was played.",
           locale: locale, bundle: #bundle,
           comment:
-            "A note on the months that the seasons are measured from. The first variable is a number of months, such as 116 months; the second is a number of days, such as 35 days."
+            "A note on the months that the typical year is measured from. The first variable is a number of months, such as 116 months; the second is a number of days, such as 35 days."
         )),
     ]
     let missing = seasonality.months.filter { $0.index == nil }.map {
@@ -134,7 +134,7 @@ enum SeasonalityWording {
     return notes
   }
 
-  /// Why there are no seasons.
+  /// Why there is no typical year.
   static func unavailable(locale: Locale = .current) -> String {
     let gap = ListeningHistory.yearEarlierSnapshotGap.formatted(.days.locale(locale))
     let years = ListeningHistory.seasonalYears.formatted(.years.locale(locale))
@@ -143,7 +143,7 @@ enum SeasonalityWording {
         "A month of the year needs the twelve months around it to have snapshots no more than \(gap) apart, in at least \(years).",
         locale: locale, bundle: #bundle,
         comment:
-          "Why the seasons of the plays cannot be shown. The first variable is a number of days, such as 35 days; the second is a number of years, such as 2 years."
+          "Why the typical year of the plays cannot be shown. The first variable is a number of days, such as 35 days; the second is a number of years, such as 2 years."
       ))
   }
 }

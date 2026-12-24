@@ -8,7 +8,7 @@
 import Foundation
 import iTunesArchive
 
-/// Formats the seasons of the plays as a Markdown heading, a table of the months of the year and
+/// Formats the typical year of the plays as a Markdown heading, a table of the months of the year and
 /// the notes.
 struct SeasonalityMarkdown: FormatStyle, Sendable {
   var timeZone: TimeZone
