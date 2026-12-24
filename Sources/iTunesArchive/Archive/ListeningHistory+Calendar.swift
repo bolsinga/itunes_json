@@ -42,7 +42,7 @@ extension ListeningHistory {
         partialDay: partial)
     }
     let (estimated, unplaced) = estimatedDays(
-      in: EstimateBuckets(starts: starts), spans: daySpans(in: calendar))
+      in: EstimateBuckets(starts: starts, halfLife: undatedHalfLife), spans: daySpans(in: calendar))
     for index in days.indices { days[index].estimatedPlays = estimated[index] }
     return YearCalendar(
       year: year, days: days, undated: unplaced, partialDay: partial, isEstimated: true)

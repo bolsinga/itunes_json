@@ -40,7 +40,11 @@ struct ListeningHistoryEstimateTests {
         date: try #require(row.time.iso8601Date), song: row.song, plays: row.plays,
         snapshot: row.snapshot, carried: row.carried)
     }
-    return builder.finish()
+    // The spread is even, so the shares are the time in each part. The weights of the half-life
+    // have tests of their own.
+    var history = builder.finish()
+    history.undatedHalfLife = nil
+    return history
   }
 
   private func span(_ history: ListeningHistory, _ row: Int = 0) throws -> (String, String)? {
@@ -125,6 +129,54 @@ struct ListeningHistoryEstimateTests {
     #expect(abs(years[0].estimatedPlays - 1) < 1e-9 && abs(years[1].estimatedPlays - 1) < 1e-9)
     // The play time has the duration of the song.
     #expect(abs(years[0].estimatedPlayTime - 1000) < 1e-6 && years[1].datedPlayTime == 1000)
+  }
+
+  @Test func aSongAddedInASpanIsPlayedMostSoonAfter() throws {
+    // Added July 1, 2016, with 100 plays with no time by January 1, 2020, 12:00. With a half-life
+    // of three months, about three quarters of them are in the half year after it was added.
+    var history = try make(
+      added: ["2016-07-01T00:00:00Z"],
+      snapshots: ["2015-01-01T00:00:00Z", "2020-01-02T00:00:00Z"],
+      rows: [Row(time: "2020-01-01T12:00:00Z", plays: 101, snapshot: 1)])
+    history.undatedHalfLife = ListeningHistory.undatedHalfLife
+    let years = history.estimatedYears()
+    #expect(years.map(\.year) == [2016, 2017, 2018, 2019, 2020])
+    let estimates = years.map(\.estimatedPlays)
+    #expect(abs(estimates.reduce(0, +) - 100) < 1e-9)
+    #expect(zip(estimates, estimates.dropFirst()).prefix(3).allSatisfy { $0 > $1 })
+    // The share of 2016 is (1 - 2^(-x/h)) / (1 - 2^(-L/h)), with x its time in the span.
+    let added = try #require("2016-07-01T00:00:00Z".iso8601Date)
+    let end = try #require("2020-01-01T12:00:00Z".iso8601Date)
+    let nextYear = try #require("2017-01-01T00:00:00Z".iso8601Date)
+    let h = ListeningHistory.undatedHalfLife
+    func weight(_ seconds: TimeInterval) -> Double { 1 - pow(2, -seconds / h) }
+    let expected =
+      100 * weight(nextYear.timeIntervalSince(added)) / weight(end.timeIntervalSince(added))
+    #expect(abs(estimates[0] - expected) < 1e-6)
+    #expect(estimates[0] > 70 && estimates[0] < 80)
+  }
+
+  @Test func theSpanOfTheFirstSnapshotIsSpreadEvenly() throws {
+    // The first snapshot has none before it, so its span starts at the date added, which is the
+    // start of the library and not when the song was new.
+    var history = try make(
+      added: ["2016-07-01T00:00:00Z"], snapshots: ["2020-01-02T00:00:00Z"],
+      rows: [Row(time: "2020-01-01T12:00:00Z", plays: 101, snapshot: 0)])
+    let even = history.estimatedYears()
+    history.undatedHalfLife = ListeningHistory.undatedHalfLife
+    #expect(history.estimatedYears() == even)
+  }
+
+  @Test func aSongAlreadyInTheLibraryIsSpreadEvenly() throws {
+    // Added long before the snapshot before, so its span starts at that snapshot, and its plays
+    // are spread evenly, with the half-life or without it.
+    var history = try make(
+      added: ["2010-01-01T00:00:00Z"],
+      snapshots: ["2016-01-01T00:00:00Z", "2020-01-02T00:00:00Z"],
+      rows: [Row(time: "2020-01-01T12:00:00Z", plays: 101, snapshot: 1)])
+    let even = history.estimatedYears()
+    history.undatedHalfLife = ListeningHistory.undatedHalfLife
+    #expect(history.estimatedYears() == even)
   }
 
   @Test func theYearsStartWhereTheEarliestUndatedPlayStarts() throws {

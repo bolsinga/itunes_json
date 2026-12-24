@@ -58,7 +58,8 @@ extension ListeningHistory {
       : (calendar.date(byAdding: .day, value: -days, to: middle) ?? middle)
     let beforeEnd = baseline == .yearEarlier ? min(baselineEnd, middle) : middle
     let buckets = EstimateBuckets(
-      starts: beforeEnd < middle ? [start, beforeEnd, middle, end] : [start, middle, end])
+      starts: beforeEnd < middle ? [start, beforeEnd, middle, end] : [start, middle, end],
+      halfLife: undatedHalfLife)
     let latelyBucket = buckets.count - 1
 
     var before = [Double](repeating: 0, count: itemCount(of: subject))

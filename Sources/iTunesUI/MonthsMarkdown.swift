@@ -78,7 +78,7 @@ struct MonthsMarkdown: FormatStyle, Sendable {
       lines.append(
         String(
           localized: LocalizedStringResource(
-            "\(dated) have a time. The others are an estimate of \(estimated), spread evenly over the time since the snapshot before them or since the song was added, so a month of a year with snapshots far apart is the model and not what was played.",
+            "\(dated) have a time. The others are an estimate of \(estimated), spread over the time since the snapshot before them, with more of them soon after a new song was added, so a month of a year with snapshots far apart is the model and not what was played.",
             locale: locale, bundle: #bundle,
             comment:
               "A note under the plays of each month, with the estimate. The variables are numbers of plays, such as 1,204 plays."

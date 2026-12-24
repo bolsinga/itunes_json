@@ -75,6 +75,15 @@ package struct ListeningHistory: Sendable, Equatable {
   /// can have more than one snapshot. A row's gap is the days since the snapshot before its own,
   /// which is 0 when both are of one day.
   let snapshotDates: [Date?]
+  /// How the plays that have no time are weighted over a span that starts at the date its song was
+  /// added: by a half-life from that date, or evenly when nil (RFC 0008, Step 2). Only a test
+  /// changes it, to compare the two.
+  var undatedHalfLife: TimeInterval? = Self.undatedHalfLife
+
+  /// The half-life of the plays of a song after it is added, three months. A new song is played
+  /// most just after it is added. Measured on a real archive, it is closer to the true plays than
+  /// an even spread on years it was not fitted on.
+  static let undatedHalfLife: TimeInterval = 365.2425 / 4 * 86_400
 
   /// The number of rows.
   package var count: Int { dates.count }

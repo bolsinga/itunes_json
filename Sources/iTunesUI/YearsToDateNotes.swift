@@ -126,7 +126,7 @@ extension YearsToDate {
       notes.append(
         String(
           localized: LocalizedStringResource(
-            "Striped plays are an estimate. Music did not date them, so they are spread evenly over the time since the snapshot before them or since the song was added. Only snapshots no more than \(gap) apart are spread.",
+            "Striped plays are an estimate. Music did not date them, so they are spread over the time since the snapshot before them, with more of them soon after a new song was added. Only snapshots no more than \(gap) apart are spread.",
             locale: locale, bundle: #bundle,
             comment:
               "A note under the plays of each year through a day, with the estimate. The variable is a number of days, such as 35 days."
