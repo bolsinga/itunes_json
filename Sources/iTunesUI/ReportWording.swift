@@ -88,11 +88,17 @@ enum ReportWording {
   }
 
   /// "1,100 dated + 300 estimated", the parts of the plays of a period with the estimate.
-  static func datedAndEstimated(dated: Int, estimated: Double, locale: Locale = .current)
-    -> String
-  {
+  /// - Parameter fractionDigits: The most digits the estimate has after the decimal point, for a
+  ///   period as short as a day, whose estimate is often less than one play.
+  static func datedAndEstimated(
+    dated: Int, estimated: Double, fractionDigits: Int = 0, locale: Locale = .current
+  ) -> String {
     let dated = dated.formatted(.number.locale(locale))
-    let estimated = Int(estimated.rounded()).formatted(.number.locale(locale))
+    let estimated =
+      fractionDigits == 0
+      ? Int(estimated.rounded()).formatted(.number.locale(locale))
+      : estimated.formatted(
+        .number.precision(.fractionLength(0...fractionDigits)).locale(locale))
     return String(
       localized: LocalizedStringResource(
         "\(dated) dated + \(estimated) estimated", locale: locale, bundle: #bundle,

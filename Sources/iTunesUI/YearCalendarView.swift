@@ -15,11 +15,15 @@ struct YearCalendarView: View {
     let policy: ListeningPolicy
     let counts: ArchiveCounts?
     let year: Int
+    let estimate: Bool
   }
 
   /// The start of the history is for the whole app, and is chosen in its settings.
   @AppStorage(ListeningSettings.sinceYearKey) private var sinceYear = ListeningSettings
     .defaultSinceYear
+  /// Whether the plays that have no time are estimated, which the settings of the app choose.
+  @AppStorage(ListeningSettings.estimatePlaysKey) private var estimatePlays = ListeningSettings
+    .defaultEstimatePlays
   /// This is per window, so it is `@SceneStorage`. 0 is the newest year that has plays.
   @SceneStorage("calendar.year") private var year = 0
 
@@ -49,8 +53,8 @@ struct YearCalendarView: View {
       copy: copyMarkdown.map { action in { action.perform(markdown) } },
       export: exportMarkdown.map { action in { action.perform(markdown) } }
     )
-    .task(id: LoadID(policy: policy, counts: counts, year: year)) {
-      await model.load(policy: policy, counts: counts, year: year)
+    .task(id: LoadID(policy: policy, counts: counts, year: year, estimate: estimatePlays)) {
+      await model.load(policy: policy, counts: counts, year: year, estimate: estimatePlays)
     }
   }
 
@@ -95,7 +99,11 @@ struct YearCalendarContent: View {
           dates: calendar.days.map(\.date), year: calendar.year, timeZone: timeZone,
           cell: { cell($0, in: calendar) },
           label: { calendar.description(of: $0, timeZone: timeZone, locale: locale) },
-          hover: { calendar.hover(for: $0, timeZone: timeZone, locale: locale) })
+          hover: { calendar.hover(for: $0, timeZone: timeZone, locale: locale) }
+        )
+        // The days change color when the estimate is turned on or off, and not for another year.
+        // Reduce Motion is respected by the system.
+        .animation(.smooth, value: calendar.isEstimated)
         legend(of: calendar)
         notes(of: calendar)
       } else if failure == nil {
@@ -104,22 +112,32 @@ struct YearCalendarContent: View {
     }
   }
 
-  /// A day: a color for its plays, an outlined cell when it has none, and a faint cell when it has
-  /// not happened yet.
+  /// A day: a color for its plays, dated and estimated, with stripes when most of them are the
+  /// estimate, an outlined cell when it has none, and a faint cell when it has not happened yet.
   private func cell(_ index: Int, in calendar: YearCalendar) -> some View {
     let day = calendar.days[index]
     let shape = RoundedRectangle(cornerRadius: 2)
     return Group {
       if calendar.isFuture(index) {
         shape.fill(Color.secondary.opacity(0.04))
-      } else if day.plays > 0 {
+      } else if day.totalPlays > 0 {
         shape.fill(
           PlaysRamp.fill(
-            PlaysRamp.shade(plays: day.plays, busiest: calendar.busiestDay),
+            PlaysRamp.shade(plays: day.totalPlays, busiest: calendar.busiestDay),
             dark: colorScheme == .dark))
       } else {
         shape.fill(Color.secondary.opacity(0.08))
           .overlay(shape.stroke(Color.secondary.opacity(0.35), lineWidth: 0.5))
+      }
+    }
+    .overlay {
+      // Stripes are the estimate in every chart. A day with only a little of it is the color of
+      // its dated plays.
+      if !calendar.isFuture(index), day.estimatedPlays > Double(day.plays) {
+        Canvas { context, size in
+          StripedFill.draw(stripes: CGRect(origin: .zero, size: size), in: context)
+        }
+        .clipShape(shape)
       }
     }
     .overlay { if index == calendar.partialDay { shape.stroke(Color.primary, lineWidth: 1.5) } }
@@ -146,10 +164,21 @@ struct YearCalendarContent: View {
         )
         .frame(width: 100, height: 10).clipShape(.capsule)
         Text(
-          "\(calendar.busiestDay.formatted(.plays.locale(locale))) in a day", bundle: #bundle,
+          "\(calendar.busiestPlays.formatted(.plays.locale(locale))) in a day", bundle: #bundle,
           comment:
             "After the scale of the colors of the calendar. The variable is the most plays of a day, such as 40 plays."
         ).font(.caption2)
+      }
+      if calendar.isEstimated {
+        HStack(spacing: 4) {
+          StripedSwatch().frame(width: 14, height: 14).clipShape(shape)
+          Text(
+            "Mostly estimated", bundle: #bundle,
+            comment:
+              "The legend of a day of the calendar whose plays are mostly the estimate of the plays that have no time."
+          )
+          .font(.caption2)
+        }
       }
     }
     .accessibilityHidden(true)
@@ -181,10 +210,31 @@ private func sample() -> YearCalendar {
   return YearCalendar(year: 2025, days: days, undated: 120, partialDay: 329)
 }
 
+/// A year of monthly snapshots with the estimate: few dated plays and a thin estimate on most days.
+private func estimated() -> YearCalendar {
+  var gregorian = Calendar(identifier: .gregorian)
+  gregorian.timeZone = .gmt
+  let start = gregorian.date(from: DateComponents(year: 2017, month: 1, day: 1)) ?? .now
+  let days = (0..<365).map { index -> CalendarDay in
+    let plays: Int = (index * 7) % 11 == 0 ? (index * 3) % 9 : 0
+    let estimate: Double = index < 300 ? Double((index * 5) % 13) / 10 : 0
+    return CalendarDay(
+      date: gregorian.date(byAdding: .day, value: index, to: start) ?? start, plays: plays,
+      estimatedPlays: estimate)
+  }
+  return YearCalendar(year: 2017, days: days, undated: 40, partialDay: nil, isEstimated: true)
+}
+
 #Preview("A year") {
   YearCalendarContent(
     calendar: sample(), years: [2024, 2025], failure: nil, timeZone: .gmt,
     selectedYear: .constant(2025), copy: {}, export: {})
+}
+
+#Preview("Estimated") {
+  YearCalendarContent(
+    calendar: estimated(), years: [2017], failure: nil, timeZone: .gmt,
+    selectedYear: .constant(2017), copy: {}, export: {})
 }
 
 #Preview("No plays") {

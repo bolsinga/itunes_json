@@ -309,6 +309,17 @@
         }
       }
     },
+    "%@ more (%@) are in no day, since their snapshots are farther apart." : {
+      "comment" : "A note under the calendar, with the estimate. The variables are a number of plays and a percentage.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ more (%2$@) are in no day, since their snapshots are farther apart."
+          }
+        }
+      }
+    },
     "%@ of %@" : {
       "comment" : "How far an update of the archive database is. The first variable is a number; the second is a number of snapshots, such as 800 snapshots.\nHow many days of a month have plays, such as 2 of 31. The variables are numbers of days.\nHow many days of a month songs were added on, such as 2 of 31. The variables are numbers of days.",
       "localizations" : {
@@ -474,6 +485,17 @@
     },
     "%@ that have a date" : {
       "comment" : "What VoiceOver reads for the part of a bar of the plays that have a date. The variable is a number of plays, such as 1,204 plays."
+    },
+    "%@ that have a time and an estimate of %@ more, on %@." : {
+      "comment" : "A note under the calendar, with the estimate. The variables are a number of plays (such as 300 plays), a number, and a number of days (such as 200 days).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ that have a time and an estimate of %2$@ more, on %3$@."
+          }
+        }
+      }
     },
     "%@ through %@" : {
       "comment" : "The plays of a year through a day. The first variable is a number of plays, such as 1,200 plays; the second is a month and a day.",
@@ -2228,6 +2250,9 @@
     "More than %@" : {
       "comment" : "The last row of a table of the lengths of sessions. The variable is a length of time, such as 4 hr."
     },
+    "Mostly estimated" : {
+      "comment" : "The legend of a day of the calendar whose plays are mostly the estimate of the plays that have no time."
+    },
     "Music" : {
       "comment" : "The heading of the column of how long the songs of a month play.\nThe heading of the column of how long the songs of a year play."
     },
@@ -2561,6 +2586,17 @@
     "Plays per year" : {
       "comment" : "The title of the report of the times that songs were played in each year."
     },
+    "Plays that have a time and an estimate of the others, from %@ through %@ of each year." : {
+      "comment" : "A note under the plays of each year through a day, with the estimate. The variables are a month and a day, such as January 1 and December 6.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Plays that have a time and an estimate of the others, from %1$@ through %2$@ of each year."
+          }
+        }
+      }
+    },
     "Plays that have a time, from %@ through %@ of each year." : {
       "comment" : "A note under the plays of each year through a day. The variables are a month and a day, such as January 1 and December 6.",
       "localizations" : {
@@ -2683,6 +2719,9 @@
     },
     "Still played" : {
       "comment" : "The label of the axis of the share of albums that have not gone quiet, in a chart."
+    },
+    "Striped plays are an estimate. Music did not date them, so they are spread evenly over the time since the snapshot before them or since the song was added. Only snapshots no more than %@ apart are spread." : {
+      "comment" : "A note under the plays of each year through a day, with the estimate. The variable is a number of days, such as 35 days."
     },
     "Striped plays are an estimate. Music did not date them, so they are spread evenly over the time since the snapshot before them or since the song was added. Where snapshots are months or years apart, the months are the model and not what was played, and the seasons are flattened." : {
       "comment" : "A note under the chart of the plays of each month, with the estimate."
@@ -2935,6 +2974,9 @@
     },
     "The chance is the share of these runs that would be in order if each were in a random order of its album’s songs." : {
       "comment" : "A note under which albums are played in order."
+    },
+    "The color of a day has an estimate of the plays that Music did not date, spread evenly over the time since the snapshot before them or since the song was added, and a striped day is mostly the estimate. Only snapshots no more than %@ apart are spread, so a day is near what was played." : {
+      "comment" : "A note under the calendar, with the estimate. The variable is a number of days, such as 35 days."
     },
     "The days added in bulk:" : {
       "comment" : "The heading of the list of the days of a year that songs were added in bulk on."

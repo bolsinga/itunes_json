@@ -32,15 +32,19 @@ final class YearCalendarModel {
   /// plays is replaced by the newest year that has.
   /// - Parameter counts: What the archive had when the plays were asked for.
   /// - Parameter now: The time that is not over yet, for the day that is marked.
-  func load(policy: ListeningPolicy, counts: ArchiveCounts?, year: Int, now: Date = .now)
-    async
-  {
+  /// - Parameter estimate: Whether to spread the plays that have no time over the days of their
+  ///   span, where the snapshots are close enough (RFC 0008, Step 2).
+  func load(
+    policy: ListeningPolicy, counts: ArchiveCounts?, year: Int, now: Date = .now,
+    estimate: Bool = false
+  ) async {
     latest += 1
     let call = latest
     let source = ListeningHistoryStore.Source(policy: policy, counts: counts)
     do {
       if shownSource != source {
-        // The days of another policy are not shown while this one is read.
+        // The days of another policy are not shown while this one is read. The estimate is of the
+        // same history, so the days stay until it is worked out, and the view animates to it.
         calendar = nil
         years = []
         shownSource = source
@@ -48,7 +52,8 @@ final class YearCalendarModel {
       let history = try await store.history(policy: policy, counts: counts)
       let years = history.years
       let shown = years.contains(year) ? year : (years.last ?? year)
-      let worked = years.isEmpty ? nil : await Self.days(of: history, in: shown, now: now)
+      let worked =
+        years.isEmpty ? nil : await Self.days(of: history, in: shown, now: now, estimate: estimate)
       guard call == latest else { return }
       self.years = years
       calendar = worked
@@ -63,9 +68,9 @@ final class YearCalendarModel {
 
   /// Works out the days off the main actor.
   @concurrent
-  private static func days(of history: ListeningHistory, in year: Int, now: Date) async
-    -> YearCalendar
+  private static func days(of history: ListeningHistory, in year: Int, now: Date, estimate: Bool)
+    async -> YearCalendar
   {
-    history.yearCalendar(of: year, now: now)
+    history.yearCalendar(of: year, now: now, estimate: estimate)
   }
 }

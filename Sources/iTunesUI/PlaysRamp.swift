@@ -14,8 +14,13 @@ enum PlaysRamp {
   /// the many small counts from all being the palest step, and the busiest cell of a grid is
   /// always the darkest, so it does not change with how many cells are shown.
   static func shade(plays: Int, busiest: Int) -> Double {
+    shade(plays: Double(plays), busiest: Double(busiest))
+  }
+
+  /// How dark a count is that has an estimate in it, which can be a fraction of a play.
+  static func shade(plays: Double, busiest: Double) -> Double {
     guard plays > 0, busiest > 0 else { return 0 }
-    return min((Double(plays) / Double(busiest)).squareRoot(), 1)
+    return min((plays / busiest).squareRoot(), 1)
   }
 
   /// The fill of a cell of a shade.

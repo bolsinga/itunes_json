@@ -18,11 +18,15 @@ struct YearToDateView: View {
     let counts: ArchiveCounts?
     let month: Int
     let day: Int
+    let estimate: Bool
   }
 
   /// The start of the history is for the whole app, and is chosen in its settings.
   @AppStorage(ListeningSettings.sinceYearKey) private var sinceYear = ListeningSettings
     .defaultSinceYear
+  /// Whether the plays that have no time are estimated, which the settings of the app choose.
+  @AppStorage(ListeningSettings.estimatePlaysKey) private var estimatePlays = ListeningSettings
+    .defaultEstimatePlays
   /// These are per window, so they are `@SceneStorage`. 0 is yesterday, which is the day until one
   /// is chosen.
   @SceneStorage("yearToDate.month") private var month = 0
@@ -79,8 +83,10 @@ struct YearToDateView: View {
       copy: copyMarkdown.map { action in { action.perform(markdown) } },
       export: exportMarkdown.map { action in { action.perform(markdown) } }
     )
-    .task(id: LoadID(policy: policy, counts: counts, month: month, day: day)) {
-      await model.load(policy: policy, counts: counts, through: chosen)
+    .task(
+      id: LoadID(policy: policy, counts: counts, month: month, day: day, estimate: estimatePlays)
+    ) {
+      await model.load(policy: policy, counts: counts, through: chosen, estimate: estimatePlays)
     }
   }
 
@@ -91,6 +97,41 @@ struct YearToDateView: View {
 
 /// The controls and the chart, from values only.
 struct YearToDateContent: View {
+  /// The plays of a year over its bar, and whether it is not through the day yet.
+  private func annotation(of year: YearToDate) -> some View {
+    VStack(spacing: 0) {
+      Text(year.roundedPlays.formatted(.number.locale(locale))).font(.caption2)
+      if !year.complete {
+        Text(ReportWording.soFar(locale: locale)).font(.caption2).foregroundStyle(.secondary)
+      }
+    }
+  }
+
+  /// The stripes of the estimated plays, drawn as lines over the part of each bar that is
+  /// estimated, as in the plays of each year.
+  private func stripes(of result: YearsToDate, over proxy: ChartProxy) -> some View {
+    GeometryReader { geometry in
+      if let plot = proxy.plotFrame {
+        let frame = geometry[plot]
+        let rects: [CGRect] = result.years.compactMap { year in
+          guard year.estimatedPlays > 0,
+            let band = proxy.positionRange(forX: String(year.year)),
+            let top = proxy.position(forY: year.totalPlays),
+            let bottom = proxy.position(forY: Double(year.plays))
+          else { return nil }
+          let width = (band.upperBound - band.lowerBound) * Self.barWidth
+          return CGRect(
+            x: frame.minX + (band.lowerBound + band.upperBound) / 2 - width / 2,
+            y: frame.minY + min(top, bottom), width: width, height: abs(bottom - top))
+        }
+        Canvas { context, _ in
+          for rect in rects { StripedFill.draw(stripes: rect, in: context) }
+        }
+      }
+    }
+    .allowsHitTesting(false)
+  }
+
   let result: YearsToDate?
   let failure: String?
   let through: MonthDay
@@ -150,7 +191,7 @@ struct YearToDateContent: View {
     -> ChartTooltipContent?
   {
     result.years.first { String($0.year) == key }.map {
-      let plays = $0.plays.formatted(.plays.locale(locale))
+      let plays = $0.roundedPlays.formatted(.plays.locale(locale))
       let day = result.dayName(locale: locale)
       var lines = [
         String(
@@ -160,6 +201,11 @@ struct YearToDateContent: View {
               "The plays of a year through a day. The first variable is a number of plays, such as 1,200 plays; the second is a month and a day."
           ))
       ]
+      if result.isEstimated {
+        lines.append(
+          ReportWording.datedAndEstimated(
+            dated: $0.plays, estimated: $0.estimatedPlays, locale: locale))
+      }
       if !$0.complete { lines.append(ReportWording.soFar(locale: locale)) }
       return ChartTooltipContent(title: key, lines: lines)
     }
@@ -169,7 +215,11 @@ struct YearToDateContent: View {
   static func accessibilityValue(of year: YearToDate, in result: YearsToDate, locale: Locale)
     -> String
   {
-    let plays = year.plays.formatted(.plays.locale(locale))
+    let plays =
+      result.isEstimated
+      ? ReportWording.datedAndEstimated(
+        dated: year.plays, estimated: year.estimatedPlays, locale: locale)
+      : year.plays.formatted(.plays.locale(locale))
     guard !year.complete else { return plays }
     let day = result.dayName(locale: locale)
     return String(
@@ -180,30 +230,52 @@ struct YearToDateContent: View {
       ))
   }
 
+  /// How wide a bar is when the estimate is on, as a share of the width of its year. The stripes
+  /// are drawn over the bar, so they need the width.
+  private static let barWidth = 0.8
+
   private func chart(of result: YearsToDate) -> some View {
     let newest = result.years.last?.year
-    let top = PlaysByMonthContent.axisTop(for: result.years.map(\.plays).max() ?? 0)
+    let top = PlaysByMonthContent.axisTop(for: result.years.map(\.roundedPlays).max() ?? 0)
     return Chart(result.years) { year in
-      BarMark(
-        x: .value(ChartLabels.year, String(year.year)), y: .value(ChartLabels.plays, year.plays)
-      )
       // The newest year is the one that is compared with the others. A year that is not through
       // the day yet is lighter and says so, so it is not only a color.
-      .foregroundStyle(Color.accentColor.opacity(year.year == newest ? 1 : 0.45))
-      .opacity(year.complete ? 1 : 0.5)
-      .annotation(position: .top) {
-        VStack(spacing: 0) {
-          Text(year.plays.formatted(.number.locale(locale))).font(.caption2)
-          if !year.complete {
-            Text(ReportWording.soFar(locale: locale)).font(.caption2).foregroundStyle(.secondary)
-          }
-        }
+      let color = Color.accentColor.opacity(year.year == newest ? 1 : 0.45)
+      if result.isEstimated {
+        // The plays that have a date, with the estimate of the others on top of them.
+        BarMark(
+          x: .value(ChartLabels.year, String(year.year)), yStart: .value(ChartLabels.start, 0),
+          yEnd: .value(ChartLabels.dated, year.plays), width: .ratio(Self.barWidth)
+        )
+        .cornerRadius(0)
+        .foregroundStyle(color)
+        .opacity(year.complete ? 1 : 0.5)
+        .accessibilityLabel(String(year.year))
+        .accessibilityValue(Self.accessibilityValue(of: year, in: result, locale: locale))
+        // The light fill under the stripes, which are drawn over it by the chart.
+        BarMark(
+          x: .value(ChartLabels.year, String(year.year)),
+          yStart: .value(ChartLabels.dated, Double(year.plays)),
+          yEnd: .value(ChartLabels.estimated, year.totalPlays), width: .ratio(Self.barWidth)
+        )
+        .cornerRadius(0)
+        .foregroundStyle(StripedFill.base)
+        .annotation(position: .top) { annotation(of: year) }
+        .accessibilityHidden(true)
+      } else {
+        BarMark(
+          x: .value(ChartLabels.year, String(year.year)), y: .value(ChartLabels.plays, year.plays)
+        )
+        .foregroundStyle(color)
+        .opacity(year.complete ? 1 : 0.5)
+        .annotation(position: .top) { annotation(of: year) }
+        .accessibilityLabel(String(year.year))
+        .accessibilityValue(Self.accessibilityValue(of: year, in: result, locale: locale))
       }
-      .accessibilityLabel(String(year.year))
-      .accessibilityValue(Self.accessibilityValue(of: year, in: result, locale: locale))
     }
     .chartYScale(domain: 0...top)
     .chartYAxisLabel { Text(ChartLabels.plays) }
+    .chartOverlay { proxy in if result.isEstimated { stripes(of: result, over: proxy) } }
     .barHover { Self.tooltip(for: $0, in: result, locale: locale) }
     // Nothing animates when the day changes, so the axis does not change while the bars do.
     .transaction { $0.animation = nil }
@@ -223,11 +295,28 @@ private func sample() -> YearsToDate {
     ])
 }
 
+private func estimated() -> YearsToDate {
+  YearsToDate(
+    through: MonthDay(month: 12, day: 6),
+    years: [
+      YearToDate(year: 2016, plays: 820, estimatedPlays: 70, undatedShare: 0, complete: true),
+      YearToDate(year: 2017, plays: 1_010, estimatedPlays: 120, undatedShare: 0, complete: true),
+      YearToDate(year: 2018, plays: 760, estimatedPlays: 50, undatedShare: 0.06, complete: true),
+      YearToDate(year: 2019, plays: 1_200, estimatedPlays: 10, undatedShare: 0, complete: false),
+    ], isEstimated: true)
+}
+
 #Preview("Years") {
   YearToDateContent(
     result: sample(), failure: nil, through: MonthDay(month: 12, day: 6), hasLeapYear: true,
     month: .constant(12),
     day: .constant(6), copy: {}, export: {})
+}
+
+#Preview("Estimated") {
+  YearToDateContent(
+    result: estimated(), failure: nil, through: MonthDay(month: 12, day: 6), hasLeapYear: true,
+    month: .constant(12), day: .constant(6), copy: {}, export: {})
 }
 
 #Preview("No plays") {

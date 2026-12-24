@@ -8,6 +8,11 @@
 import Foundation
 import iTunesArchive
 
+extension YearToDate {
+  /// The dated and estimated plays as a whole number.
+  var roundedPlays: Int { Int(totalPlays.rounded()) }
+}
+
 extension YearsToDate {
   /// The share of the plays of a window with no time from which it is said to count fewer plays.
   static let uncertainShare = 0.05
@@ -35,7 +40,7 @@ extension YearsToDate {
   var newestCompletePlace: (year: YearToDate, place: Int, of: Int, most: YearToDate)? {
     let complete = years.filter(\.complete)
     guard let newest = complete.last, complete.count > 1 else { return nil }
-    let ordered = complete.sorted { ($1.plays, $0.year) < ($0.plays, $1.year) }
+    let ordered = complete.sorted { ($1.totalPlays, $0.year) < ($0.totalPlays, $1.year) }
     guard let place = ordered.firstIndex(of: newest), let most = ordered.first else { return nil }
     return (newest, place + 1, ordered.count, most)
   }
@@ -46,13 +51,21 @@ extension YearsToDate {
     let start = ReportWording.monthAndDay(month: 1, day: 1, locale: locale)
     let day = dayName(locale: locale)
     var notes = [
-      String(
-        localized: LocalizedStringResource(
-          "Plays that have a time, from \(start) through \(day) of each year.", locale: locale,
-          bundle: #bundle,
-          comment:
-            "A note under the plays of each year through a day. The variables are a month and a day, such as January 1 and December 6."
-        ))
+      isEstimated
+        ? String(
+          localized: LocalizedStringResource(
+            "Plays that have a time and an estimate of the others, from \(start) through \(day) of each year.",
+            locale: locale, bundle: #bundle,
+            comment:
+              "A note under the plays of each year through a day, with the estimate. The variables are a month and a day, such as January 1 and December 6."
+          ))
+        : String(
+          localized: LocalizedStringResource(
+            "Plays that have a time, from \(start) through \(day) of each year.", locale: locale,
+            bundle: #bundle,
+            comment:
+              "A note under the plays of each year through a day. The variables are a month and a day, such as January 1 and December 6."
+          ))
     ]
     // A leap year has a day more in a window that goes through February 29.
     let leapYears = years.filter { ListeningHistory.isLeap($0.year) }.map { String($0.year) }
@@ -71,7 +84,7 @@ extension YearsToDate {
       let year = String(rank.year.year)
       let count = rank.of.formatted(.years.locale(locale))
       if rank.place == 1 {
-        let plays = rank.year.plays.formatted(.number.locale(locale))
+        let plays = rank.year.roundedPlays.formatted(.number.locale(locale))
         notes.append(
           String(
             localized: LocalizedStringResource(
@@ -81,9 +94,9 @@ extension YearsToDate {
                 "A note that the newest year has the most plays. The variables are a year, a number of years (such as 3 years), a month and a day, and a number of plays."
             )))
       } else {
-        let plays = rank.year.plays.formatted(.plays.locale(locale))
+        let plays = rank.year.roundedPlays.formatted(.plays.locale(locale))
         let most = String(rank.most.year)
-        let mostPlays = rank.most.plays.formatted(.number.locale(locale))
+        let mostPlays = rank.most.roundedPlays.formatted(.number.locale(locale))
         notes.append(
           String(
             localized: LocalizedStringResource(
@@ -108,6 +121,17 @@ extension YearsToDate {
     }
     let uncertain = years.filter { $0.complete && $0.undatedShare >= Self.uncertainShare }
       .map { String($0.year) }
+    if isEstimated {
+      let gap = ListeningHistory.yearEarlierSnapshotGap.formatted(.days.locale(locale))
+      notes.append(
+        String(
+          localized: LocalizedStringResource(
+            "Striped plays are an estimate. Music did not date them, so they are spread evenly over the time since the snapshot before them or since the song was added. Only snapshots no more than \(gap) apart are spread.",
+            locale: locale, bundle: #bundle,
+            comment:
+              "A note under the plays of each year through a day, with the estimate. The variable is a number of days, such as 35 days."
+          )))
+    }
     if !uncertain.isEmpty {
       let share = Self.uncertainShare.formatted(
         .percent.precision(.fractionLength(0)).locale(locale))

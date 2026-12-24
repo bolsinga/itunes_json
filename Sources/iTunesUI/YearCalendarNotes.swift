@@ -15,16 +15,29 @@ extension YearCalendar {
       Date.FormatStyle(locale: locale, timeZone: timeZone).weekday(.wide).month(.wide).day().year())
   }
 
+  /// The most plays of a day as a whole number, for the end of the scale of the colors. A busiest
+  /// day that has only an estimate of less than one play is one.
+  var busiestPlays: Int {
+    busiestDay > 0 ? max(Int(busiestDay.rounded()), 1) : 0
+  }
+
+  /// "42 plays", or with the estimate "3 dated + 0.4 estimated", the plays of a day.
+  static func plays(of day: CalendarDay, locale: Locale) -> String {
+    guard day.estimatedPlays > 0 else { return day.plays.formatted(.plays.locale(locale)) }
+    return ReportWording.datedAndEstimated(
+      dated: day.plays, estimated: day.estimatedPlays, fractionDigits: 1, locale: locale)
+  }
+
   /// "42 plays" or "No plays", the plays of a day for its tooltip.
   private func plays(of index: Int, locale: Locale) -> String {
-    let plays = days[index].plays
+    let day = days[index]
     let words =
-      plays == 0
+      day.totalPlays == 0
       ? String(
         localized: LocalizedStringResource(
           "No plays", locale: locale, bundle: #bundle,
           comment: "The tooltip of a day of the calendar with no plays."))
-      : plays.formatted(.plays.locale(locale))
+      : Self.plays(of: day, locale: locale)
     guard index == partialDay else { return words }
     return String(
       localized: LocalizedStringResource(
@@ -58,12 +71,12 @@ extension YearCalendar {
         ))
     }
     let plays =
-      days[index].plays == 0
+      days[index].totalPlays == 0
       ? String(
         localized: LocalizedStringResource(
           "no plays", locale: locale, bundle: #bundle,
           comment: "What VoiceOver reads for the plays of a day of the calendar with none."))
-      : days[index].plays.formatted(.plays.locale(locale))
+      : Self.plays(of: days[index], locale: locale)
     let soFar = index == partialDay
     return soFar
       ? String(
@@ -83,12 +96,16 @@ extension YearCalendar {
   /// What the grid does not say by itself: how many days have plays, and what the plays that are
   /// not in a day are.
   func notes(timeZone: TimeZone, locale: Locale = .current) -> [String] {
-    let total = datedPlays + undated
-    let share = (total == 0 ? 0 : Double(undated) / Double(total)).formatted(
+    let total = Double(datedPlays) + estimatedPlays + Double(undated)
+    let share = (total == 0 ? 0 : Double(undated) / total).formatted(
       .percent.precision(.fractionLength(0)).locale(locale))
     let plays = datedPlays.formatted(.plays.locale(locale))
     let days = daysWithPlays.formatted(.days.locale(locale))
     let more = undated.formatted(.number.locale(locale))
+    if isEstimated {
+      return estimatedNotes(
+        plays: plays, days: days, more: more, share: share, timeZone: timeZone, locale: locale)
+    }
     var notes = [
       String(
         localized: LocalizedStringResource(
@@ -99,6 +116,47 @@ extension YearCalendar {
         ))
     ]
     if undated > 0 { notes.append(ReportWording.timeOfLastPlay(locale: locale)) }
+    if let index = partialDay {
+      notes.append(
+        ReportWording.notOver(
+          Self.dayName(self.days[index].date, timeZone: timeZone, locale: locale), locale: locale))
+    }
+    return notes
+  }
+
+  /// The notes with the estimate: what the days have, what the estimate is, and the plays it does
+  /// not put in a day.
+  private func estimatedNotes(
+    plays: String, days: String, more: String, share: String, timeZone: TimeZone, locale: Locale
+  ) -> [String] {
+    let estimated = Int(estimatedPlays.rounded()).formatted(.number.locale(locale))
+    let gap = ListeningHistory.yearEarlierSnapshotGap.formatted(.days.locale(locale))
+    var notes = [
+      String(
+        localized: LocalizedStringResource(
+          "\(plays) that have a time and an estimate of \(estimated) more, on \(days).",
+          locale: locale, bundle: #bundle,
+          comment:
+            "A note under the calendar, with the estimate. The variables are a number of plays (such as 300 plays), a number, and a number of days (such as 200 days)."
+        )),
+      String(
+        localized: LocalizedStringResource(
+          "The color of a day has an estimate of the plays that Music did not date, spread evenly over the time since the snapshot before them or since the song was added, and a striped day is mostly the estimate. Only snapshots no more than \(gap) apart are spread, so a day is near what was played.",
+          locale: locale, bundle: #bundle,
+          comment:
+            "A note under the calendar, with the estimate. The variable is a number of days, such as 35 days."
+        )),
+    ]
+    if undated > 0 {
+      notes.append(
+        String(
+          localized: LocalizedStringResource(
+            "\(more) more (\(share)) are in no day, since their snapshots are farther apart.",
+            locale: locale, bundle: #bundle,
+            comment:
+              "A note under the calendar, with the estimate. The variables are a number of plays and a percentage."
+          )))
+    }
     if let index = partialDay {
       notes.append(
         ReportWording.notOver(

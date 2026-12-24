@@ -193,3 +193,46 @@ extension ListeningHistory {
     }
   }
 }
+
+extension ListeningHistory {
+  /// The span of each row whose plays that have no time can be put in days: its snapshot is no
+  /// more than `yearEarlierSnapshotGap` days after the one before, so the plays are spread over a
+  /// month or so. A row with such a gap and no span of its own (a play before the date added, or
+  /// a count that was reset) has its plays at its dated play, as in `estimatedYears()`, so its
+  /// span is the second before it. nil for the other rows, whose plays stay in no day: an even
+  /// spread over a longer gap would put a thin layer of plays on every day of it, and a carried row
+  /// has the plays of the whole history of another song.
+  func daySpans(in calendar: Calendar) -> [Range<Date>?] {
+    let spans = spans(in: calendar)
+    return spans.indices.map { row in
+      guard plays[row] > 1, !carried[row], let gap = gapDays(at: row),
+        gap <= Self.yearEarlierSnapshotGap
+      else { return nil }
+      return spans[row] ?? dates[row].addingTimeInterval(-1)..<dates[row]
+    }
+  }
+
+  /// The plays that have no time spread over consecutive days, with the spans of `daySpans(in:)`,
+  /// and the plays that have no time of the rows dated in the days that are in no day.
+  func estimatedDays(in buckets: EstimateBuckets, spans: [Range<Date>?]) -> (
+    estimated: [Double], unplaced: Int
+  ) {
+    var estimated = [Double](repeating: 0, count: max(buckets.count, 0))
+    guard let first = buckets.starts.first, let last = buckets.starts.last else {
+      return (estimated, 0)
+    }
+    var unplaced = 0
+    // A span ends at its row's dated play and is no longer than the gap, and a day or two, so the
+    // rows that reach into the days are dated no later than that after them.
+    let reach = Double(Self.yearEarlierSnapshotGap + 2) * 86_400
+    for row in firstRow(notBefore: first)..<firstRow(notBefore: last.addingTimeInterval(reach))
+    where plays[row] > 1 {
+      guard let span = spans[row] else {
+        if dates[row] < last { unplaced += plays[row] - 1 }
+        continue
+      }
+      buckets.spread(Double(plays[row] - 1), over: span) { estimated[$0] += $1 }
+    }
+    return (estimated, unplaced)
+  }
+}

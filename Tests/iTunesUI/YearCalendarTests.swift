@@ -109,6 +109,24 @@ struct YearCalendarNotesTests {
       ])
   }
 
+  @Test func theEstimateIsInTheColorTheWordsAndTheNotes() {
+    var year = calendar(undated: 5) { index in index == 2 ? 3 : 0 }
+    year.isEstimated = true
+    year.days[1].estimatedPlays = 0.4
+    year.days[2].estimatedPlays = 1.25
+    #expect(year.daysWithPlays == 2 && abs(year.busiestDay - 4.25) < 1e-9)
+    #expect(year.busiestPlays == 4)
+    #expect(
+      year.description(of: 1, timeZone: .gmt, locale: en)
+        == "Thursday, January 2, 2025: 0 dated + 0.4 estimated")
+    #expect(
+      year.hover(for: 2, timeZone: .gmt, locale: en)?.lines == ["3 dated + 1.2 estimated"])
+    let notes = year.notes(timeZone: .gmt, locale: en)
+    #expect(notes.count == 3)
+    #expect(notes[0] == "3 plays that have a time and an estimate of 2 more, on 2 days.")
+    #expect(notes[2] == "5 more (52%) are in no day, since their snapshots are farther apart.")
+  }
+
   @Test func theDayThatIsNotOverIsSaid() {
     let year = calendar(partialDay: 68)
     #expect(year.notes(timeZone: .gmt, locale: en).last == "Monday, March 10, 2025 is not over.")
