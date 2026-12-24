@@ -10,7 +10,8 @@ import SwiftUI
 import iTunesArchive
 
 /// The plays of a year, month by month (RFC 0008, Step 1): the dated ones, and when the settings
-/// ask for it, an estimate of the others (Step 2).
+/// ask for it, an estimate of the others (Step 2). Or the typical year of all of them: how far each
+/// month of the year is from the trend (Step 3).
 struct PlaysByMonthView: View {
   /// A change of the start, of the archive or of the year reads again.
   private struct LoadID: Hashable {
@@ -26,18 +27,21 @@ struct PlaysByMonthView: View {
   /// Whether the plays that have no time are estimated, which the settings of the app choose.
   @AppStorage(ListeningSettings.estimatePlaysKey) private var estimatePlays = ListeningSettings
     .defaultEstimatePlays
-  /// This is per window, so it is `@SceneStorage`.
+  /// These are per window, so they are `@SceneStorage`. What is shown is stored as its raw value.
   @SceneStorage("playsByMonth.year") private var year = 0
+  @SceneStorage("playsByMonth.shown") private var shown = ByMonthPicker.Shown.year.rawValue
 
   @Environment(\.copyMarkdown) private var copyMarkdown
   @Environment(\.exportMarkdown) private var exportMarkdown
   @Environment(\.locale) private var locale
 
   @State private var model: PlaysByMonthModel
+  @State private var typicalYear: SeasonalityModel
   private let counts: ArchiveCounts?
 
   init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
     _model = State(initialValue: PlaysByMonthModel(store: history))
+    _typicalYear = State(initialValue: SeasonalityModel(store: history))
     self.counts = counts
   }
 
@@ -45,23 +49,48 @@ struct PlaysByMonthView: View {
     ListeningSettings.policy(sinceYear: sinceYear)
   }
 
+  private var shownView: ByMonthPicker.Shown { ByMonthPicker.valid(shown) }
+
   var body: some View {
-    PlaysByMonthContent(
-      year: model.year, years: model.years, busiestMonth: model.busiestMonth,
-      failure: model.failure, timeZone: policy.timeZone,
-      selectedYear: $year.showing { [years = model.years] in
-        years.contains($0) ? $0 : (years.last ?? 0)
-      },
-      copy: copyMarkdown.map { action in { action.perform(markdown) } },
-      export: exportMarkdown.map { action in { action.perform(markdown) } }
-    )
-    .task(id: LoadID(policy: policy, counts: counts, year: year, estimate: estimatePlays)) {
-      await model.load(policy: policy, counts: counts, year: year, estimate: estimatePlays)
+    let selectedShown = $shown.showing { ByMonthPicker.valid($0).rawValue }
+    switch shownView {
+    case .year:
+      PlaysByMonthContent(
+        year: model.year, years: model.years, busiestMonth: model.busiestMonth,
+        failure: model.failure, timeZone: policy.timeZone, selectedShown: selectedShown,
+        selectedYear: $year.showing { [years = model.years] in
+          years.contains($0) ? $0 : (years.last ?? 0)
+        },
+        copy: copyMarkdown.map { action in { action.perform(markdown) } },
+        export: exportMarkdown.map { action in { action.perform(markdown) } }
+      )
+      .task(id: LoadID(policy: policy, counts: counts, year: year, estimate: estimatePlays)) {
+        await model.load(policy: policy, counts: counts, year: year, estimate: estimatePlays)
+      }
+    case .typicalYear:
+      // The typical year has the estimate whatever the settings say, so a change of it does not read
+      // them again.
+      SeasonalityContent(
+        seasonality: typicalYear.seasonality, failure: typicalYear.failure,
+        timeZone: policy.timeZone,
+        selectedShown: selectedShown,
+        copy: copyMarkdown.map { action in { action.perform(typicalYearMarkdown) } },
+        export: exportMarkdown.map { action in { action.perform(typicalYearMarkdown) } }
+      )
+      .task(id: ListeningHistoryStore.Source(policy: policy, counts: counts)) {
+        await typicalYear.load(policy: policy, counts: counts)
+      }
     }
   }
 
   private var markdown: String {
     model.year.map { MonthsMarkdown(locale: locale).format($0) } ?? ""
+  }
+
+  private var typicalYearMarkdown: String {
+    typicalYear.seasonality.map {
+      SeasonalityMarkdown(timeZone: policy.timeZone, locale: locale).format($0)
+    } ?? ""
   }
 }
 
@@ -73,6 +102,7 @@ struct PlaysByMonthContent: View {
   let busiestMonth: Int
   let failure: String?
   let timeZone: TimeZone
+  @Binding var selectedShown: String
   @Binding var selectedYear: Int
   let copy: (() -> Void)?
   let export: (() -> Void)?
@@ -127,6 +157,7 @@ struct PlaysByMonthContent: View {
   var body: some View {
     VStack(spacing: 8) {
       HStack {
+        ByMonthPicker(selection: $selectedShown)
         if !years.isEmpty {
           Picker(selection: $selectedYear) {
             ForEach(years.reversed(), id: \.self) { Text(String($0)).tag($0) }
@@ -345,7 +376,8 @@ private func months(_ plays: [Int], year: Int = 2016) -> YearMonths {
   PlaysByMonthContent(
     year: months([210, 180, 240, 300, 260, 190, 150, 170, 230, 280, 310, 120]),
     years: [2015, 2016], busiestMonth: 310, failure: nil, timeZone: .gmt,
-    selectedYear: .constant(2016), copy: {}, export: {})
+    selectedShown: .constant(ByMonthPicker.Shown.year.rawValue), selectedYear: .constant(2016),
+    copy: {}, export: {})
 }
 
 #Preview("With the estimate") {
@@ -359,7 +391,8 @@ private func months(_ plays: [Int], year: Int = 2016) -> YearMonths {
   }
   return PlaysByMonthContent(
     year: year, years: [2015, 2016], busiestMonth: 434, failure: nil, timeZone: .gmt,
-    selectedYear: .constant(2016), copy: {}, export: {})
+    selectedShown: .constant(ByMonthPicker.Shown.year.rawValue), selectedYear: .constant(2016),
+    copy: {}, export: {})
 }
 
 #Preview("The month that is not over") {
@@ -367,18 +400,21 @@ private func months(_ plays: [Int], year: Int = 2016) -> YearMonths {
   year.partialMonth = 12
   return PlaysByMonthContent(
     year: year, years: [2025, 2026], busiestMonth: 310, failure: nil, timeZone: .gmt,
-    selectedYear: .constant(2026), copy: nil, export: nil)
+    selectedShown: .constant(ByMonthPicker.Shown.year.rawValue), selectedYear: .constant(2026),
+    copy: nil, export: nil)
 }
 
 #Preview("No plays") {
   PlaysByMonthContent(
     year: nil, years: [], busiestMonth: 0, failure: nil, timeZone: .gmt,
-    selectedYear: .constant(0), copy: nil, export: nil)
+    selectedShown: .constant(ByMonthPicker.Shown.year.rawValue), selectedYear: .constant(0),
+    copy: nil, export: nil)
 }
 
 #Preview("Failed") {
   PlaysByMonthContent(
     year: nil, years: [], busiestMonth: 0,
     failure: "The archive was left in the middle of an update.",
-    timeZone: .gmt, selectedYear: .constant(0), copy: nil, export: nil)
+    timeZone: .gmt, selectedShown: .constant(ByMonthPicker.Shown.year.rawValue),
+    selectedYear: .constant(0), copy: nil, export: nil)
 }

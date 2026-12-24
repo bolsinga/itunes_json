@@ -26,6 +26,7 @@ Swift package that snapshots the Music library to JSON, commits each snapshot to
   - `package` is for what another target of the package uses, such as a result type of `iTunesArchive` that `iTunesUI` shows.
   - Internal is for what only its own target uses. `private` or `fileprivate` is for a detail of one file. The tests reach internal code with `@testable import`.
   - A Swift file has at most one top-level `public` or `package` type, and the file is named after it. A `package` type gets its own file, just as a `public` one does. The file may also hold the internal, `private` or `fileprivate` declarations that its type needs, such as a view's `…Content`.
+  - An internal type that more than one file uses gets its own file too, named after it, such as `ByMonthPicker.swift`. An internal type stays in another type's file only if that file alone uses it, or that type's own extension files (`ArchiveState+Apply.swift` for `ArchiveState`'s rows). A file named for a family of small related types may keep them together, such as `ChangeFormatStyles.swift`.
   - An extension file such as `ListeningHistory+Fading.swift` adds `public` or `package` members to a type, and the types that it returns go in their own files.
   - Test files are not covered: one may keep several suites and their support types.
 - Strict Swift 6 concurrency. Anything crossing tasks is `Sendable`. `Database` is an `actor`. Streams use `AsyncThrowingStream.makeStream()` fed from `Task.detached`. No Combine.

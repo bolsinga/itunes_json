@@ -268,7 +268,16 @@ With the periods starting elsewhere (back from the latest, or from April, July o
 
 The table is from before items played in few of their periods were left out. With them left out, the shuffled false calls were 0.2% to 0.9% for every start, and from January the calls were 3 and 5 for years of artists, 0 and 6 for albums, 1 and 14 for half-years of artists and 0 and 11 for albums. What it removed were comebacks: artists played in one or two periods lately and in none for years before.
 
-**Later.** Perhaps a classical decomposition of the library total (a 2×12 centred moving average and a mean ratio for each month of the year) as a toggle in By Month.
+**The typical year (done, issue #1105).** A classical multiplicative decomposition of the library total, shown as a Year / Typical Year toggle in By Month. `ListeningHistory.seasonality(now:)` returns a `Seasonality` with a `SeasonalMonth` for each month of the year.
+
+- **"Seasonal" is the statistics term.** In time series, the *seasonal* part of a series is any pattern that repeats on a fixed calendar period, here the twelve months of a year. It has nothing to do with spring, summer, fall and winter, or with holiday music. The code keeps the term (`Seasonality`, `SeasonalMonth`, `seasonalYears`), since it is what the method is called. The window says "Typical Year", since "Seasons" reads as the four seasons.
+
+- **A month's plays** are its dated plays and the estimate of the plays with no time (`daySpans(in:)`, with the half-life), in the time zone of the policy. The history is all of it, whatever the start in the settings, since a span can start before it.
+- **Only measured months count.** A month is measured when its snapshots are no more than `yearEarlierSnapshotGap` (35) days apart (`hasSparseSnapshots`). In a longer gap the months are the estimate, and its spread flattens the seasons.
+- **The trend** of a month is the 2×12 centred moving average of the 13 months around it, which must all be measured. Its share is its plays over its trend.
+- **The index** of a month of the year is the mean of its shares, if at least `seasonalYears` (2) years measure it, scaled so that the indices average 1. The least and the most share are kept, scaled the same, for the range.
+- **The month that is not over**, and those after the last play, are left out.
+- **The window** shows each index as a percentage above or below the trend, with the busiest and the quietest month, the months measured and a note on how. The Markdown has a table of each month, its index, its years and its range.
 
 ### Step 4: how likely a day is
 
@@ -481,7 +490,7 @@ Throwaway programs for trying a method are kept out of the repository, and what 
 
 1. **Step 1.** First, `ListeningHistory`, the policy and the reader method (done). Then one chart per pull request, for the dated plays since the start of the window (2015 to begin with): plays by month (done), on this date (done), the most listened to over time by year (done) and by month (done), a year by month (done), the year to date (done), the calendar (done).
 2. **Step 2**, the estimate, its backtest and its setting, the plays per year and the months that use it (done), the estimate for the days (done), and the half-life of the songs added in a span (done).
-3. **Step 3**: `risingAndFalling` and its statistics (done), the report (done), the baseline a year earlier (done), the long run (done), and perhaps the decomposition (issue #1078). Then **Step 4**, with the statistics it needs.
+3. **Step 3**: `risingAndFalling` and its statistics (done), the report (done), the baseline a year earlier (done), the long run (done), and the typical year (done). Then **Step 4**, with the statistics it needs.
 4. **Step 5**: the fading (done), the power law (dropped), the episodes (done) and the Kaplan–Meier estimate (done).
 5. **Step 6**, sessions, which only needs the order of plays.
 6. What is not planned yet, if a step shows it is worth it.
