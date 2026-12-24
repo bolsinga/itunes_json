@@ -7,36 +7,6 @@
 
 import Foundation
 
-/// How one table of an archive is different from the same table of a rebuild.
-struct ArchiveDifference: Equatable, Sendable {
-  let table: String
-  /// The rows only the archive has.
-  let onlyInArchive: Int
-  /// The rows only the rebuild has.
-  let onlyInRebuild: Int
-  /// A few of those rows.
-  let examples: [String]
-}
-
-struct ArchiveVerifyError: Error, CustomStringConvertible {
-  let differences: [ArchiveDifference]
-
-  var description: String {
-    (["The archive is not equal to a rebuild."]
-      + differences.flatMap { difference in
-        [
-          "\(difference.table): \(difference.onlyInArchive) row(s) only in the archive, \(difference.onlyInRebuild) only in the rebuild"
-        ] + difference.examples.map { "  \($0)" }
-      }).joined(separator: "\n")
-  }
-
-  init(
-    differences: [ArchiveDifference]
-  ) {
-    self.differences = differences
-  }
-}
-
 extension Database {
   /// How the tables of this archive are different from the tables of the archive at `path`, which
   /// is a rebuild from the same snapshots. Every column is compared, the ids included. An archive

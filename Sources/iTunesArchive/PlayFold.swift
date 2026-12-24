@@ -7,32 +7,6 @@
 
 import Foundation
 
-/// The last count and date the fold accepted as a baseline. The count is Music's own, so it can be 0 with a date, when Music
-/// dropped the count and kept the date. `seenDate` is empty only while `seenCount` is 0 and no date has been seen.
-struct PlayState: Hashable, Sendable {
-  var seenCount: Int
-  var seenDate: String
-}
-
-/// The observations the fold does not apply in full.
-enum PlayFindingCode: String, CaseIterable, Hashable, Sendable {
-  case noPlayDate
-  case countUpDateNotForward
-  case countReset
-  case countDecreased
-  case dateForwardNoCount
-  case dateBackward
-}
-
-/// Enough to apply an observation differently later: the state before, the observation, and what the fold did.
-struct PlayFinding: Hashable, Sendable {
-  let code: PlayFindingCode
-  let before: PlayState?
-  let observation: PlayObservation
-  let playsAdded: Int
-  let after: PlayState?
-}
-
 struct PlayStep: Sendable {
   /// The state after the observation. `nil` when the song has never been played.
   let state: PlayState?

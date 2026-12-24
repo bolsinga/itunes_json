@@ -1,5 +1,5 @@
 //
-//  SeasonalityView.swift
+//  SeasonalityContent.swift
 //  itunes_json
 //
 //  Created by Greg Bolsinga on 12/23/26.

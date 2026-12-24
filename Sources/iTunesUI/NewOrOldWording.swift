@@ -8,22 +8,6 @@
 import Foundation
 import iTunesArchive
 
-/// The parts of the plays of a year, by when their songs were added.
-enum AddedPart: CaseIterable {
-  case thatYear
-  case yearBefore
-  case earlier
-
-  /// The plays of the part in a year.
-  func plays(of year: YearPlaysByAdded) -> Int {
-    switch self {
-    case .thatYear: year.addedThatYear
-    case .yearBefore: year.addedYearBefore
-    case .earlier: year.addedEarlier
-    }
-  }
-}
-
 /// The words of New music or old favorites (RFC 0008, Step 7). Each is in `locale`, which a view
 /// gives from its environment, and the Markdown from its own.
 enum NewOrOldWording {

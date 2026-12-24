@@ -95,33 +95,6 @@ extension Track {
   }
 }
 
-/// One album row: each disc is its own album.
-struct AlbumIdentity: Hashable, Sendable {
-  let owner: String
-  let name: String
-  let trackCount: Int
-  let discCount: Int
-  let discNumber: Int
-  let compilation: Bool
-}
-
-enum AlbumFindingCode: String, Sendable {
-  case albumSplit
-  case duplicateTrackNumber
-  case compilationFlagMismatch
-  case discNameMismatch
-  case albumTitleVariant
-}
-
-struct AlbumFinding: Equatable, Sendable {
-  let persistentID: UInt?
-  let code: AlbumFindingCode
-  let detail: String
-  /// The tracks that the finding is about besides `persistentID`. For a split album, the tracks
-  /// that are not in the most common variant.
-  var related: [UInt] = []
-}
-
 enum AlbumSplitReason: String, Comparable, Sendable {
   case sameOwnerDiffers
   case compilationOwnersDiffer
