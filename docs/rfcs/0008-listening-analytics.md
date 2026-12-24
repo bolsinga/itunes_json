@@ -279,6 +279,14 @@ The table is from before items played in few of their periods were left out. Wit
 - **The month that is not over**, and those after the last play, are left out.
 - **The window** shows each index as a percentage above or below the trend, with the busiest and the quietest month, the months measured and a note on how. The Markdown has a table of each month, its index, its years and its range.
 
+**Levels: change points (built, issue #1108).** Months where the plays a month move to a new level, which was in "Not planned yet". By Month's picker is Year | Typical Year | Levels. `ListeningHistory.listeningLevels(now:)` gives `ListeningLevels`: a `LevelMonth` for each whole month, with its plays and whether it is measured, and a `ListeningLevel` for each stretch, with its months, its mean plays a month and its `change` over the level before.
+
+- **The months** are those of the typical year (`monthlyPlays(now:)`, which both use): the dated plays and the estimate of the others, in the time zone of the policy, with all of the history and without the month that is not over.
+- **Only runs of measured months are split**, and only a run of at least `levelRunMonths` (24) in a row. Months in a longer gap are the estimate's even spread, which would make levels of its own. A level does not change from one in the run before a gap, since the gap is not measured.
+- **The split** (`LevelSplit`) is optimal partitioning: of every way to cut the run into levels of at least `levelMonths` (6), the one with the least squared distance of each month from the mean of its level, plus a penalty for each cut. It is on the square root of the plays, which makes the noise of a count about the same at any level and is thrown less than a log by a nearly empty month. The values are divided by their noise, the median step from one month to the next scaled to a standard deviation (a step across a change is rare, so the median is the noise and not the changes), and the penalty is `levelPenalty` (3) times the log of the months of the run. Its cost is the square of the run's months, which is small for a few hundred.
+- **It is kept because the data supports it.** On a real library the later changes were found with every penalty and transform that was tried, and only the earlier ones moved between settings, which is why the penalty is 3 and not 2. On its months shuffled within each run, which keeps the noise and removes the levels, it found a change in about 2 runs of 100. A typical year has no level of its own, and its swings are shorter than 6 months, so the seasons do not make changes.
+- **The window** shows a bar for each month, lighter where it is the estimate, and a line across the months of each level, with the newest change over the chart ("The latest change: from Mar 2022, about 900 plays a month, up 41% from the level before."), a list of the levels newest first and notes on how they are found. The Markdown has a table of the levels with their change. Its tests check the split against a separate program of the same method.
+
 ### Step 4: how likely a day is
 
 **Goal.** For an artist or an album, how likely it is that any given day has a listen, and by how much that depends on the weekday, the month and what was listened to lately.
@@ -472,7 +480,6 @@ These stay in the document until an earlier step has shown that the data support
 - **A forecast** of the plays of the library, of the top artists and albums for next month, and the chance of "will I play this album next month". It is tested by pretending to be at an earlier month, forecasting the next, and repeating that month after month, and it is scored against simple guesses (the same month last year, last month's rate). It is shown only if it wins. A seasonal smoothing method (Holt–Winters) and the Brier score of a chance are the tools.
 - **Eras of taste.** A matrix of artists by months, split into a few groups of artists that rise and fall together (non-negative matrix factorization). The number of groups is chosen by how well months that were left out are rebuilt.
 - **Artists that go together.** Artists that are heard in the same month or session more often than chance would give (pointwise mutual information).
-- **Change points.** Months where the total listening changes level.
 
 ## Testing
 
@@ -491,7 +498,7 @@ Throwaway programs for trying a method are kept out of the repository, and what 
 
 1. **Step 1.** First, `ListeningHistory`, the policy and the reader method (done). Then one chart per pull request, for the dated plays since the start of the window (2015 to begin with): plays by month (done), on this date (done), the most listened to over time by year (done) and by month (done), a year by month (done), the year to date (done), the calendar (done).
 2. **Step 2**, the estimate, its backtest and its setting, the plays per year and the months that use it (done), the estimate for the days (done), and the half-life of the songs added in a span (done).
-3. **Step 3**: `risingAndFalling` and its statistics (done), the report (done), the baseline a year earlier (done), the long run (done), and the typical year (done). Then **Step 4**, with the statistics it needs.
+3. **Step 3**: `risingAndFalling` and its statistics (done), the report (done), the baseline a year earlier (done), the long run (done), the typical year (done) and its levels (done). Then **Step 4**, with the statistics it needs.
 4. **Step 5**: the fading (done), the power law (dropped), the episodes (done) and the Kaplan–Meier estimate (done).
 5. **Step 6**, sessions, which only needs the order of plays.
 6. What is not planned yet, if a step shows it is worth it.

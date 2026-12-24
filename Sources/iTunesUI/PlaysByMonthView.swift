@@ -10,7 +10,8 @@ import iTunesArchive
 
 /// The plays of a year, month by month (RFC 0008, Step 1): the dated ones, and when the settings
 /// ask for it, an estimate of the others (Step 2). Or the typical year of all of them: how far each
-/// month of the year is from the trend (Step 3).
+/// month of the year is from the trend (Step 3). Or the levels that the plays a month fall into, and
+/// where they change ("Change points").
 struct PlaysByMonthView: View {
   /// A change of the start, of the archive or of the year reads again.
   private struct LoadID: Hashable {
@@ -36,11 +37,13 @@ struct PlaysByMonthView: View {
 
   @State private var model: PlaysByMonthModel
   @State private var typicalYear: SeasonalityModel
+  @State private var levels: LevelsModel
   private let counts: ArchiveCounts?
 
   init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
     _model = State(initialValue: PlaysByMonthModel(store: history))
     _typicalYear = State(initialValue: SeasonalityModel(store: history))
+    _levels = State(initialValue: LevelsModel(store: history))
     self.counts = counts
   }
 
@@ -79,11 +82,26 @@ struct PlaysByMonthView: View {
       .task(id: ListeningHistoryStore.Source(policy: policy, counts: counts)) {
         await typicalYear.load(policy: policy, counts: counts)
       }
+    case .levels:
+      // The levels have the estimate whatever the settings say, as the typical year does.
+      LevelsContent(
+        levels: levels.levels, failure: levels.failure, timeZone: policy.timeZone,
+        selectedShown: selectedShown,
+        copy: copyMarkdown.map { action in { action.perform(levelsMarkdown) } },
+        export: exportMarkdown.map { action in { action.perform(levelsMarkdown) } }
+      )
+      .task(id: ListeningHistoryStore.Source(policy: policy, counts: counts)) {
+        await levels.load(policy: policy, counts: counts)
+      }
     }
   }
 
   private var markdown: String {
     model.year.map { MonthsMarkdown(locale: locale).format($0) } ?? ""
+  }
+
+  private var levelsMarkdown: String {
+    levels.levels.map { LevelsMarkdown(timeZone: policy.timeZone, locale: locale).format($0) } ?? ""
   }
 
   private var typicalYearMarkdown: String {

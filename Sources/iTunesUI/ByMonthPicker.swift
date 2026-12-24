@@ -7,11 +7,13 @@
 
 import SwiftUI
 
-/// Whether By Month shows the months of a year or the typical year of all of them.
+/// Whether By Month shows the months of a year, the typical year of all of them, or the levels of
+/// the plays a month.
 struct ByMonthPicker: View {
   enum Shown: String, CaseIterable {
     case year
     case typicalYear
+    case levels
   }
 
   /// A stored choice that is not known is the year.
@@ -32,6 +34,12 @@ struct ByMonthPicker: View {
           "A choice in By Month to show how far the plays of each month of the year are from the trend."
       )
       .tag(Shown.typicalYear.rawValue)
+      Text(
+        "Levels", bundle: #bundle,
+        comment:
+          "A choice in By Month to show the levels that the plays a month fall into, and where they change."
+      )
+      .tag(Shown.levels.rawValue)
     } label: {
       Text("Show", bundle: #bundle, comment: "The label of the picker of what the report shows.")
     }

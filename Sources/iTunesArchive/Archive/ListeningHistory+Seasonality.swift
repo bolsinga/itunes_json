@@ -25,40 +25,17 @@ extension ListeningHistory {
     let empty = Seasonality(
       months: (1...12).map { SeasonalMonth(month: $0, index: nil, years: 0) }, first: nil,
       last: nil, measuredMonths: 0)
-    guard let firstDate = dates.first, let lastDate = dates.last else { return empty }
-    let firstYear = calendar.component(.year, from: firstDate)
-    let firstMonth = calendar.component(.month, from: firstDate)
-    // The month after the last play, or the month that is not over, whichever is first.
-    let end = min(
-      calendar.dateInterval(of: .month, for: lastDate)?.end ?? lastDate,
-      calendar.dateInterval(of: .month, for: now)?.start ?? now)
-    var starts = [Date]()
-    var offset = 0
-    while true {
-      let start = startOfMonth(
-        firstYear + (firstMonth - 1 + offset) / 12, (firstMonth - 1 + offset) % 12 + 1,
-        in: calendar)
-      guard start < end else { break }
-      starts.append(start)
-      offset += 1
-    }
-    guard starts.count >= 13 else { return empty }
-    starts.append(end)
-    let buckets = EstimateBuckets(starts: starts, halfLife: undatedHalfLife)
-    var plays = estimatedDays(in: buckets, spans: daySpans(in: calendar)).estimated
-    for row in firstRow(notBefore: starts[0])..<firstRow(notBefore: end) {
-      plays[buckets.index(of: dates[row])] += 1
-    }
-    let measured = (0..<buckets.count).map {
-      !hasSparseSnapshots(around: DateInterval(start: starts[$0], end: starts[$0 + 1]))
-    }
+    guard let monthly = monthlyPlays(now: now), monthly.count >= 13 else { return empty }
+    let starts = monthly.starts
+    let plays = monthly.plays
+    let measured = monthly.measured
 
     // The share of the trend of each month that has the 13 months around it measured.
     var shares = [[Double]](repeating: [], count: 12)
     var first: Date?
     var last: Date?
     var measuredMonths = 0
-    for index in 6..<(buckets.count - 6)
+    for index in 6..<(monthly.count - 6)
     where measured[(index - 6)...(index + 6)].allSatisfy({ $0 }) {
       let around = plays[(index - 5)...(index + 5)].reduce(0, +)
       let trend = (around + (plays[index - 6] + plays[index + 6]) / 2) / 12
