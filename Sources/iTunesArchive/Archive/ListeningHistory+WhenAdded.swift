@@ -46,4 +46,48 @@ extension ListeningHistory {
       return counts
     }
   }
+
+  /// The dated plays of each month, from the month of the first to the month of the last, by
+  /// whether their songs were first added within the year before each play. A month is in the time
+  /// zone of this history. A play without a time is in no month, so it is not counted.
+  /// - Parameter additions: The history of the songs added, as for `playsByWhenAdded(_:)`.
+  package func monthlyPlaysByWhenAdded(_ additions: ListeningHistory) -> [MonthPlaysByAdded] {
+    guard let first = dates.first, let last = dates.last else { return [] }
+    let calendar = calendar
+    var firstAdded = [String: Date]()
+    for row in 0..<additions.count {
+      let id = additions.songs[additions.songIndices[row]].id
+      firstAdded[id] = min(firstAdded[id] ?? additions.dates[row], additions.dates[row])
+    }
+    let songAdded = songs.map { firstAdded[$0.id] }
+    var months = [MonthPlaysByAdded]()
+    var year = calendar.component(.year, from: first)
+    var month = calendar.component(.month, from: first)
+    let lastStart = startOfMonth(
+      calendar.component(.year, from: last), calendar.component(.month, from: last), in: calendar)
+    var row = 0
+    while true {
+      let start = startOfMonth(year, month, in: calendar)
+      if start > lastStart { break }
+      (year, month) = month == 12 ? (year + 1, 1) : (year, month + 1)
+      let end = firstRow(notBefore: startOfMonth(year, month, in: calendar), from: row)
+      var counts = MonthPlaysByAdded(month: start, addedWithinYear: 0, addedLongerAgo: 0)
+      for index in row..<end {
+        guard let added = songAdded[songIndices[index]] else {
+          counts.noDateAdded += 1
+          continue
+        }
+        let yearBefore =
+          calendar.date(byAdding: .year, value: -1, to: dates[index]) ?? dates[index]
+        if added >= yearBefore {
+          counts.addedWithinYear += 1
+        } else {
+          counts.addedLongerAgo += 1
+        }
+      }
+      row = end
+      months.append(counts)
+    }
+    return months
+  }
 }

@@ -172,6 +172,25 @@ enum NewOrOldWording {
 
   /// What the chart does not say: the plays that are left out, and how a song's year is found.
   static func notes(undated: Int, noDateAdded: Int, locale: Locale = .current) -> [String] {
+    leftOut(undated: undated, noDateAdded: noDateAdded, locale: locale) + [
+      String(
+        localized: LocalizedStringResource(
+          "A song is added in the year it was first added, even when Music replaced it with another.",
+          locale: locale, bundle: #bundle,
+          comment:
+            "A note under the chart of the plays by when their songs were added. Music is the name of the app."
+        )),
+      String(
+        localized: LocalizedStringResource(
+          "The plays start at the start of the history in the settings, and a song added before it counts as added earlier.",
+          locale: locale, bundle: #bundle,
+          comment: "A note under the chart of the plays by when their songs were added."
+        )),
+    ]
+  }
+
+  /// The plays that are left out: those with no time, and those of songs with no date added.
+  static func leftOut(undated: Int, noDateAdded: Int, locale: Locale = .current) -> [String] {
     var notes = [String]()
     if undated > 0 {
       let plays = undated.formatted(.plays.locale(locale))
@@ -194,21 +213,6 @@ enum NewOrOldWording {
               "A note of the plays that are not counted. The variable is a number of plays, such as 3 plays."
           )))
     }
-    notes += [
-      String(
-        localized: LocalizedStringResource(
-          "A song is added in the year it was first added, even when Music replaced it with another.",
-          locale: locale, bundle: #bundle,
-          comment:
-            "A note under the chart of the plays by when their songs were added. Music is the name of the app."
-        )),
-      String(
-        localized: LocalizedStringResource(
-          "The plays start at the start of the history in the settings, and a song added before it counts as added earlier.",
-          locale: locale, bundle: #bundle,
-          comment: "A note under the chart of the plays by when their songs were added."
-        )),
-    ]
     return notes
   }
 }

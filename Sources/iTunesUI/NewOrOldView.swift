@@ -9,9 +9,19 @@ import Charts
 import SwiftUI
 import iTunesArchive
 
+/// What New or Old shows: the years, or the months.
+private enum NewOrOldShown: String, CaseIterable {
+  case years
+  case months
+
+  /// A stored choice that is not known is the years.
+  static func valid(_ stored: String) -> Self { Self(rawValue: stored) ?? .years }
+}
+
 /// The plays of each year split by when their songs were added: that year, the year before, or
-/// earlier (RFC 0008, Step 7, "New music or old favorites"). It reads the plays from the start of
-/// the history in the settings, and the songs added from all of it.
+/// earlier (RFC 0008, Step 7, "New music or old favorites"), or of each month split by whether
+/// they were added within the year before ("Discovery and comfort"). It reads the plays from the
+/// start of the history in the settings, and the songs added from all of it.
 struct NewOrOldView: View {
   /// A change of the start or of the archive reads again.
   private struct LoadID: Hashable {
@@ -22,6 +32,9 @@ struct NewOrOldView: View {
   /// The start of the history is for the whole app, and is chosen in its settings.
   @AppStorage(ListeningSettings.sinceYearKey) private var sinceYear = ListeningSettings
     .defaultSinceYear
+  /// The years or the months, per window, stored as its raw value. Both are worked out by one
+  /// load, so a change reads nothing again.
+  @SceneStorage("newOrOld.show") private var shown = NewOrOldShown.years.rawValue
 
   @Environment(\.copyMarkdown) private var copyMarkdown
   @Environment(\.exportMarkdown) private var exportMarkdown
@@ -41,8 +54,9 @@ struct NewOrOldView: View {
 
   var body: some View {
     NewOrOldContent(
-      years: model.years, undated: model.undated, partialYear: model.partialYear,
-      failure: model.failure,
+      years: model.years, months: model.months, undated: model.undated,
+      partialYear: model.partialYear, partialMonth: model.partialMonth,
+      timeZone: policy.timeZone, failure: model.failure, shown: $shown,
       copy: copyMarkdown.map { action in { action.perform(markdown) } },
       export: exportMarkdown.map { action in { action.perform(markdown) } }
     )
@@ -52,18 +66,30 @@ struct NewOrOldView: View {
   }
 
   private var markdown: String {
-    NewOrOldMarkdown(locale: locale).format(
-      NewOrOldMarkdown.Input(
-        years: model.years, undated: model.undated, partialYear: model.partialYear))
+    switch NewOrOldShown.valid(shown) {
+    case .years:
+      NewOrOldMarkdown(locale: locale).format(
+        NewOrOldMarkdown.Input(
+          years: model.years, undated: model.undated, partialYear: model.partialYear))
+    case .months:
+      NewOrOldMonthsMarkdown(timeZone: policy.timeZone, locale: locale).format(
+        NewOrOldMonthsMarkdown.Input(
+          months: model.months, undated: model.undated, partialMonth: model.partialMonth))
+    }
   }
 }
 
-/// The chart, the list of the years and the notes, from values only.
+/// The chart, the list of the years or the months and the notes, from values only.
 struct NewOrOldContent: View {
   let years: [YearPlaysByAdded]
+  var months: [MonthPlaysByAdded] = []
   let undated: Int
   let partialYear: Int?
+  var partialMonth: Date? = nil
+  var timeZone = TimeZone.current
   let failure: String?
+  /// The raw value of a `NewOrOldShown`.
+  @Binding var shown: String
   let copy: (() -> Void)?
   let export: (() -> Void)?
 
@@ -88,6 +114,18 @@ struct NewOrOldContent: View {
   var body: some View {
     VStack(spacing: 8) {
       HStack {
+        Picker(selection: $shown) {
+          Text("By Year", bundle: #bundle, comment: "A choice in New or Old to show each year.")
+            .tag(NewOrOldShown.years.rawValue)
+          Text("By Month", bundle: #bundle, comment: "A choice in New or Old to show each month.")
+            .tag(NewOrOldShown.months.rawValue)
+        } label: {
+          Text(
+            "Show", bundle: #bundle, comment: "The label of the picker of what the report shows.")
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
         MarkdownButtons(
           copy: years.isEmpty ? nil : copy, export: years.isEmpty ? nil : export)
       }
@@ -99,7 +137,12 @@ struct NewOrOldContent: View {
           NoPlaysView(systemImage: "sparkles")
         }
       } else {
-        report
+        switch NewOrOldShown.valid(shown) {
+        case .years: report
+        case .months:
+          NewOrOldMonthsReport(
+            months: months, undated: undated, partialMonth: partialMonth, timeZone: timeZone)
+        }
       }
     }
   }
@@ -178,12 +221,14 @@ private let sampleYears = [
 
 #Preview("Years") {
   NewOrOldContent(
-    years: sampleYears, undated: 1_204, partialYear: 2025, failure: nil, copy: {}, export: {}
+    years: sampleYears, undated: 1_204, partialYear: 2025, failure: nil,
+    shown: .constant("years"), copy: {}, export: {}
   )
   .padding()
 }
 
 #Preview("No plays") {
   NewOrOldContent(
-    years: [], undated: 0, partialYear: nil, failure: nil, copy: nil, export: nil)
+    years: [], undated: 0, partialYear: nil, failure: nil, shown: .constant("years"), copy: nil,
+    export: nil)
 }

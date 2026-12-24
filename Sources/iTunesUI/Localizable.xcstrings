@@ -201,6 +201,17 @@
     "%@ added the year before" : {
       "comment" : "The share of the plays of a year of songs added the year before. The variable is a percentage."
     },
+    "%@ added within a year, %@ longer ago" : {
+      "comment" : "The shares of the plays of a month by whether their songs were first added within the year before. The variables are percentages.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ added within a year, %2$@ longer ago"
+          }
+        }
+      }
+    },
     "%@ adds a day to %@." : {
       "comment" : "A note that leap years have one more day. The first variable is the date, February 29; the second is a list of years.",
       "localizations" : {
@@ -365,11 +376,17 @@
     "%@ of songs added earlier" : {
       "comment" : "What VoiceOver reads for a part of a bar. The variable is a number of plays, such as 120 plays."
     },
+    "%@ of songs added longer ago" : {
+      "comment" : "What VoiceOver reads for a part of a bar of a month. The variable is a number of plays, such as 120 plays."
+    },
     "%@ of songs added that year" : {
       "comment" : "What VoiceOver reads for a part of a bar. The variable is a number of plays, such as 120 plays."
     },
     "%@ of songs added the year before" : {
       "comment" : "What VoiceOver reads for a part of a bar. The variable is a number of plays, such as 120 plays."
+    },
+    "%@ of songs added within a year" : {
+      "comment" : "What VoiceOver reads for a part of a bar of a month. The variable is a number of plays, such as 120 plays."
     },
     "%@ of the changes came after a pause between sessions." : {
       "comment" : "How many of the changes from one artist or album to another came after a pause in the listening. The variable is a percentage of the changes."
@@ -1349,6 +1366,9 @@
     "A pair is a song and the next one played, by different artists or of different albums, in a session or after a pause between sessions, however long." : {
       "comment" : "A note under what follows what."
     },
+    "A play is of music added within a year when its song was first added in the year before the play, even when Music replaced the song with another." : {
+      "comment" : "A note under the chart of the plays of each month by when their songs were added. Music is the name of the app."
+    },
     "A run is %@ or more of one album played one after another. It is in order when each song is a later track than the one before, leaving out at most one, or one of the first tracks of the next disc. A run goes on after a pause, however long, when the next song played picks the album up where it stopped." : {
       "comment" : "A note under which albums are played in order. The variable is a number of songs, such as 3 songs."
     },
@@ -1462,6 +1482,9 @@
         }
       }
     },
+    "Added longer ago" : {
+      "comment" : "The legend of the plays of songs first added to the library more than a year before they were played."
+    },
     "Added on %@" : {
       "comment" : "The title of the songs added to the library on a date in each year. The variable is a month and a day, such as December 20."
     },
@@ -1473,6 +1496,9 @@
     },
     "Added the year before" : {
       "comment" : "The legend of the plays of songs added to the library in the year before they were played."
+    },
+    "Added within a year" : {
+      "comment" : "The legend of the plays of songs first added to the library within the year before they were played."
     },
     "After %@, %@ of your albums have not yet gone %@ without a play." : {
       "comment" : "How many albums are still played at the end of a curve. The first variable is a number of months since they were added, such as 24 months; the second a percentage; the third a number of months, such as 3 months.",
@@ -1744,7 +1770,7 @@
       "comment" : "The label of the picker of whether a report is by plays or by play time.\nThe label of the picker of whether the places are of years or months."
     },
     "By Month" : {
-      "comment" : "The name of the report of the plays of each month of a year."
+      "comment" : "A choice in New or Old to show each month.\nThe name of the report of the plays of each month of a year."
     },
     "By the two curves, about %@ of the gaps fall on the wrong side of the limit." : {
       "comment" : "How sure the limit between sessions is. The variable is a percentage of the gaps between songs."
@@ -1753,7 +1779,7 @@
       "comment" : "The heading of the grid of the share of days with a play by weekday and month."
     },
     "By Year" : {
-      "comment" : "The name of the report of the plays of each year."
+      "comment" : "A choice in New or Old to show each year.\nThe name of the report of the plays of each year."
     },
     "Calendar" : {
       "comment" : "A choice of the report of the songs added: the songs added on each day of a year.\nThe name of the report of the plays of each day of a year."
@@ -2071,6 +2097,17 @@
         }
       }
     },
+    "In %@, %@ of your plays were of music added within the year before." : {
+      "comment" : "The share of the plays of a month of songs first added within the year before each play. The first variable is a month, such as Nov 2026; the second is a percentage.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "In %1$@, %2$@ of your plays were of music added within the year before."
+          }
+        }
+      }
+    },
     "In %@, %@ or more of the plays have no time and are not ranked, so a place can be off." : {
       "comment" : "A note under the chart of the places in each month. The first variable is a list of months; the second is a percentage.",
       "localizations" : {
@@ -2286,8 +2323,11 @@
     "Listening comes in runs, so the ranges are widened by how much the weeks vary." : {
       "comment" : "A note under the chances."
     },
+    "Longer Ago" : {
+      "comment" : "The heading of the column of the share of the plays of a month of songs first added more than a year before each play."
+    },
     "Month" : {
-      "comment" : "A choice to show the places in each month of a year.\nThe heading of the column of the months in a table.\nThe label of the months of a chart.\nThe label of the picker of the month of a date.\nThe label of the picker of the month of the day the years are compared through.\nThe name of the axis of the months of a chart."
+      "comment" : "A choice to show the places in each month of a year.\nThe heading of the column of the months in a table.\nThe heading of the column of the months.\nThe label of the months of a chart.\nThe label of the picker of the month of a date.\nThe label of the picker of the month of the day the years are compared through.\nThe name of the axis of the months of a chart."
     },
     "Months" : {
       "comment" : "A choice of the report of the songs added: the songs added in each month of a year.\nThe heading of how likely each month is to have a play."
@@ -2634,7 +2674,7 @@
       "comment" : "How steadily an album is played: the part of its months with a play of each of its songs. The variable is a percentage."
     },
     "Plays" : {
-      "comment" : "A choice to rank or chart by the times that songs were played.\nThe heading of the column of the plays in a table of a date.\nThe heading of the column of the plays in a table of months.\nThe heading of the column of the plays in a table of years.\nThe heading of the column of the plays of a year of songs that have a date added.\nThe heading of the column of the plays, in a table of drift.\nThe heading of the column of the plays, in a table of fading albums.\nThe label of the axis of a chart of the times that songs were played."
+      "comment" : "A choice to rank or chart by the times that songs were played.\nThe heading of the column of the plays in a table of a date.\nThe heading of the column of the plays in a table of months.\nThe heading of the column of the plays in a table of years.\nThe heading of the column of the plays of a month of songs that have a date added.\nThe heading of the column of the plays of a year of songs that have a date added.\nThe heading of the column of the plays, in a table of drift.\nThe heading of the column of the plays, in a table of fading albums.\nThe label of the axis of a chart of the times that songs were played."
     },
     "Plays are compared as a share of all your listening, so playing more music overall does not make everything rise." : {
       "comment" : "A note under the changes."
@@ -2768,6 +2808,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "So far in %1$@, %2$@ of your plays are of music added this year."
+          }
+        }
+      }
+    },
+    "So far in %@, %@ of your plays are of music added within the year before." : {
+      "comment" : "The share of the plays of this month of songs first added within the year before each play. The first variable is a month, such as Nov 2026; the second is a percentage.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "So far in %1$@, %2$@ of your plays are of music added within the year before."
           }
         }
       }
@@ -3376,6 +3427,9 @@
     },
     "When added" : {
       "comment" : "The name of the parts of a bar: when the songs that were played were added."
+    },
+    "Within a Year" : {
+      "comment" : "The heading of the column of the share of the plays of a month of songs first added within the year before each play."
     },
     "Year" : {
       "comment" : "A choice in By Month to show the plays of each month of one year.\nA choice to follow the drift year by year.\nA choice to show the places in each year.\nThe heading of the column of the years in a table.\nThe heading of the column of the years.\nThe label of the picker of the year shown.\nThe label of the years of a chart.\nThe name of the axis of the years of a chart."
