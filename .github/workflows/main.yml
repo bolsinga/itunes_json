@@ -18,14 +18,8 @@ jobs:
       run: swift test -v
     - name: Build app
       run: xcodebuild -verbose -skipPackagePluginValidation -project iTunesJson/iTunesJson.xcodeproj -scheme iTunesJson -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO
-    - name: Build iOS
-      run: xcodebuild -verbose -skipPackagePluginValidation -scheme iTunes -destination 'generic/platform=iOS Simulator'
-    - name: Build iTunesUI for iOS
-      run: xcodebuild -verbose -skipPackagePluginValidation -scheme iTunesUI -destination 'generic/platform=iOS Simulator'
-    - name: Build tvOS
-      run: xcodebuild -verbose -skipPackagePluginValidation -scheme iTunes -destination 'generic/platform=tvOS Simulator'
-    - name: Build iTunesUI for tvOS
-      run: xcodebuild -verbose -skipPackagePluginValidation -scheme iTunesUI -destination 'generic/platform=tvOS Simulator'
+    - name: Build iOS and tvOS
+      run: xcodebuild -verbose -skipPackagePluginValidation -scheme itunes_json-Package -destination 'generic/platform=iOS Simulator' -destination 'generic/platform=tvOS Simulator'
 
   linux:
     runs-on: ubuntu-latest
