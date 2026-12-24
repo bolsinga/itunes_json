@@ -139,6 +139,9 @@
         }
       }
     },
+    "%@ above the trend" : {
+      "comment" : "How far the plays of a month of the year are over the trend. The variable is a percentage."
+    },
     "%@ added" : {
       "comment" : "The songs added to the library in a year or on a day. The variable is a number of songs, such as 1,204 songs."
     },
@@ -208,6 +211,9 @@
           }
         }
       }
+    },
+    "%@ below the trend" : {
+      "comment" : "How far the plays of a month of the year are under the trend. The variable is a percentage."
     },
     "%@ dated + %@ estimated" : {
       "comment" : "The plays that have a date and the plays that are estimated. The variables are numbers of plays.",
@@ -305,6 +311,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ is place %2$lld of %3$@ by plays through %4$@ (%5$@). The most is %6$@ with %7$@."
+          }
+        }
+      }
+    },
+    "%@ is the busiest month, %@ above the trend, and %@ the quietest, %@ below it." : {
+      "comment" : "The months of the year with the most and the fewest plays against the trend. The first and third variables are months, such as September; the second and fourth are percentages.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is the busiest month, %2$@ above the trend, and %3$@ the quietest, %4$@ below it."
           }
         }
       }
@@ -562,6 +579,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@, %2$@. %3$@."
+          }
+        }
+      }
+    },
+    "%@, from %@ to %@" : {
+      "comment" : "The years that measure a month of the year, and the least and the most of them against the trend. The first variable is a number of years, such as 9 years; the others are signed percentages, such as −40% and +35%.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, from %2$@ to %3$@"
           }
         }
       }
@@ -1307,6 +1335,17 @@
     "A gap of more than %@ between songs ends a session." : {
       "comment" : "Where a session of songs played one after another ends. The variable is a length of time, such as 25 min."
     },
+    "A month of the year needs the twelve months around it to have snapshots no more than %@ apart, in at least %@." : {
+      "comment" : "Why the seasons of the plays cannot be shown. The first variable is a number of days, such as 35 days; the second is a number of years, such as 2 years.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "A month of the year needs the twelve months around it to have snapshots no more than %1$@ apart, in at least %2$@."
+          }
+        }
+      }
+    },
     "A pair is a song and the next one played, by different artists or of different albums, in a session or after a pause between sessions, however long." : {
       "comment" : "A note under what follows what."
     },
@@ -1457,6 +1496,9 @@
     },
     "Against Chance" : {
       "comment" : "The heading of the column of how much more often a pair came up than chance would have it, in a table of what follows what.\nThe heading of the column of how much more often an artist or album was played first, or last, than chance would have it, in a table of what starts and ends a day."
+    },
+    "Against Trend" : {
+      "comment" : "The label of the axis of a chart of how far the plays of each month are from the trend."
     },
     "Album" : {
       "comment" : "The heading of the column of the albums in a table of the songs added."
@@ -1804,6 +1846,9 @@
     },
     "Each bar is an album’s runs: those in order from the left, and the shuffled ones after them." : {
       "comment" : "A note under which albums are played in order."
+    },
+    "Each bar is how far a month’s plays are from the trend, the average of the twelve months around it, averaged over the years. The plays with no time are estimated." : {
+      "comment" : "A note on how far the plays of each month of the year are from the trend."
     },
     "Each cell is the share of its days with a play. A cell has only a few days, about 4 in each year, so one dark cell can be chance; the weekdays and the months above say which are clearly different." : {
       "comment" : "A note under the grid of weekdays and months."
@@ -2188,6 +2233,9 @@
     "Latest run from %@" : {
       "comment" : "When an album that is gone back to was last played a lot. The variable is a month, such as Mar 2024."
     },
+    "Least" : {
+      "comment" : "The heading of the column of the year furthest under the trend for each month of the year."
+    },
     "Left out of the firsts: %@ whose first song has plays with no time, which may have been earlier." : {
       "comment" : "A note under the artists or albums played first on a day. The variable is a number of days, such as 4 days."
     },
@@ -2250,6 +2298,9 @@
     "More than %@" : {
       "comment" : "The last row of a table of the lengths of sessions. The variable is a length of time, such as 4 hr."
     },
+    "Most" : {
+      "comment" : "The heading of the column of the year furthest over the trend for each month of the year."
+    },
     "Mostly estimated" : {
       "comment" : "The legend of a day of the calendar whose plays are mostly the estimate of the plays that have no time."
     },
@@ -2298,6 +2349,17 @@
     "No artist clearly drifted toward." : {
       "comment" : "What the list of artists drifted toward says when it is empty."
     },
+    "No bar for %@: they are measured in fewer than %@." : {
+      "comment" : "A note on the months of the year that have no bar. The first variable is a list of months; the second is a number of years, such as 2 years.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "No bar for %1$@: they are measured in fewer than %2$@."
+          }
+        }
+      }
+    },
     "No First or Last" : {
       "comment" : "The title shown when no artist or album starts or ends a day."
     },
@@ -2324,6 +2386,9 @@
     },
     "No Runs of Albums" : {
       "comment" : "The title shown when no songs of one album were played one after another in a session."
+    },
+    "No Seasons" : {
+      "comment" : "The title shown when the plays have too few months to show seasons."
     },
     "No session has %@ or more of one album one after another." : {
       "comment" : "Why which albums are played in order is empty. The variable is a number of songs, such as 3 songs."
@@ -2436,6 +2501,17 @@
     },
     "One is listed when it is first, or last, on at least %@ and more often than chance, the most above chance first." : {
       "comment" : "A note under the artists or albums played first and last on a day. The variable is a number of days, such as 3 days."
+    },
+    "Only %@ are measured: those with snapshots no more than %@ apart, all through the twelve months around them. Where snapshots are further apart, the months are the estimate and not what was played." : {
+      "comment" : "A note on the months that the seasons are measured from. The first variable is a number of months, such as 116 months; the second is a number of days, such as 35 days.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Only %1$@ are measured: those with snapshots no more than %2$@ apart, all through the twelve months around them. Where snapshots are further apart, the months are the estimate and not what was played."
+          }
+        }
+      }
     },
     "Only %@ can be counted, and this needs %@." : {
       "comment" : "Why there is nothing to show. The variables are numbers of days, such as 30 days and 56 days.",
@@ -2628,6 +2704,12 @@
     },
     "Runs" : {
       "comment" : "The heading of the column of how an album's runs of heavy listening went, in a table of albums that are gone back to.\nThe heading of the column of how many runs an album has, in a table of albums played in order. A run is songs of one album played one after another."
+    },
+    "Seasons" : {
+      "comment" : "A choice in By Month to show how far the plays of each month of the year are from the trend.\nThe title of how far the plays of each month of the year are from the trend."
+    },
+    "Seasons, %@" : {
+      "comment" : "The title of how far the plays of each month of the year are from the trend. The variable is a range of months, such as Aug 2015 – May 2026."
     },
     "Sessions" : {
       "comment" : "The heading of the column of the number of sessions, in a table.\nThe name of the report of the sessions of songs played one after another.\nThe title of the sessions of songs played one after another, with no days."
@@ -3290,10 +3372,10 @@
       "comment" : "The name of the parts of a bar: when the songs that were played were added."
     },
     "Year" : {
-      "comment" : "A choice to follow the drift year by year.\nA choice to show the places in each year.\nThe heading of the column of the years in a table.\nThe heading of the column of the years.\nThe label of the picker of the year shown.\nThe label of the years of a chart.\nThe name of the axis of the years of a chart."
+      "comment" : "A choice in By Month to show the plays of each month of one year.\nA choice to follow the drift year by year.\nA choice to show the places in each year.\nThe heading of the column of the years in a table.\nThe heading of the column of the years.\nThe label of the picker of the year shown.\nThe label of the years of a chart.\nThe name of the axis of the years of a chart."
     },
     "Years" : {
-      "comment" : "A choice of the report of the songs added: the songs added each year."
+      "comment" : "A choice of the report of the songs added: the songs added each year.\nThe heading of the column of how many years measure each month of the year."
     },
     "You drifted toward %lld more albums and away from %lld, but not clearly enough to be sure." : {
       "comment" : "A note under the drift of albums. The variables are numbers of albums.",

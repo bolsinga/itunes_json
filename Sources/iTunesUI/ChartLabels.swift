@@ -16,6 +16,11 @@ enum ChartLabels {
   static let plays = LocalizedStringResource(
     "Plays", bundle: #bundle,
     comment: "The label of the axis of a chart of the times that songs were played.")
+  static let againstTrend = LocalizedStringResource(
+    "Against Trend", bundle: #bundle,
+    comment:
+      "The label of the axis of a chart of how far the plays of each month are from the trend."
+  )
   static let hours = LocalizedStringResource(
     "Hours", bundle: #bundle, comment: "The label of the axis of a chart of the hours of play time."
   )
