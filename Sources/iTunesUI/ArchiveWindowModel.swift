@@ -10,7 +10,8 @@ import Observation
 import iTunesArchive
 
 /// Opens the archive at a location, shows its counts, and runs a create or an update when the host
-/// has a way to make one. It never asks for a location.
+/// has a way to make one. It never asks for a location. While a host watches, a change that another
+/// process makes to the archive, such as `tunes archive`, is read too.
 @Observable
 @MainActor
 public final class ArchiveWindowModel {
@@ -19,6 +20,10 @@ public final class ArchiveWindowModel {
   private let file: URL
   private let maintainer: (any ArchiveMaintaining)?
   private let open: @Sendable (URL) throws -> any ArchiveReading
+  /// The changes to the entries of a folder.
+  private let changes: @Sendable (URL) -> AsyncStream<Void>
+  /// The quiet after a change before the archive is read again, so a burst of changes reads once.
+  private let settle: @Sendable () async throws -> Void
   private var reader: (any ArchiveReading)?
   private var run: Task<Void, Never>?
 
@@ -33,13 +38,21 @@ public final class ArchiveWindowModel {
   /// - Parameters:
   ///   - file: The archive database. It may not be there yet.
   ///   - maintainer: Makes the archive, or nil to only open and show.
+  ///   - changes: The changes to the entries of a folder.
+  ///   - settle: The quiet after a change before the archive is read again.
   ///   - open: Opens the archive at a file.
   init(
     file: URL, maintainer: (any ArchiveMaintaining)? = nil,
+    changes: @escaping @Sendable (URL) -> AsyncStream<Void> = FolderChanges.stream(of:),
+    settle: @escaping @Sendable () async throws -> Void = {
+      try await Task.sleep(for: .seconds(1))
+    },
     open: @escaping @Sendable (URL) throws -> any ArchiveReading
   ) {
     self.file = file
     self.maintainer = maintainer
+    self.changes = changes
+    self.settle = settle
     self.open = open
   }
 
@@ -70,6 +83,46 @@ public final class ArchiveWindowModel {
   public func load() async {
     guard !isWorking else { return }
     state = await currentState()
+  }
+
+  /// Reads the archive again each time its folder changes and then is quiet for a moment, until the
+  /// task that calls this is cancelled. The counts have the version of the file, so the reports read
+  /// again only when the archive is another one, even if its counts are the same.
+  public func watch() async {
+    var pending: Task<Void, Never>?
+    for await _ in changes(file.deletingLastPathComponent()) {
+      // Each change starts the quiet again.
+      pending?.cancel()
+      pending = Task { [weak self, settle] in
+        do {
+          try await settle()
+        } catch {
+          return
+        }
+        await self?.refresh()
+      }
+    }
+    if Task.isCancelled {
+      pending?.cancel()
+    } else {
+      await pending?.value
+    }
+  }
+
+  /// Reads the archive again after a change from outside the window. The window's own run reads it
+  /// when it ends. Another process that is still writing can fail a read or leave its journal, so
+  /// only a state that is sure replaces the one that is shown, and the change that ends the write
+  /// reads again.
+  private func refresh() async {
+    guard !isWorking else { return }
+    let next = await currentState()
+    guard !isWorking else { return }
+    switch next {
+    case .ready, .noDatabase, .needsRecreate:
+      if next != state { state = next }
+    case .interruptedUpdate, .failed, .working, .cancelling:
+      break
+    }
   }
 
   /// Makes the archive again, which replaces the file, so the file is let go of first. SQLite

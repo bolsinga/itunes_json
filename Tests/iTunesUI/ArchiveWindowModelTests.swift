@@ -17,7 +17,7 @@ private let counts = ArchiveCounts(artists: 1, songs: 2, albums: 3, plays: 4)
 /// Answers `counts()` from a list of outcomes, the last one repeating.
 private final class FakeReader: ArchiveReading, @unchecked Sendable {
   private let outcomes: [Result<ArchiveCounts, any Error>]
-  private var asked = 0
+  private(set) var asked = 0
   private(set) var closed = 0
 
   init(_ outcomes: Result<ArchiveCounts, any Error>...) { self.outcomes = outcomes }
@@ -197,5 +197,92 @@ struct ArchiveWindowModelTests {
     model.update()
     model.cancel()
     await model.finished()
+  }
+}
+
+/// The changes of the folder of the archive, which a test sends, and the quiet after them, which
+/// waits for the test.
+@MainActor
+private struct Watching {
+  let changes: AsyncStream<Void>.Continuation
+  /// One element each time a change starts its quiet.
+  let quiets: AsyncStream<Void>
+  let gate = Gate()
+  let model: ArchiveWindowModel
+
+  init(reader: FakeReader, maintainer: FakeMaintainer? = nil) {
+    let (stream, changes) = AsyncStream<Void>.makeStream()
+    let (quiets, quiet) = AsyncStream<Void>.makeStream()
+    let gate = gate
+    self.changes = changes
+    self.quiets = quiets
+    model = ArchiveWindowModel(
+      file: URL(filePath: "/tmp/none.db"), maintainer: maintainer, changes: { _ in stream },
+      settle: {
+        quiet.yield()
+        await gate.wait()
+        try Task.checkCancellation()
+      }, open: { _ in reader })
+  }
+
+  /// Sends `count` changes, waits until each has started its quiet, and then ends them all, and
+  /// returns when the model has read what they make it read.
+  func change(_ count: Int = 1) async {
+    let watch = Task { await model.watch() }
+    for _ in 0..<count { changes.yield() }
+    changes.finish()
+    var started = quiets.makeAsyncIterator()
+    for _ in 0..<count { _ = await started.next() }
+    await gate.open()
+    await watch.value
+  }
+}
+
+@MainActor
+struct ArchiveWindowModelWatchTests {
+  /// The same counts, of another file.
+  private let rebuilt = ArchiveCounts(
+    artists: 1, songs: 2, albums: 3, plays: 4,
+    version: ArchiveVersion(device: 1, inode: 2, modified: .distantPast, size: 3))
+
+  @Test func aBurstOfChangesReadsTheArchiveOnce() async {
+    let reader = FakeReader(.success(counts), .success(rebuilt))
+    let watching = Watching(reader: reader)
+    await watching.model.load()
+    await watching.change(3)
+    #expect(watching.model.state == .ready(rebuilt))
+    #expect(reader.asked == 2)
+  }
+
+  @Test func aWriteThatIsNotDoneKeepsWhatIsShown() async {
+    let reader = FakeReader(
+      .success(counts), .failure(ArchiveReadError.interruptedUpdate(path: "/tmp/none.db")))
+    let watching = Watching(reader: reader)
+    await watching.model.load()
+    await watching.change()
+    #expect(watching.model.state == .ready(counts))
+    #expect(reader.asked == 2)
+  }
+
+  @Test func anArchiveThatIsGoneIsShownAsGone() async {
+    let reader = FakeReader(
+      .success(counts), .failure(ArchiveRunError.noArchive(path: "/tmp/none.db")))
+    let watching = Watching(reader: reader)
+    await watching.model.load()
+    await watching.change()
+    #expect(watching.model.state == .noDatabase)
+  }
+
+  @Test func aChangeDuringTheWindowsOwnRunIsNotRead() async {
+    let reader = FakeReader(.success(counts), .success(rebuilt))
+    let watching = Watching(
+      reader: reader, maintainer: FakeMaintainer(behavior: .untilCancelled))
+    await watching.model.load()
+    watching.model.update()
+    await watching.change()
+    #expect(watching.model.isWorking)
+    #expect(reader.asked == 1)
+    watching.model.cancel()
+    await watching.model.finished()
   }
 }

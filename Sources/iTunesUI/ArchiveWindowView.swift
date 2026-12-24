@@ -13,6 +13,8 @@ public struct ArchiveWindowView: View {
   let state: ArchiveWindowState
   let actions: ArchiveActions
   let archive: (any ArchiveReading)?
+  /// The model whose archive is watched while the window is shown.
+  private let watched: ArchiveWindowModel?
 
   /// - Parameter archive: What the lists are read from. Without one, a ready window shows only
   ///   the counts.
@@ -22,12 +24,17 @@ public struct ArchiveWindowView: View {
     self.state = state
     self.actions = actions
     self.archive = archive
+    watched = nil
   }
 
   /// The window of a model: its state and its archive, with the actions given, which a host can
-  /// wrap, such as to ask before a create.
+  /// wrap, such as to ask before a create. The model watches its archive while the window is
+  /// shown, so a change from another process is shown too.
   public init(model: ArchiveWindowModel, actions: ArchiveActions) {
-    self.init(state: model.state, actions: actions, archive: model.archive)
+    state = model.state
+    self.actions = actions
+    archive = model.archive
+    watched = model
   }
 
   public var body: some View {
@@ -88,6 +95,9 @@ public struct ArchiveWindowView: View {
     }
     .padding()
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .task(id: watched.map(ObjectIdentifier.init)) {
+      await watched?.watch()
+    }
   }
 
   @Environment(\.locale) private var locale
