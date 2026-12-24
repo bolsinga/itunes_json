@@ -7,20 +7,6 @@
 
 import Foundation
 
-enum TimelineFindingCode: String, Sendable {
-  case dateAddedChanged
-  case sharedPlayDate
-  case playBeforeAdded
-}
-
-/// What the timeline rules noticed about one song. See RFC 0005, "Shared play dates" and "Date
-/// added and date released".
-struct TimelineFinding: Hashable, Sendable {
-  let persistentID: UInt
-  let code: TimelineFindingCode
-  let detail: String
-}
-
 /// Any finding the archive step can give. Each case keeps the type of the rules that wrote it.
 enum Finding: Equatable, Sendable {
   case play(persistentID: UInt, PlayFinding)
@@ -58,14 +44,6 @@ enum Finding: Equatable, Sendable {
     case .timeline(let finding): finding.detail
     }
   }
-}
-
-/// A row of the `findings` table.
-struct FindingRecord: Hashable, Sendable {
-  let tag: String
-  let persistentID: UInt?
-  let code: String
-  let detail: String
 }
 
 extension PlayState {

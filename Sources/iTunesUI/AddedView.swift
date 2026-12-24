@@ -5,43 +5,8 @@
 //  Created by Greg Bolsinga on 12/20/26.
 //
 
-import Charts
 import SwiftUI
 import iTunesArchive
-
-/// What the Added report shows.
-enum AddedShow: String, CaseIterable {
-  case years
-  case months
-  case calendar
-  case onThisDate
-
-  var name: LocalizedStringResource {
-    switch self {
-    case .years:
-      LocalizedStringResource(
-        "Years", bundle: #bundle,
-        comment: "A choice of the report of the songs added: the songs added each year.")
-    case .months:
-      LocalizedStringResource(
-        "Months", bundle: #bundle,
-        comment:
-          "A choice of the report of the songs added: the songs added in each month of a year."
-      )
-    case .calendar:
-      LocalizedStringResource(
-        "Calendar", bundle: #bundle,
-        comment: "A choice of the report of the songs added: the songs added on each day of a year."
-      )
-    case .onThisDate:
-      LocalizedStringResource(
-        "On This Date", bundle: #bundle,
-        comment:
-          "A choice of the report of the songs added: the songs added on a date in each year."
-      )
-    }
-  }
-}
 
 /// The songs added to the library over time (RFC 0008, Step 7). It is of the whole history,
 /// whatever the start of the plays in the settings is.
@@ -299,42 +264,6 @@ struct AddedContent: View {
       }
       .font(.caption)
       .foregroundStyle(.secondary)
-    }
-  }
-}
-
-/// The picker of what the Added report shows, which is hidden while there is only one thing.
-struct AddedShowPicker: View {
-  /// The raw value of an `AddedShow`.
-  @Binding var show: String
-
-  var body: some View {
-    if AddedShow.allCases.count > 1 {
-      Picker(selection: $show) {
-        ForEach(AddedShow.allCases, id: \.rawValue) { Text($0.name).tag($0.rawValue) }
-      } label: {
-        Text("Show", bundle: #bundle, comment: "The label of the picker of what the report shows.")
-      }
-      .fixedSize()
-    }
-  }
-}
-
-/// What the Added report shows when the archive has no songs with a date added.
-struct NoSongsAddedView: View {
-  var body: some View {
-    ContentUnavailableView {
-      Label {
-        Text(
-          "No Songs Added", bundle: #bundle,
-          comment: "The title shown when the archive has no songs added.")
-      } icon: {
-        Image(systemName: "music.note.list")
-      }
-    } description: {
-      Text(
-        "The archive has no songs with a date added.", bundle: #bundle,
-        comment: "Why the report of the songs added is empty.")
     }
   }
 }
