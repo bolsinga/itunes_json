@@ -19,8 +19,10 @@ final class AddedModel {
   private(set) var years: [YearAdditions] = []
   /// The songs added this year so far, and by this date last year.
   private(set) var soFar: AdditionsSoFar?
-  /// The songs counted that are no longer in the library.
+  /// The songs that are no longer in the library, which are counted unless `inLibrary`.
   private(set) var gone = 0
+  /// Whether the years shown leave out the songs that are no longer in the library.
+  private(set) var inLibrary = false
   /// The measure of the history that is shown, which the words come from. It is nil until one is.
   private(set) var measure: ListeningMeasure?
   private(set) var failure: String?
@@ -28,6 +30,8 @@ final class AddedModel {
   private let store: ListeningHistoryStore
   /// What the years shown are of. Years of another source are not shown.
   @ObservationIgnored private var shownSource: ListeningHistoryStore.Source?
+  /// Whether what is shown leaves out the songs that are no longer in the library.
+  @ObservationIgnored private var shownInLibrary = false
   /// The number of the last call of `load`. A call that is not the last does not show its result.
   @ObservationIgnored private var latest = 0
 
@@ -38,28 +42,34 @@ final class AddedModel {
   /// Shows the years of the songs added to the archive, in the time zone of the policy. The start
   /// of the policy is not used.
   /// - Parameter counts: What the archive had when the songs were asked for.
+  /// - Parameter inLibrary: Whether to leave out the songs that are no longer in the library.
   /// - Parameter now: The time that "so far this year" is until.
-  func load(policy: ListeningPolicy, counts: ArchiveCounts?, now: Date = .now) async {
+  func load(
+    policy: ListeningPolicy, counts: ArchiveCounts?, inLibrary: Bool = false, now: Date = .now
+  ) async {
     latest += 1
     let call = latest
     let source = ListeningHistoryStore.Source(
       measure: .additions, policy: policy, counts: counts)
     do {
-      if shownSource != source {
+      if shownSource != source || shownInLibrary != inLibrary {
         // The years of another archive or time zone are not shown while this one is read.
         years = []
         soFar = nil
         gone = 0
         measure = nil
         shownSource = source
+        shownInLibrary = inLibrary
       }
-      let history = try await store.history(.additions, policy: policy, counts: counts)
+      let history = try await store.history(
+        .additions, policy: policy, counts: counts, inLibrary: inLibrary)
       guard call == latest else { return }
       let worked = await Self.years(of: history, now: now)
       guard call == latest else { return }
       years = worked.years
       soFar = worked.soFar
       gone = history.songsGone
+      self.inLibrary = inLibrary
       measure = history.measure
       failure = nil
     } catch is CancellationError {

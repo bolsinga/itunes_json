@@ -17,6 +17,8 @@ struct AddedMonthsContent: View {
   let timeZone: TimeZone
   /// The raw value of an `AddedShow`.
   @Binding var show: String
+  /// Whether the songs that are no longer in the library are left out.
+  @Binding var inLibrary: Bool
   @Binding var selectedYear: Int
   let copy: (() -> Void)?
   let export: (() -> Void)?
@@ -28,6 +30,7 @@ struct AddedMonthsContent: View {
     VStack(spacing: 8) {
       HStack {
         AddedShowPicker(show: $show)
+        InLibraryToggle(isOn: $inLibrary)
         if !years.isEmpty {
           Picker(selection: $selectedYear) {
             ForEach(years.reversed(), id: \.self) { Text(String($0)).tag($0) }
@@ -122,6 +125,7 @@ private func sample(_ songs: [Int], bulk: [Int: Int] = [:], partialMonth: Int? =
     months: sample(
       [3_900, 120, 80, 0, 45, 160, 90, 30, 0, 210, 75, 60], bulk: [1: 3_700, 10: 120]),
     years: [2003, 2004], failure: nil, timeZone: .gmt, show: .constant("months"),
+    inLibrary: .constant(false),
     selectedYear: .constant(2003), copy: {}, export: {}
   )
   .padding()
@@ -131,6 +135,7 @@ private func sample(_ songs: [Int], bulk: [Int: Int] = [:], partialMonth: Int? =
   AddedMonthsContent(
     months: sample([40, 120, 80, 10, 45, 160, 90, 30, 0, 21, 75, 0], partialMonth: 11),
     years: [2003], failure: nil, timeZone: .gmt, show: .constant("months"),
+    inLibrary: .constant(false),
     selectedYear: .constant(2003), copy: nil, export: nil, color: .teal
   )
   .padding()
@@ -139,5 +144,6 @@ private func sample(_ songs: [Int], bulk: [Int: Int] = [:], partialMonth: Int? =
 #Preview("Nothing added") {
   AddedMonthsContent(
     months: nil, years: [], failure: nil, timeZone: .gmt, show: .constant("months"),
+    inLibrary: .constant(false),
     selectedYear: .constant(0), copy: nil, export: nil)
 }

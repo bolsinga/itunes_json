@@ -21,8 +21,24 @@ extension ListeningHistory {
   /// The share of the songs already added that a day added in bulk has at least.
   package static let bulkShare = 0.02
 
-  /// The songs that are no longer in the library. They are counted, since this is what was added.
+  /// The songs that are no longer in the library. They are counted, since this is what was added,
+  /// unless `inLibrary()` leaves them out.
   package var songsGone: Int { songs.reduce(0) { $0 + ($1.gone ? 1 : 0) } }
+
+  /// The history without the rows of the songs that are no longer in the library, so that it is of
+  /// only what is still there. The songs keep their places in `songs`, so `songsGone` still says
+  /// how many were left out. Each row of a history of `ListeningMeasure.additions` is a song.
+  package func inLibrary() -> ListeningHistory {
+    var builder = Builder(
+      policy: policy, measure: measure, songs: songs, albums: albums, artists: artists,
+      snapshotDates: snapshotDates)
+    for row in dates.indices where !songs[songIndices[row]].gone {
+      builder.append(
+        date: dates[row], song: songIndices[row], plays: plays[row],
+        snapshot: snapshotIndices[row], carried: carried[row])
+    }
+    return builder.finish()
+  }
 
   /// The days that songs were added in bulk on, oldest first. A day is added in bulk when it has at
   /// least `bulkSongs`, and at least `bulkShare` of the songs added before it. The first catches

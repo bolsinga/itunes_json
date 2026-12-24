@@ -63,8 +63,11 @@ final class ListeningHistoryStore {
   ///   the start of the policy is.
   /// - Parameter counts: What the archive had when the plays were asked for. A change of it reads
   ///   the history again.
+  /// - Parameter inLibrary: Whether to leave out the songs that are no longer in the library. The
+  ///   history that is kept has them, and they are left out of the one returned.
   func history(
-    _ measure: ListeningMeasure = .plays, policy: ListeningPolicy, counts: ArchiveCounts?
+    _ measure: ListeningMeasure = .plays, policy: ListeningPolicy, counts: ArchiveCounts?,
+    inLibrary: Bool = false
   ) async throws -> ListeningHistory {
     let entry = entry(for: Source(measure: measure, policy: policy, counts: counts))
     let history: ListeningHistory
@@ -75,7 +78,16 @@ final class ListeningHistoryStore {
       throw error
     }
     try Task.checkCancellation()
-    return history
+    guard inLibrary else { return history }
+    let kept = await Self.inLibrary(history)
+    try Task.checkCancellation()
+    return kept
+  }
+
+  /// Leaves out the songs that are no longer in the library, off the main actor.
+  @concurrent
+  private static func inLibrary(_ history: ListeningHistory) async -> ListeningHistory {
+    history.inLibrary()
   }
 
   private func entry(for source: Source) -> Entry {

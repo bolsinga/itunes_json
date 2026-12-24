@@ -180,10 +180,20 @@ enum AddedWording {
   }
 
   /// The notes under the chart of the songs added each year.
-  /// - Parameter gone: The songs counted that are no longer in the library.
-  static func notes(gone: Int = 0, locale: Locale = .current) -> [String] {
+  /// - Parameter gone: The songs that are no longer in the library.
+  /// - Parameter inLibrary: Whether they are left out, rather than counted.
+  static func notes(gone: Int = 0, inLibrary: Bool = false, locale: Locale = .current) -> [String] {
     var notes = [countedOnce(locale: locale)]
-    if gone > 0 {
+    if gone > 0, inLibrary {
+      let songs = gone.formatted(.songs.locale(locale))
+      notes.append(
+        String(
+          localized: LocalizedStringResource(
+            "Left out: \(songs) no longer in the library.", locale: locale, bundle: #bundle,
+            comment:
+              "A note under the chart of the songs added: songs that were removed from the library are not counted, as asked. The variable is a number of songs, such as 312 songs."
+          )))
+    } else if gone > 0 {
       let songs = gone.formatted(.songs.locale(locale))
       notes.append(
         String(

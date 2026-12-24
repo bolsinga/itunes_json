@@ -2239,6 +2239,9 @@
     "Left out of the firsts: %@ whose first song has plays with no time, which may have been earlier." : {
       "comment" : "A note under the artists or albums played first on a day. The variable is a number of days, such as 4 days."
     },
+    "Left out: %@ no longer in the library." : {
+      "comment" : "A note under the chart of the songs added: songs that were removed from the library are not counted, as asked. The variable is a number of songs, such as 312 songs."
+    },
     "Left out: %@ of songs with no date added." : {
       "comment" : "A note of the plays that are not counted. The variable is a number of plays, such as 3 plays."
     },
@@ -2545,6 +2548,9 @@
           }
         }
       }
+    },
+    "Only Songs Still in the Library" : {
+      "comment" : "The label of an option of the report of the songs added: when it is on, songs that were removed from the library are left out."
     },
     "Over" : {
       "comment" : "The label of the picker of how many of the latest days are counted."

@@ -25,6 +25,8 @@ final class AddedOnThisDateModel {
   private let store: ListeningHistoryStore
   /// What the years shown are of. Years of another source are not shown.
   @ObservationIgnored private var shownSource: ListeningHistoryStore.Source?
+  /// Whether what is shown leaves out the songs that are no longer in the library.
+  @ObservationIgnored private var shownInLibrary = false
   /// The number of the last call of `load`. A call that is not the last does not show its result.
   @ObservationIgnored private var latest = 0
 
@@ -38,18 +40,23 @@ final class AddedOnThisDateModel {
   /// Shows the songs added on the date, in the time zone of the policy. The start of the policy is
   /// not used.
   /// - Parameter counts: What the archive had when the songs were asked for.
-  func load(policy: ListeningPolicy, counts: ArchiveCounts?, month: Int, day: Int) async {
+  /// - Parameter inLibrary: Whether to leave out the songs that are no longer in the library.
+  func load(
+    policy: ListeningPolicy, counts: ArchiveCounts?, inLibrary: Bool = false, month: Int, day: Int
+  ) async {
     latest += 1
     let call = latest
     let source = ListeningHistoryStore.Source(measure: .additions, policy: policy, counts: counts)
     do {
-      if shownSource != source {
+      if shownSource != source || shownInLibrary != inLibrary {
         // The songs of another archive or time zone are not shown while this one is read.
         years = []
         anyAdded = false
         shownSource = source
+        shownInLibrary = inLibrary
       }
-      let history = try await store.history(.additions, policy: policy, counts: counts)
+      let history = try await store.history(
+        .additions, policy: policy, counts: counts, inLibrary: inLibrary)
       guard call == latest else { return }
       let shown = await Self.years(of: history, month: month, day: day)
       guard call == latest else { return }
