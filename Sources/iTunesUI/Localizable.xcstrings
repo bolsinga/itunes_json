@@ -626,7 +626,7 @@
       }
     },
     "%@: %@" : {
-      "comment" : "A day that songs were added in bulk on. The first variable is the day, such as Sunday, March 3, 2019; the second is a number of songs, such as 3,700 songs.\nThe plays of a cell of a grid. The first variable is an artist or album and a month; the second is a number of plays, such as 12 plays.\nWhat VoiceOver reads for a day of the calendar. The first variable is the day, such as Thursday, November 20, 2025; the second is its plays, such as 42 plays.",
+      "comment" : "A day that songs were added in bulk on. The first variable is the day, such as Sunday, March 3, 2019; the second is a number of songs, such as 3,700 songs.\nThe plays of a cell of a grid. The first variable is an artist or album and a month; the second is a number of plays, such as 12 plays.\nWhat VoiceOver reads for a day of the calendar. The first variable is the day, such as Thursday, November 20, 2025; the second is its plays, such as 42 plays.\nWhat VoiceOver reads for a level of the plays a month. The first variable is a range of months; the second the plays a month, such as About 900 plays a month.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -659,7 +659,7 @@
       }
     },
     "%@: %@, %@" : {
-      "comment" : "A long session. The first variable is when it started, such as Mar 5, 2022 at 8:14 PM; the second a length of time, such as 3 hr, 12 min; the third a number of songs, such as 48 songs.\nThe heading of a year of the songs added to the library on a date. The first variable is a year; the second is a number of albums, such as 2 albums; the third is a number of songs, such as 24 songs.",
+      "comment" : "A long session. The first variable is when it started, such as Mar 5, 2022 at 8:14 PM; the second a length of time, such as 3 hr, 12 min; the third a number of songs, such as 48 songs.\nThe heading of a year of the songs added to the library on a date. The first variable is a year; the second is a number of albums, such as 2 albums; the third is a number of songs, such as 24 songs.\nWhat VoiceOver reads for a level of the plays a month. The first variable is a range of months; the second the plays a month, such as About 900 plays a month; the third its change, such as Up 41% from the level before.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1352,6 +1352,9 @@
     "A gap of more than %@ between songs ends a session." : {
       "comment" : "Where a session of songs played one after another ends. The variable is a length of time, such as 25 min."
     },
+    "A level is at least %@ whose plays a month stay about the same. A change is a move to a new level that is larger than the swings from month to month explain." : {
+      "comment" : "A note under the chart of the levels of the plays a month. The variable is a number of months, such as 6 months."
+    },
     "A month of the year needs the twelve months around it to have snapshots no more than %@ apart, in at least %@." : {
       "comment" : "Why the typical year of the plays cannot be shown. The first variable is a number of days, such as 35 days; the second is a number of years, such as 2 years.",
       "localizations" : {
@@ -1419,6 +1422,9 @@
     },
     "A Year Earlier" : {
       "comment" : "A choice to compare the latest days with the same days a year earlier."
+    },
+    "About %@ a month" : {
+      "comment" : "The plays a month of a level. The variable is a number of plays, such as 900 plays."
     },
     "About %@ as likely" : {
       "comment" : "How likely a kind of day is to have a play, against a usual day. The variable is a ratio, such as 1.8× or 40%."
@@ -1803,7 +1809,7 @@
       "comment" : "A note under the artists or albums played first and last on a day."
     },
     "Change" : {
-      "comment" : "The heading of the column of the change in words, in a table of changes."
+      "comment" : "The heading of the column of how much a level of the plays a month rose or fell from the one before.\nThe heading of the column of the change in words, in a table of changes."
     },
     "Changes" : {
       "comment" : "The name of the report of what was played more and less lately."
@@ -1846,6 +1852,9 @@
     },
     "Done" : {
       "comment" : "A button that closes the sheet."
+    },
+    "Down %@ from the level before" : {
+      "comment" : "How much a level of the plays a month fell. The variable is a percentage."
     },
     "Down to about %@ of the share it had in %@" : {
       "comment" : "How far a share of the listening fell. The first variable is a percentage; the second is a year.",
@@ -2317,6 +2326,26 @@
     "less than a month" : {
       "comment" : "A half-life shorter than a month, put into a sentence."
     },
+    "Level" : {
+      "comment" : "What VoiceOver reads for a line of a level."
+    },
+    "Levels" : {
+      "comment" : "A choice in By Month to show the levels that the plays a month fall into, and where they change.\nThe title of the levels that the plays a month fall into."
+    },
+    "Levels need at least %@ in a row with snapshots no more than %@ apart." : {
+      "comment" : "Why the levels of the plays a month cannot be shown. The first variable is a number of months, such as 24 months; the second a number of days, such as 35 days.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Levels need at least %1$@ in a row with snapshots no more than %2$@ apart."
+          }
+        }
+      }
+    },
+    "Levels, %@" : {
+      "comment" : "The title of the levels that the plays a month fall into. The variable is a range of months, such as Feb 2015 – Nov 2026."
+    },
     "Likely" : {
       "comment" : "The heading of the column of how likely a kind of day is to have a play."
     },
@@ -2330,7 +2359,7 @@
       "comment" : "A choice to show the places in each month of a year.\nThe heading of the column of the months in a table.\nThe heading of the column of the months.\nThe label of the months of a chart.\nThe label of the picker of the month of a date.\nThe label of the picker of the month of the day the years are compared through.\nThe name of the axis of the months of a chart."
     },
     "Months" : {
-      "comment" : "A choice of the report of the songs added: the songs added in each month of a year.\nThe heading of how likely each month is to have a play."
+      "comment" : "A choice of the report of the songs added: the songs added in each month of a year.\nThe heading of how likely each month is to have a play.\nThe heading of the column of the months of a level of the plays a month."
     },
     "Months after added" : {
       "comment" : "The heading of the column of the months since albums were added, in a table of the share of albums still played."
@@ -2403,8 +2432,14 @@
         }
       }
     },
+    "No change in level: the plays a month stay about the same." : {
+      "comment" : "Over the chart of the levels of the plays a month, when no level changes."
+    },
     "No First or Last" : {
       "comment" : "The title shown when no artist or album starts or ends a day."
+    },
+    "No Levels" : {
+      "comment" : "The title shown when the plays have too few months in a row to find their levels."
     },
     "No pair came up at least %@ and more often than chance." : {
       "comment" : "Why what follows what is empty. The variable is a number of times, such as 3 times."
@@ -2589,6 +2624,17 @@
         }
       }
     },
+    "Only runs of at least %@ with snapshots no more than %@ apart have levels. The lighter bars are months whose snapshots are further apart, which are the estimate." : {
+      "comment" : "A note under the chart of the levels of the plays a month. The first variable is a number of months, such as 24 months; the second a number of days, such as 35 days.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Only runs of at least %1$@ with snapshots no more than %2$@ apart have levels. The lighter bars are months whose snapshots are further apart, which are the estimate."
+          }
+        }
+      }
+    },
     "Only Songs Still in the Library" : {
       "comment" : "The label of an option of the report of the songs added: when it is on, songs that were removed from the library are left out."
     },
@@ -2675,6 +2721,9 @@
     },
     "Plays" : {
       "comment" : "A choice to rank or chart by the times that songs were played.\nThe heading of the column of the plays in a table of a date.\nThe heading of the column of the plays in a table of months.\nThe heading of the column of the plays in a table of years.\nThe heading of the column of the plays of a month of songs that have a date added.\nThe heading of the column of the plays of a year of songs that have a date added.\nThe heading of the column of the plays, in a table of drift.\nThe heading of the column of the plays, in a table of fading albums.\nThe label of the axis of a chart of the times that songs were played."
+    },
+    "Plays a Month" : {
+      "comment" : "The heading of the column of the plays a month of a level."
     },
     "Plays are compared as a share of all your listening, so playing more music overall does not make everything rise." : {
       "comment" : "A note under the changes."
@@ -3165,6 +3214,28 @@
     "The history shown starts after %@. Choose fewer days, a later end, or an earlier start in the settings." : {
       "comment" : "Why the changes cannot be worked out. The variable is a range of days."
     },
+    "The latest change: from %@, about %@ a month, down %@ from the level before." : {
+      "comment" : "The newest fall of the plays a month. The first variable is a month, such as Mar 2022; the second a number of plays, such as 900 plays; the third a percentage.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The latest change: from %1$@, about %2$@ a month, down %3$@ from the level before."
+          }
+        }
+      }
+    },
+    "The latest change: from %@, about %@ a month, up %@ from the level before." : {
+      "comment" : "The newest rise of the plays a month. The first variable is a month, such as Mar 2022; the second a number of plays, such as 900 plays; the third a percentage.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The latest change: from %1$@, about %2$@ a month, up %3$@ from the level before."
+          }
+        }
+      }
+    },
     "The Longest Sessions" : {
       "comment" : "The heading of a list of the longest sessions of songs played one after another."
     },
@@ -3198,6 +3269,9 @@
     },
     "The plays start at the start of the history in the settings, and a song added before it counts as added earlier." : {
       "comment" : "A note under the chart of the plays by when their songs were added."
+    },
+    "The plays with no time are estimated." : {
+      "comment" : "A note under the chart of the levels of the plays a month."
     },
     "The reports of what was listened to over time start in this year." : {
       "comment" : "What the setting of the start of the history does."
@@ -3383,6 +3457,9 @@
           }
         }
       }
+    },
+    "Up %@ from the level before" : {
+      "comment" : "How much a level of the plays a month rose. The variable is a percentage."
     },
     "Up to %@" : {
       "comment" : "A row of a table of the lengths of sessions. The variable is a length of time, such as 15 min."
