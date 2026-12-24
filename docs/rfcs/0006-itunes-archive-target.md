@@ -41,12 +41,17 @@ The split was its own change, with no behavior change.
 The API works in value types that mean something to a person:
 
 ```swift
-package struct ArchiveCounts: Sendable, Equatable {
+package struct ArchiveCounts: Sendable, Hashable {
   package var artists: Int
   package var songs: Int
   package var albums: Int
   package var plays: Int        // how often songs were played: SUM(plays.delta)
+  package var version: ArchiveVersion?   // the file that was counted, from ArchiveStore.counts()
 }
+
+// Which file was read (its device and inode, which a create changes) and when it was last written
+// (its modification time and size, which an update changes). Opaque outside the target.
+package struct ArchiveVersion: Sendable, Hashable { … }
 
 package enum RankingSubject: String, Sendable, CaseIterable, Codable { case artist, album, song }
 package enum RankingMeasure: String, Sendable, CaseIterable, Codable { case plays, playTime = "time" }

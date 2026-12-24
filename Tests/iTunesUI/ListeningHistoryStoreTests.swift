@@ -34,6 +34,20 @@ struct ListeningHistoryStoreTests {
     #expect(await reader.asked == [first, first, second])
   }
 
+  @Test func anArchiveMadeAgainWithTheSameCountsIsReadAgain() async throws {
+    let reader = StubReader()
+    let store = ListeningHistoryStore(reader: reader)
+    func counts(inode: UInt64) -> ArchiveCounts {
+      ArchiveCounts(
+        artists: 1, songs: 1, albums: 1, plays: 1,
+        version: ArchiveVersion(device: 1, inode: inode, modified: .distantPast, size: 1))
+    }
+    _ = try await store.history(policy: first, counts: counts(inode: 1))
+    _ = try await store.history(policy: first, counts: counts(inode: 1))
+    _ = try await store.history(policy: first, counts: counts(inode: 2))
+    #expect(await reader.asked == [first, first])
+  }
+
   @Test func callersThatAskWhileItIsReadWaitForTheSameRead() async throws {
     let reader = StubReader()
     let gate = Gate()
