@@ -53,7 +53,7 @@ extension ListeningHistory {
     let last = month
 
     let albumCount = itemCount(of: .album)
-    let buckets = EstimateBuckets(starts: months + [last])
+    let buckets = EstimateBuckets(starts: months + [last], halfLife: undatedHalfLife)
     var plays = Array(repeating: [Double](repeating: 0, count: months.count), count: albumCount)
     var estimated = Array(repeating: 0.0, count: albumCount)
     var library = [Double](repeating: 0, count: months.count)

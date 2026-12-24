@@ -44,7 +44,11 @@ struct ListeningHistoryChangesTests {
         date: Self.today.addingTimeInterval(-row.daysAgo * Self.day), song: row.artist,
         plays: row.plays, snapshot: snapshot)
     }
-    return builder.finish()
+    // The spread is even, so the shares are the time in each part. The weights of the half-life
+    // have tests of their own.
+    var history = builder.finish()
+    history.undatedHalfLife = nil
+    return history
   }
 
   /// `count` single plays of an artist spread evenly over `days` days that end `end` days ago.

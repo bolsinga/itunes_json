@@ -245,13 +245,13 @@
         }
       }
     },
-    "%@ have a time. The others are an estimate of %@, spread evenly over the time since the snapshot before them or since the song was added, so a month of a year with snapshots far apart is the model and not what was played." : {
+    "%@ have a time. The others are an estimate of %@, spread over the time since the snapshot before them, with more of them soon after a new song was added, so a month of a year with snapshots far apart is the model and not what was played." : {
       "comment" : "A note under the plays of each month, with the estimate. The variables are numbers of plays, such as 1,204 plays.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@ have a time. The others are an estimate of %2$@, spread evenly over the time since the snapshot before them or since the song was added, so a month of a year with snapshots far apart is the model and not what was played."
+            "value" : "%1$@ have a time. The others are an estimate of %2$@, spread over the time since the snapshot before them, with more of them soon after a new song was added, so a month of a year with snapshots far apart is the model and not what was played."
           }
         }
       }
@@ -2720,14 +2720,14 @@
     "Still played" : {
       "comment" : "The label of the axis of the share of albums that have not gone quiet, in a chart."
     },
-    "Striped plays are an estimate. Music did not date them, so they are spread evenly over the time since the snapshot before them or since the song was added. Only snapshots no more than %@ apart are spread." : {
-      "comment" : "A note under the plays of each year through a day, with the estimate. The variable is a number of days, such as 35 days."
-    },
-    "Striped plays are an estimate. Music did not date them, so they are spread evenly over the time since the snapshot before them or since the song was added. Where snapshots are months or years apart, the months are the model and not what was played, and the seasons are flattened." : {
-      "comment" : "A note under the chart of the plays of each month, with the estimate."
-    },
     "Striped plays are an estimate. Music did not date them, so they are spread over the time since the snapshot before them or since the song was added. A year that has snapshots far apart is less sure." : {
       "comment" : "A note under the chart of the plays of each year, with the estimate."
+    },
+    "Striped plays are an estimate. Music did not date them, so they are spread over the time since the snapshot before them, with more of them soon after a new song was added. Only snapshots no more than %@ apart are spread." : {
+      "comment" : "A note under the plays of each year through a day, with the estimate. The variable is a number of days, such as 35 days."
+    },
+    "Striped plays are an estimate. Music did not date them, so they are spread over the time since the snapshot before them, with more of them soon after a new song was added. Where snapshots are months or years apart, the months are the model and not what was played, and the seasons are flattened." : {
+      "comment" : "A note under the chart of the plays of each month, with the estimate."
     },
     "The %lld most played albums of %@, and their plays in each month." : {
       "comment" : "The caption of the grid of the most played albums. The first variable is how many; the second is a year.",
@@ -2975,7 +2975,7 @@
     "The chance is the share of these runs that would be in order if each were in a random order of its album’s songs." : {
       "comment" : "A note under which albums are played in order."
     },
-    "The color of a day has an estimate of the plays that Music did not date, spread evenly over the time since the snapshot before them or since the song was added, and a striped day is mostly the estimate. Only snapshots no more than %@ apart are spread, so a day is near what was played." : {
+    "The color of a day has an estimate of the plays that Music did not date, spread over the time since the snapshot before them, with more of them soon after a new song was added, and a striped day is mostly the estimate. Only snapshots no more than %@ apart are spread, so a day is near what was played." : {
       "comment" : "A note under the calendar, with the estimate. The variable is a number of days, such as 35 days."
     },
     "The days added in bulk:" : {

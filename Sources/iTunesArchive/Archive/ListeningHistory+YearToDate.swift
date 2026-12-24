@@ -50,7 +50,7 @@ extension ListeningHistory {
           undatedShare: total == 0 ? 0 : Double(undated) / Double(total), complete: end <= now)
       }
       let (estimated, unplaced) = estimatedDays(
-        in: EstimateBuckets(starts: [start, end]), spans: spans)
+        in: EstimateBuckets(starts: [start, end], halfLife: undatedHalfLife), spans: spans)
       let total = Double(dated) + estimated[0] + Double(unplaced)
       return YearToDate(
         year: year, plays: dated, estimatedPlays: estimated[0],

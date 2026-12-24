@@ -251,7 +251,7 @@ struct PlaysByMonthContent: View {
     HStack(alignment: .top, spacing: 8) {
       StripedSwatch().frame(width: 14, height: 14).accessibilityHidden(true)
       Text(
-        "Striped plays are an estimate. Music did not date them, so they are spread evenly over the time since the snapshot before them or since the song was added. Where snapshots are months or years apart, the months are the model and not what was played, and the seasons are flattened.",
+        "Striped plays are an estimate. Music did not date them, so they are spread over the time since the snapshot before them, with more of them soon after a new song was added. Where snapshots are months or years apart, the months are the model and not what was played, and the seasons are flattened.",
         bundle: #bundle,
         comment: "A note under the chart of the plays of each month, with the estimate."
       )

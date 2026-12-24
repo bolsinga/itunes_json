@@ -7,11 +7,32 @@
 
 import Foundation
 
+/// The time that a row's plays that have no time were played in.
+struct UndatedSpan: Sendable, Equatable {
+  let range: Range<Date>
+  /// Whether it starts at the date its song was added, after the snapshot before, so the song was
+  /// new in it. A span of the first snapshot also starts at the date added, but that is the start
+  /// of the library, whose songs are often music that was had before and was added all at once,
+  /// so it is not new.
+  let fromAdded: Bool
+
+  var lowerBound: Date { range.lowerBound }
+  var upperBound: Date { range.upperBound }
+}
+
 /// Consecutive periods of time, such as the years or the months of a history, that a time or the
 /// span of an undated play is placed in.
 struct EstimateBuckets {
   /// The start of each bucket, and the end of the last.
   let starts: [Date]
+  /// The half-life of the weights of a span that starts at the date its song was added, or nil for
+  /// an even spread.
+  let halfLife: TimeInterval?
+
+  init(starts: [Date], halfLife: TimeInterval?) {
+    self.starts = starts
+    self.halfLife = halfLife
+  }
 
   var count: Int { starts.count - 1 }
 
@@ -27,18 +48,32 @@ struct EstimateBuckets {
     return min(low, count - 1)
   }
 
-  /// Calls `body` with each bucket that a span overlaps, and the part of `plays` that falls in it,
-  /// since the plays are spread evenly over the span.
+  /// Calls `body` with each bucket that a span overlaps, and the part of `plays` that falls in it.
+  /// A span that starts at the date its song was added has its plays weighted by `halfLife` from
+  /// that date, so more of them are soon after it, since a new song is played most then. Any other
+  /// span, of a song that was already in the library, has them spread evenly, as does every span
+  /// when `halfLife` is nil.
   func spread(
-    _ plays: Double, over span: Range<Date>, _ body: (_ bucket: Int, _ share: Double) -> Void
+    _ plays: Double, over span: UndatedSpan, _ body: (_ bucket: Int, _ share: Double) -> Void
   ) {
     let length = span.upperBound.timeIntervalSince(span.lowerBound)
+    // The weight of a part of the span, from `offset` seconds after its start for `width` seconds,
+    // as a share of the weight of the whole span.
+    let share: (_ offset: Double, _ width: Double) -> Double
+    if let halfLife, span.fromAdded {
+      let rate = log(2) / halfLife
+      let whole = -expm1(-rate * length)
+      share = { offset, width in exp(-rate * offset) * -expm1(-rate * width) / whole }
+    } else {
+      share = { _, width in width / length }
+    }
     var bucket = index(of: span.lowerBound)
     while bucket < count, starts[bucket] < span.upperBound {
-      let overlap =
-        min(starts[bucket + 1], span.upperBound).timeIntervalSince(
-          max(starts[bucket], span.lowerBound))
-      if overlap > 0 { body(bucket, plays * overlap / length) }
+      let start = max(starts[bucket], span.lowerBound)
+      let overlap = min(starts[bucket + 1], span.upperBound).timeIntervalSince(start)
+      if overlap > 0 {
+        body(bucket, plays * share(start.timeIntervalSince(span.lowerBound), overlap))
+      }
       bucket += 1
     }
   }
@@ -53,11 +88,11 @@ extension ListeningHistory {
   /// start that is not before its dated play (a play before the date added, or a count that was
   /// reset). The plays of such a row are put at its dated play.
   func undatedSpan(at row: Int) -> Range<Date>? {
-    spans(in: calendar)[row]
+    spans(in: calendar)[row]?.range
   }
 
   /// The span of every row, which is worked out from the days of the snapshots once.
-  func spans(in calendar: Calendar) -> [Range<Date>?] {
+  func spans(in calendar: Calendar) -> [UndatedSpan?] {
     var utc = Calendar(identifier: .gregorian)
     utc.timeZone = .gmt
     // The middle of the day of each snapshot, in the zone of the policy, and nil for one with no
@@ -83,20 +118,29 @@ extension ListeningHistory {
       let previous = before[snapshotIndices[row]]
       let added = songs[songIndices[row]].added
       let start: Date?
+      let fromAdded: Bool
       switch (previous, added) {
-      case (let previous?, let added?): start = max(previous, added)
-      case (let previous?, nil): start = previous
-      case (nil, let added?): start = added
-      case (nil, nil): start = nil
+      case (let previous?, let added?):
+        start = max(previous, added)
+        fromAdded = added >= previous
+      case (let previous?, nil):
+        start = previous
+        fromAdded = false
+      case (nil, let added?):
+        start = added
+        fromAdded = false
+      case (nil, nil):
+        start = nil
+        fromAdded = false
       }
       guard let start, start < dates[row] else { return nil }
-      return start..<dates[row]
+      return UndatedSpan(range: start..<dates[row], fromAdded: fromAdded)
     }
   }
 
   /// The plays of every year from the earliest year that an undated play starts in, or the first
   /// year with a dated play, to the last year with one, in the time zone of the policy. An
-  /// undated play is spread evenly over the time of its row's span, so a row's plays add up to
+  /// undated play is spread over the time of its row's span (`EstimateBuckets.spread`), so a row's plays add up to
   /// what it has, and the plays of a year are the dated ones and the parts of the others that
   /// fall in it.
   package func estimatedYears() -> [YearEstimate] {
@@ -110,7 +154,8 @@ extension ListeningHistory {
     }
     // The start of each year, and of the year after the last.
     let buckets = EstimateBuckets(
-      starts: (firstYear...(lastYear + 1)).map { startOfYear($0, in: calendar) })
+      starts: (firstYear...(lastYear + 1)).map { startOfYear($0, in: calendar) },
+      halfLife: undatedHalfLife)
     let count = buckets.count
     var datedPlays = [Int](repeating: 0, count: count)
     var datedTime = [Int](repeating: 0, count: count)
@@ -163,7 +208,7 @@ extension ListeningHistory {
     let buckets = EstimateBuckets(
       starts: (0..<(12 * yearCount)).map {
         startOfMonth(firstYear + $0 / 12, $0 % 12 + 1, in: calendar)
-      } + [startOfYear(lastYear + 1, in: calendar)])
+      } + [startOfYear(lastYear + 1, in: calendar)], halfLife: undatedHalfLife)
     var dated = [Int](repeating: 0, count: buckets.count)
     var estimated = [Double](repeating: 0, count: buckets.count)
     for row in 0..<count {
@@ -202,19 +247,20 @@ extension ListeningHistory {
   /// span is the second before it. nil for the other rows, whose plays stay in no day: an even
   /// spread over a longer gap would put a thin layer of plays on every day of it, and a carried row
   /// has the plays of the whole history of another song.
-  func daySpans(in calendar: Calendar) -> [Range<Date>?] {
+  func daySpans(in calendar: Calendar) -> [UndatedSpan?] {
     let spans = spans(in: calendar)
     return spans.indices.map { row in
       guard plays[row] > 1, !carried[row], let gap = gapDays(at: row),
         gap <= Self.yearEarlierSnapshotGap
       else { return nil }
-      return spans[row] ?? dates[row].addingTimeInterval(-1)..<dates[row]
+      return spans[row]
+        ?? UndatedSpan(range: dates[row].addingTimeInterval(-1)..<dates[row], fromAdded: false)
     }
   }
 
   /// The plays that have no time spread over consecutive days, with the spans of `daySpans(in:)`,
   /// and the plays that have no time of the rows dated in the days that are in no day.
-  func estimatedDays(in buckets: EstimateBuckets, spans: [Range<Date>?]) -> (
+  func estimatedDays(in buckets: EstimateBuckets, spans: [UndatedSpan?]) -> (
     estimated: [Double], unplaced: Int
   ) {
     var estimated = [Double](repeating: 0, count: max(buckets.count, 0))

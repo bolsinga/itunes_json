@@ -28,7 +28,11 @@ struct ListeningHistoryEstimatedDaysTests {
       builder.append(
         date: try #require(time.iso8601Date), song: 0, plays: plays, snapshot: snapshot)
     }
-    return builder.finish()
+    // The spread is even, so the shares are the time in each part. The weights of the half-life
+    // have tests of their own.
+    var history = builder.finish()
+    history.undatedHalfLife = nil
+    return history
   }
 
   private func day(_ calendar: YearCalendar, _ month: Int, _ day: Int) throws -> CalendarDay {

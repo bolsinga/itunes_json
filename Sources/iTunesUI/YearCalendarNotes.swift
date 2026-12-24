@@ -141,7 +141,7 @@ extension YearCalendar {
         )),
       String(
         localized: LocalizedStringResource(
-          "The color of a day has an estimate of the plays that Music did not date, spread evenly over the time since the snapshot before them or since the song was added, and a striped day is mostly the estimate. Only snapshots no more than \(gap) apart are spread, so a day is near what was played.",
+          "The color of a day has an estimate of the plays that Music did not date, spread over the time since the snapshot before them, with more of them soon after a new song was added, and a striped day is mostly the estimate. Only snapshots no more than \(gap) apart are spread, so a day is near what was played.",
           locale: locale, bundle: #bundle,
           comment:
             "A note under the calendar, with the estimate. The variable is a number of days, such as 35 days."

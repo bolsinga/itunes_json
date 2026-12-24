@@ -50,7 +50,8 @@ extension ListeningHistory {
     }
 
     let itemCount = itemCount(of: subject)
-    let buckets = EstimateBuckets(starts: periods.map(\.start) + [last.end])
+    let buckets = EstimateBuckets(
+      starts: periods.map(\.start) + [last.end], halfLife: undatedHalfLife)
     var plays = Array(repeating: [Double](repeating: 0, count: itemCount), count: periods.count)
     var estimated = 0.0
     let spans = spans(in: calendar)

@@ -82,11 +82,15 @@ struct ListeningEstimateBacktestTests {
   /// The error of the estimate and of the plain guess, each as the distance from the true plays of
   /// the years as a share of all the plays, for snapshots `gap` days apart.
   private func errors(
-    _ shape: Shape, gap: Int, seed: UInt64 = 20_261_209, useAdded: Bool = true
+    _ shape: Shape, gap: Int, seed: UInt64 = 20_261_209, useAdded: Bool = true,
+    halfLife: TimeInterval? = ListeningHistory.undatedHalfLife, startSnapshot: Bool = true
   ) throws -> Errors {
     let (events, added) = plays(shape, seed: seed)
     // The snapshots are made in the middle of their days, and the last one is after every play.
-    var snapshotDays = Array(stride(from: gap, to: Self.days, by: gap))
+    // A snapshot on the first day, before the songs are added, as an archive starts before the
+    // years that it is measured on, so a song added in a span is new in it. Without it the first
+    // snapshot has none before it, and its spans start at the date added or not at all.
+    var snapshotDays = Array(stride(from: startSnapshot ? 0 : gap, to: Self.days, by: gap))
     snapshotDays.append(Self.days)
     let times = snapshotDays.map { (Double($0) + 0.5) * Self.day }
 
@@ -120,7 +124,8 @@ struct ListeningEstimateBacktestTests {
         date: Self.epoch.addingTimeInterval(row.time), song: row.song, plays: row.plays,
         snapshot: row.snapshot)
     }
-    let history = builder.finish()
+    var history = builder.finish()
+    history.undatedHalfLife = halfLife
 
     // The true plays of each year, and what the plain guess has.
     var gregorian = Calendar(identifier: .gregorian)
@@ -172,26 +177,32 @@ struct ListeningEstimateBacktestTests {
     }
   }
 
-  // The errors that these tests were written against, as a share of all the plays (estimate, then
-  // the plain guess):
+  // The errors that these tests were written against, as a share of all the plays: the estimate
+  // spread evenly, the estimate with the half-life of three months for a song added in a span
+  // (the default), and the plain guess:
   //
-  //     gap in days     30            300           540           730           1460
-  //     steady          0.000 0.015   0.011 0.230   0.062 0.665   0.119 0.953   0.196 1.334
-  //     burst           0.001 0.015   0.043 0.232   0.112 0.662   0.230 0.952   0.330 1.334
+  //     gap in days     30                  300                 540                 730                 1460
+  //     steady          0.000 0.000 0.015   0.011 0.010 0.230   0.062 0.058 0.665   0.119 0.152 0.952   0.196 0.427 1.333
+  //     burst           0.001 0.001 0.015   0.043 0.030 0.232   0.112 0.038 0.662   0.230 0.087 0.952   0.330 0.216 1.333
   //
-  // Without the date added the steady estimate at 730 days is 0.334. The limits are loose enough
+  // The half-life is a model of a song that is played most just after it is added, which the
+  // burst is and the steady rate is not, so it is closer for the burst and further for the
+  // steady rate. A real archive was played as the burst is (RFC 0008, Step 2), and that is why the
+  // half-life is the default. The steady rate is scored with the even spread, which is its model.
+  // Without the date added, and without the snapshot on the first day, the steady estimate at
+  // 730 days is 0.334, since the spans of the first snapshot have no start. The limits are loose enough
   // that a change of the seed does not fail them, and tight enough that an estimate that is no
   // better than the plain guess does.
 
   @Test func withSnapshotsFarApartTheEstimateIsMuchCloserThanPuttingPlaysAtTheLastOne() throws {
     for gap in [300, 540, 730, 1460] {
-      let result = try errors(.steady, gap: gap)
+      let result = try errors(.steady, gap: gap, halfLife: nil)
       #expect(
         result.estimate <= 0.3 * result.plain,
         "gap \(gap): estimate \(result.estimate), plain \(result.plain)")
     }
-    #expect(try errors(.steady, gap: 730).estimate < 0.2)
-    #expect(try errors(.steady, gap: 1460).estimate < 0.3)
+    #expect(try errors(.steady, gap: 730, halfLife: nil).estimate < 0.2)
+    #expect(try errors(.steady, gap: 1460, halfLife: nil).estimate < 0.3)
   }
 
   @Test func withSnapshotsEachMonthTheEstimateIsNoWorseThanThePlainGuess() throws {
@@ -210,21 +221,33 @@ struct ListeningEstimateBacktestTests {
         result.estimate < 0.5 * result.plain,
         "gap \(gap): estimate \(result.estimate), plain \(result.plain)")
     }
-    #expect(try errors(.burst, gap: 730).estimate < 0.35)
+    #expect(try errors(.burst, gap: 730).estimate < 0.15)
+  }
+
+  @Test func aSongPlayedInABurstIsCloserWithTheHalfLifeThanSpreadEvenly() throws {
+    for gap in [300, 540, 730, 1460] {
+      let half = try errors(.burst, gap: gap)
+      let even = try errors(.burst, gap: gap, halfLife: nil)
+      #expect(
+        half.estimate < even.estimate && half.monthlyEstimate < even.monthlyEstimate,
+        "gap \(gap): half-life \(half.estimate), even \(even.estimate)")
+    }
   }
 
   @Test func withoutTheDateAddedTheEstimateIsMuchWorse() throws {
-    let with = try errors(.steady, gap: 730)
-    let without = try errors(.steady, gap: 730, useAdded: false)
+    let with = try errors(.steady, gap: 730, halfLife: nil, startSnapshot: false)
+    let without = try errors(
+      .steady, gap: 730, useAdded: false, halfLife: nil, startSnapshot: false)
     #expect(2 * with.estimate < without.estimate)
   }
 
-  // The errors by month, as a share of all the plays (estimate, then the plain guess). A month has
-  // less to go on than a year, so the estimate is further from the truth than by year:
+  // The errors by month, as a share of all the plays (spread evenly, with the half-life, then the
+  // plain guess). A month has less to go on than a year, so the estimate is further from the truth
+  // than by year:
   //
-  //     gap in days     30            300           540           730           1460
-  //     steady          0.005 0.046   0.065 1.602   0.102 1.746   0.124 1.792   0.204 1.871
-  //     burst           0.008 0.048   0.166 1.562   0.222 1.687   0.242 1.731   0.330 1.870
+  //     gap in days     30                  300                 540                 730                 1460
+  //     steady          0.005 0.005 0.046   0.065 0.039 1.602   0.102 0.089 1.745   0.123 0.162 1.792   0.204 0.429 1.870
+  //     burst           0.008 0.008 0.048   0.166 0.094 1.561   0.222 0.066 1.686   0.242 0.127 1.731   0.330 0.231 1.870
   //
   // The limits say that the estimate by month beats the plain guess by a wide margin.
 

@@ -38,7 +38,11 @@ struct ListeningHistoryEstimatedMonthsTests {
         date: try #require(row.time.iso8601Date), song: 0, plays: row.plays,
         snapshot: row.snapshot, carried: row.carried)
     }
-    return builder.finish()
+    // The spread is even, so the shares are the time in each part. The weights of the half-life
+    // have tests of their own.
+    var history = builder.finish()
+    history.undatedHalfLife = nil
+    return history
   }
 
   private func estimates(_ year: YearMonths?) -> [Double] {
