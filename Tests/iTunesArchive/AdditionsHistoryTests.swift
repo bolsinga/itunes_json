@@ -131,6 +131,11 @@ struct AdditionsHistoryTests {
     #expect(rows(history) == ["1 2004-01-01T00:00:00Z", "2 2006-01-01T00:00:00Z"])
     #expect(history.songs.map(\.gone) == [false, true])
     #expect(history.songsGone == 1)
+    // Only what is still in the library, which still says how many it left out.
+    let kept = history.inLibrary()
+    #expect(rows(kept) == ["1 2004-01-01T00:00:00Z"])
+    #expect(kept.songsGone == 1 && kept.measure == .additions)
+    #expect(kept.yearsAdded().map(\.songs) == [1])
   }
 
   @Test func anEmptyArchiveHasNoSongs() async throws {

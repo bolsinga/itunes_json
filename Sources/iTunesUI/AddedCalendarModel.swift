@@ -23,6 +23,8 @@ final class AddedCalendarModel {
   private let store: ListeningHistoryStore
   /// What the calendar shown is of. A calendar of another source is not shown.
   @ObservationIgnored private var shownSource: ListeningHistoryStore.Source?
+  /// Whether what is shown leaves out the songs that are no longer in the library.
+  @ObservationIgnored private var shownInLibrary = false
   /// The number of the last call of `load`. A call that is not the last does not show its result.
   @ObservationIgnored private var latest = 0
 
@@ -34,21 +36,27 @@ final class AddedCalendarModel {
   /// year that no song was added in is replaced by the newest year that one was. The start of the
   /// policy is not used.
   /// - Parameter counts: What the archive had when the songs were asked for.
+  /// - Parameter inLibrary: Whether to leave out the songs that are no longer in the library.
   /// - Parameter now: The time that is not over yet, for the day that is marked.
-  func load(policy: ListeningPolicy, counts: ArchiveCounts?, year: Int, now: Date = .now)
+  func load(
+    policy: ListeningPolicy, counts: ArchiveCounts?, inLibrary: Bool = false, year: Int,
+    now: Date = .now
+  )
     async
   {
     latest += 1
     let call = latest
     let source = ListeningHistoryStore.Source(measure: .additions, policy: policy, counts: counts)
     do {
-      if shownSource != source {
+      if shownSource != source || shownInLibrary != inLibrary {
         // The days of another archive or time zone are not shown while this one is read.
         calendar = nil
         years = []
         shownSource = source
+        shownInLibrary = inLibrary
       }
-      let history = try await store.history(.additions, policy: policy, counts: counts)
+      let history = try await store.history(
+        .additions, policy: policy, counts: counts, inLibrary: inLibrary)
       guard call == latest else { return }
       let years = history.years
       let shown = years.contains(year) ? year : (years.last ?? year)

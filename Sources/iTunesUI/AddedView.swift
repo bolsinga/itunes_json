@@ -11,12 +11,14 @@ import iTunesArchive
 /// The songs added to the library over time (RFC 0008, Step 7). It is of the whole history,
 /// whatever the start of the plays in the settings is.
 struct AddedView: View {
-  /// A change of the archive, of the time zone, of what is shown, of the year of the months or of
-  /// the calendar, or of the date reads again.
+  /// A change of the archive, of the time zone, of what is shown, of whether the songs no longer in
+  /// the library are left out, of the year of the months or of the calendar, or of the date reads
+  /// again.
   private struct LoadID: Hashable {
     let timeZone: TimeZone
     let counts: ArchiveCounts?
     let show: AddedShow
+    let inLibrary: Bool
     let monthsYear: Int
     let year: Int
     let month: Int
@@ -28,6 +30,9 @@ struct AddedView: View {
     .defaultSinceYear
   /// This is per window, so it is `@SceneStorage`, and it is stored as its raw value.
   @SceneStorage("added.show") private var show = AddedShow.years.rawValue
+  /// Whether the songs that are no longer in the library are left out, per window. They are
+  /// counted unless it is on, since the report is a history of additions.
+  @SceneStorage("added.inLibrary") private var inLibrary = false
   /// The year of the calendar, per window. 0 is the newest year that songs were added in.
   /// The year of the months, per window. 0 is the newest year that songs were added in.
   @SceneStorage("added.months.year") private var monthsYear = 0
@@ -83,13 +88,14 @@ struct AddedView: View {
       switch shown {
       case .years:
         AddedContent(
-          years: model.years, soFar: model.soFar, gone: model.gone, measure: model.measure,
+          years: model.years, soFar: model.soFar, gone: model.gone,
+          leftOut: model.inLibrary, measure: model.measure,
           failure: model.failure,
-          show: show, copy: copy, export: export, color: color)
+          show: show, inLibrary: $inLibrary, copy: copy, export: export, color: color)
       case .months:
         AddedMonthsContent(
           months: monthsModel.months, years: monthsModel.years, failure: monthsModel.failure,
-          timeZone: policy.timeZone, show: show,
+          timeZone: policy.timeZone, show: show, inLibrary: $inLibrary,
           selectedYear: $monthsYear.showing { [years = monthsModel.years] in
             years.contains($0) ? $0 : (years.last ?? 0)
           },
@@ -98,6 +104,7 @@ struct AddedView: View {
         AddedCalendarContent(
           calendar: calendarModel.calendar, years: calendarModel.years,
           failure: calendarModel.failure, timeZone: policy.timeZone, show: show,
+          inLibrary: $inLibrary,
           selectedYear: $calendarYear.showing { [years = calendarModel.years] in
             years.contains($0) ? $0 : (years.last ?? 0)
           },
@@ -105,7 +112,7 @@ struct AddedView: View {
       case .onThisDate:
         AddedOnThisDateContent(
           date: date, years: dateModel.years, anyAdded: dateModel.anyAdded,
-          failure: dateModel.failure, show: show,
+          failure: dateModel.failure, show: show, inLibrary: $inLibrary,
           month: $month.showing { OnThisDate(month: $0, day: day, in: policy.timeZone).month },
           day: $day.showing { OnThisDate(month: month, day: $0, in: policy.timeZone).day },
           copy: copy, export: export)
@@ -113,18 +120,22 @@ struct AddedView: View {
     }
     .task(
       id: LoadID(
-        timeZone: policy.timeZone, counts: counts, show: shown, monthsYear: monthsYear,
+        timeZone: policy.timeZone, counts: counts, show: shown, inLibrary: inLibrary,
+        monthsYear: monthsYear,
         year: calendarYear,
         month: date.month, day: date.day)
     ) {
       switch shown {
-      case .years: await model.load(policy: policy, counts: counts)
+      case .years: await model.load(policy: policy, counts: counts, inLibrary: inLibrary)
       case .months:
-        await monthsModel.load(policy: policy, counts: counts, year: monthsYear)
+        await monthsModel.load(
+          policy: policy, counts: counts, inLibrary: inLibrary, year: monthsYear)
       case .calendar:
-        await calendarModel.load(policy: policy, counts: counts, year: calendarYear)
+        await calendarModel.load(
+          policy: policy, counts: counts, inLibrary: inLibrary, year: calendarYear)
       case .onThisDate:
-        await dateModel.load(policy: policy, counts: counts, month: date.month, day: date.day)
+        await dateModel.load(
+          policy: policy, counts: counts, inLibrary: inLibrary, month: date.month, day: date.day)
       }
     }
   }
@@ -133,7 +144,8 @@ struct AddedView: View {
     switch shown {
     case .years:
       AddedMarkdown(locale: locale).format(
-        AddedMarkdown.Input(years: model.years, soFar: model.soFar, gone: model.gone))
+        AddedMarkdown.Input(
+          years: model.years, soFar: model.soFar, gone: model.gone, inLibrary: model.inLibrary))
     case .months:
       monthsModel.months.map {
         AddedMonthsMarkdown(timeZone: policy.timeZone, locale: locale).format($0)
@@ -152,13 +164,17 @@ struct AddedView: View {
 struct AddedContent: View {
   let years: [YearAdditions]
   let soFar: AdditionsSoFar?
-  /// The songs counted that are no longer in the library.
+  /// The songs that are no longer in the library.
   var gone = 0
+  /// Whether the years shown leave them out, rather than count them.
+  var leftOut = false
   /// The measure of the history shown, which the words come from, and nil until one is shown.
   let measure: ListeningMeasure?
   let failure: String?
   /// The raw value of an `AddedShow`.
   @Binding var show: String
+  /// Whether the songs that are no longer in the library are left out.
+  @Binding var inLibrary: Bool
   let copy: (() -> Void)?
   let export: (() -> Void)?
   var color = AddedView.defaultColor
@@ -179,6 +195,7 @@ struct AddedContent: View {
     VStack(spacing: 8) {
       HStack {
         AddedShowPicker(show: $show)
+        InLibraryToggle(isOn: $inLibrary)
         if let copy, !years.isEmpty {
           Button(action: copy) {
             Text("Copy", bundle: #bundle, comment: "A button that copies the report as Markdown.")
@@ -260,7 +277,9 @@ struct AddedContent: View {
         if let note = AddedWording.cutNote(cutYears, first: years.first?.year, locale: locale) {
           Text(note)
         }
-        ForEach(AddedWording.notes(gone: gone, locale: locale), id: \.self) { Text($0) }
+        ForEach(AddedWording.notes(gone: gone, inLibrary: leftOut, locale: locale), id: \.self) {
+          Text($0)
+        }
       }
       .font(.caption)
       .foregroundStyle(.secondary)
@@ -283,7 +302,8 @@ private let sampleYears = [
 #Preview("Added each year") {
   AddedContent(
     years: sampleYears, soFar: AdditionsSoFar(year: 2007, songs: 140, lastYearSongs: 210),
-    gone: 312, measure: .additions, failure: nil, show: .constant("years"), copy: {}, export: {}
+    gone: 312, measure: .additions, failure: nil, show: .constant("years"),
+    inLibrary: .constant(false), copy: {}, export: {}
   )
   .padding()
 }
@@ -291,12 +311,14 @@ private let sampleYears = [
 #Preview("Nothing added") {
   AddedContent(
     years: [], soFar: nil, measure: .additions, failure: nil, show: .constant("years"),
+    inLibrary: .constant(false),
     copy: nil, export: nil)
 }
 
 #Preview("Another color") {
   AddedContent(
     years: sampleYears, soFar: nil, measure: .additions, failure: nil, show: .constant("years"),
+    inLibrary: .constant(false),
     copy: nil, export: nil, color: .teal
   )
   .padding()
@@ -309,7 +331,8 @@ private let sampleYears = [
         year: 2010, songs: 900, albums: 70, newArtists: 20, duration: 200_000_000, bulkSongs: 300,
         bulkDays: 1),
       YearAdditions(year: 2011, songs: 700, albums: 60, newArtists: 15, duration: 150_000_000),
-    ], soFar: nil, measure: .additions, failure: nil, show: .constant("years"), copy: nil,
+    ], soFar: nil, measure: .additions, failure: nil, show: .constant("years"),
+    inLibrary: .constant(false), copy: nil,
     export: nil
   )
   .padding()

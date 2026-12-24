@@ -18,6 +18,8 @@ struct AddedOnThisDateContent: View {
   let failure: String?
   /// The raw value of an `AddedShow`.
   @Binding var show: String
+  /// Whether the songs that are no longer in the library are left out.
+  @Binding var inLibrary: Bool
   @Binding var month: Int
   @Binding var day: Int
   let copy: (() -> Void)?
@@ -37,6 +39,7 @@ struct AddedOnThisDateContent: View {
     VStack(spacing: 8) {
       HStack {
         AddedShowPicker(show: $show)
+        InLibraryToggle(isOn: $inLibrary)
         MonthDayPickers(date: date, month: $month, day: $day)
         MarkdownButtons(copy: anyAdded ? copy : nil, export: anyAdded ? export : nil)
       }
@@ -129,7 +132,8 @@ private let sample = [
 #Preview("Two years") {
   AddedOnThisDateContent(
     date: OnThisDate(month: 12, day: 20, in: .gmt), years: sample, anyAdded: true, failure: nil,
-    show: .constant("onThisDate"), month: .constant(12), day: .constant(20), copy: {}, export: {}
+    show: .constant("onThisDate"), inLibrary: .constant(false), month: .constant(12),
+    day: .constant(20), copy: {}, export: {}
   )
   .padding()
 }
@@ -137,7 +141,8 @@ private let sample = [
 #Preview("Nothing on this date") {
   AddedOnThisDateContent(
     date: OnThisDate(month: 2, day: 29, in: .gmt), years: [], anyAdded: true, failure: nil,
-    show: .constant("onThisDate"), month: .constant(2), day: .constant(29), copy: {}, export: {}
+    show: .constant("onThisDate"), inLibrary: .constant(false), month: .constant(2),
+    day: .constant(29), copy: {}, export: {}
   )
   .padding()
 }
@@ -145,6 +150,7 @@ private let sample = [
 #Preview("Nothing added") {
   AddedOnThisDateContent(
     date: OnThisDate(month: 12, day: 20, in: .gmt), years: [], anyAdded: false, failure: nil,
-    show: .constant("onThisDate"), month: .constant(12), day: .constant(20), copy: nil,
+    show: .constant("onThisDate"), inLibrary: .constant(false), month: .constant(12),
+    day: .constant(20), copy: nil,
     export: nil)
 }

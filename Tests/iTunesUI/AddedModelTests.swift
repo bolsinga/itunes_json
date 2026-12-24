@@ -124,6 +124,40 @@ struct AddedModelTests {
     #expect(markdown.contains("- Counted: 1 song no longer in the library."))
   }
 
+  @Test func theSongsNoLongerInTheLibraryCanBeLeftOut() async throws {
+    var builder = ListeningHistory.Builder(
+      additionsIn: .gmt,
+      songs: [
+        ListeningHistory.Song(id: "1", name: "S", duration: 1, artist: 0, album: 0),
+        ListeningHistory.Song(id: "2", name: "T", duration: 1, artist: 0, album: 0, gone: true),
+      ],
+      albums: [ListeningHistory.Album(name: "A", owner: 0, compilation: false)], artists: ["X"])
+    builder.appendAddition(date: try #require("2020-01-01T00:00:00Z".iso8601Date), song: 0)
+    builder.appendAddition(date: try #require("2021-02-01T00:00:00Z".iso8601Date), song: 1)
+    let reader = StubReader()
+    await reader.setAdditions(builder.finish())
+    let store = ListeningHistoryStore(reader: reader)
+    let model = AddedModel(store: store)
+    await model.load(policy: first, counts: nil, inLibrary: true, now: now)
+    #expect(model.years.map(\.year) == [2020] && model.years.map(\.songs) == [1])
+    #expect(model.gone == 1 && model.inLibrary)
+    #expect(
+      AddedWording.notes(gone: 312, inLibrary: true, locale: english)[1]
+        == "Left out: 312 songs no longer in the library.")
+    let markdown = AddedMarkdown(locale: english).format(
+      AddedMarkdown.Input(
+        years: model.years, soFar: nil, gone: model.gone, inLibrary: model.inLibrary))
+    #expect(markdown.contains("- Left out: 1 song no longer in the library."))
+
+    // Counting them again needs no read, and the other views leave them out too.
+    await model.load(policy: first, counts: nil, now: now)
+    #expect(model.years.map(\.songs) == [1, 1] && !model.inLibrary)
+    let months = AddedMonthsModel(store: store)
+    await months.load(policy: first, counts: nil, inLibrary: true, year: 2021, now: now)
+    #expect(months.years == [2020])
+    #expect(await reader.askedAdditions == [.gmt])
+  }
+
   @Test func aLoadThatIsNotTheLastDoesNotShowItsResult() async throws {
     let reader = StubReader()
     await reader.setAdditions(try additions(["2010-01-01T00:00:00Z"]))

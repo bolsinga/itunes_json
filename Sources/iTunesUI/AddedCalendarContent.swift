@@ -18,6 +18,8 @@ struct AddedCalendarContent: View {
   let timeZone: TimeZone
   /// The raw value of an `AddedShow`.
   @Binding var show: String
+  /// Whether the songs that are no longer in the library are left out.
+  @Binding var inLibrary: Bool
   @Binding var selectedYear: Int
   let copy: (() -> Void)?
   let export: (() -> Void)?
@@ -38,6 +40,7 @@ struct AddedCalendarContent: View {
     VStack(spacing: 8) {
       HStack {
         AddedShowPicker(show: $show)
+        InLibraryToggle(isOn: $inLibrary)
         if !years.isEmpty {
           Picker(selection: $selectedYear) {
             ForEach(years.reversed(), id: \.self) { Text(String($0)).tag($0) }
@@ -176,7 +179,8 @@ private func sample(bulk: Bool = true) -> AddedCalendar {
 #Preview("With bulk days") {
   AddedCalendarContent(
     calendar: sample(), years: [2003, 2004], failure: nil, timeZone: .gmt,
-    show: .constant("calendar"), selectedYear: .constant(2004), copy: {}, export: {}
+    show: .constant("calendar"), inLibrary: .constant(false), selectedYear: .constant(2004),
+    copy: {}, export: {}
   )
   .padding()
 }
@@ -184,7 +188,8 @@ private func sample(bulk: Bool = true) -> AddedCalendar {
 #Preview("Not over") {
   AddedCalendarContent(
     calendar: sample(bulk: false), years: [2004], failure: nil, timeZone: .gmt,
-    show: .constant("calendar"), selectedYear: .constant(2004), copy: nil, export: nil,
+    show: .constant("calendar"), inLibrary: .constant(false), selectedYear: .constant(2004),
+    copy: nil, export: nil,
     color: .teal
   )
   .padding()
@@ -193,5 +198,6 @@ private func sample(bulk: Bool = true) -> AddedCalendar {
 #Preview("Nothing added") {
   AddedCalendarContent(
     calendar: nil, years: [], failure: nil, timeZone: .gmt, show: .constant("calendar"),
+    inLibrary: .constant(false),
     selectedYear: .constant(0), copy: nil, export: nil)
 }
