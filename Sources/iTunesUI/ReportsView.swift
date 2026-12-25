@@ -30,6 +30,7 @@ struct ReportsView: View {
     case order
     case follows
     case dayEnds
+    case nextMonth
     case newOrOld
     case added
   }
@@ -75,6 +76,7 @@ struct ReportsView: View {
       case .order: OrderView(history: history, counts: counts)
       case .follows: FollowsView(history: history, counts: counts)
       case .dayEnds: DayEndsView(history: history, counts: counts)
+      case .nextMonth: NextMonthView(history: history, counts: counts)
       case .newOrOld: NewOrOldView(history: history, counts: counts)
       case .added: AddedView(history: history, counts: counts)
       }
@@ -169,6 +171,12 @@ extension ReportsView.Report {
       LocalizedStringResource(
         "First and Last", bundle: #bundle,
         comment: "The name of the report of the artists or albums that start and end a day.")
+    case .nextMonth:
+      LocalizedStringResource(
+        "Next Month", bundle: #bundle,
+        comment:
+          "The name of the report of the chance that each artist or album is played in the month after the last whole month."
+      )
     case .newOrOld:
       LocalizedStringResource(
         "New or Old", bundle: #bundle,
