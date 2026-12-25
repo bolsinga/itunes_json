@@ -226,6 +226,17 @@
     "%@ below the trend" : {
       "comment" : "How far the plays of a month of the year are under the trend. The variable is a percentage."
     },
+    "%@ chance. %@" : {
+      "comment" : "What VoiceOver reads for the chance that an artist or album is played in a month. The first variable is a percentage; the second how often it was played, such as Played in 9 of the last 12 months, the last in Nov 2026.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ chance. %2$@"
+          }
+        }
+      }
+    },
     "%@ dated + %@ estimated" : {
       "comment" : "The plays that have a date and the plays that are estimated. The variables are numbers of plays.",
       "localizations" : {
@@ -458,6 +469,9 @@
         }
       }
     },
+    "%@ or more" : {
+      "comment" : "The highest band of chances. The variable is a percentage, such as 50%."
+    },
     "%@ plays" : {
 
     },
@@ -546,7 +560,7 @@
       "comment" : "How much more often an artist or album was played first, or last, on a day than chance would have it. The variable is a number with a decimal, such as 3.2.\nHow much more often one artist or album came right after another than chance would have it. The variable is a number with a decimal, such as 3.2."
     },
     "%@ to %@" : {
-      "comment" : "The range of a half-life. The variables are numbers of months, such as 2 months and 9 months.",
+      "comment" : "A band of chances. The variables are percentages, such as 10% and 25%.\nThe range of a half-life. The variables are numbers of months, such as 2 months and 9 months.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1343,6 +1357,9 @@
     "6 Months" : {
       "comment" : "A choice to follow the drift half-year by half-year."
     },
+    "A chance is of a dated play in the month, from the plays of the whole months before it. Each artist or album with a dated play in the last %@ has one, and the plays in the month itself are not counted." : {
+      "comment" : "A note under the chances of a play in a month. The variable is a number of months, such as 12 months."
+    },
     "A day is midnight to midnight, and a session is of the day it starts on, so one that goes on past midnight ends the day before. The first of a day is the first song of its first session, and the last the last song of its last." : {
       "comment" : "A note under the artists or albums played first and last on a day."
     },
@@ -1568,6 +1585,9 @@
     "Albums in sessions, %@" : {
       "comment" : "The title of which albums are played in order and which are shuffled. The variable is a range of days."
     },
+    "Albums likely to be played in %@" : {
+      "comment" : "The title of the chance that each album is played in a month. The variable is a month, such as Dec 2026."
+    },
     "Albums played %@" : {
       "comment" : "The title of which albums are gone back to. The variable is a range of months, such as Jan 2020 – Jun 2022."
     },
@@ -1699,6 +1719,9 @@
     "Artists by year, %@" : {
       "comment" : "The title of the drift of artists by year. The variable is a range of years."
     },
+    "Artists likely to be played in %@" : {
+      "comment" : "The title of the chance that each artist is played in a month. The variable is a month, such as Dec 2026."
+    },
     "Artists that start and end the day, %@" : {
       "comment" : "The title of the artists played first and last on a day. The variable is a range of days."
     },
@@ -1752,6 +1775,17 @@
         }
       }
     },
+    "Averaged %@, and %@ were played." : {
+      "comment" : "How often the chances of a band came true on earlier months. The first variable is the mean chance, a percentage; the second the share of them that were played, a percentage.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Averaged %1$@, and %2$@ were played."
+          }
+        }
+      }
+    },
     "Back %@, about every %@" : {
       "comment" : "How often an album is gone back to. The first variable is a number of times, such as 3 times; the second a number of months, such as 14 months.",
       "localizations" : {
@@ -1793,6 +1827,9 @@
     "Calendar of %@" : {
       "comment" : "What VoiceOver reads for the calendar of a year. The variable is a year."
     },
+    "Came True" : {
+      "comment" : "The heading of the column of how often the chances of a band came true on earlier months."
+    },
     "Cancel" : {
       "comment" : "A button that stops the update of the archive database."
     },
@@ -1800,13 +1837,38 @@
       "comment" : "What the window says while an update of the archive database stops."
     },
     "Chance" : {
-      "comment" : "The heading of the column of the chance of a day with a play.\nThe name of the report of how likely a day is to have a play of each artist or album."
+      "comment" : "The heading of the column of the chance of a day with a play.\nThe heading of the column of the chance that an artist or album is played in a month.\nThe name of the report of how likely a day is to have a play of each artist or album."
     },
     "Chance gives each a share of the changes away from the first as large as its share of all the changes into the others." : {
       "comment" : "A note under what follows what."
     },
     "Chance gives each one played on a day the same chance to start it, and to end it." : {
       "comment" : "A note under the artists or albums played first and last on a day."
+    },
+    "Chances" : {
+      "comment" : "The heading of the column of the bands of chances given to earlier months."
+    },
+    "Chances need at least %@, each with snapshots no more than %@ apart in it and in the %@ before it, to be tested." : {
+      "comment" : "Why the chances of a play in a month cannot be shown. The first variable is a number of months, such as 24 months; the second a number of days, such as 35 days; the third a number of months, such as 3 months.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Chances need at least %1$@, each with snapshots no more than %2$@ apart in it and in the %3$@ before it, to be tested."
+          }
+        }
+      }
+    },
+    "Chances need snapshots no more than %@ apart in each of the %@ before the month." : {
+      "comment" : "Why the chances of a play in a month cannot be shown. The first variable is a number of days, such as 35 days; the second a number of months, such as 3 months.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Chances need snapshots no more than %1$@ apart in each of the %2$@ before the month."
+          }
+        }
+      }
     },
     "Change" : {
       "comment" : "The heading of the column of how much a level of the plays a month rose or fell from the one before.\nThe heading of the column of the change in words, in a table of changes."
@@ -1898,6 +1960,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Each day counted has the %1$@ before it, so the first %2$@ with times are not counted."
+          }
+        }
+      }
+    },
+    "Each earlier month was given the chances that the months before it would have given, fitted again every %@, and scored by the Brier score against simple guesses: the share of all of them that were played, that share for those played the month before and for those not, and the share of each one's last %@ with a play." : {
+      "comment" : "A note under the chances of a play in a month. Both variables are a number of months, such as 12 months. The Brier score is the mean of the square of the chance minus 1 or 0.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Each earlier month was given the chances that the months before it would have given, fitted again every %1$@, and scored by the Brier score against simple guesses: the share of all of them that were played, that share for those played the month before and for those not, and the share of each one's last %2$@ with a play."
           }
         }
       }
@@ -2094,6 +2167,9 @@
     },
     "How many snapshots were made in each year, as a chart, in the list and in the Markdown, to see how the plays were found." : {
       "comment" : "What the setting of the snapshots does."
+    },
+    "How often earlier chances came true" : {
+      "comment" : "The heading of the table of how often the chances given to earlier months came true."
     },
     "In %@, %@ of your plays were of music added that year." : {
       "comment" : "The share of the plays of a year of songs added that year. The first variable is a year; the second is a percentage.",
@@ -2394,6 +2470,9 @@
     "Next" : {
       "comment" : "The heading of the column of the artist or album played right after, in a table of what follows what."
     },
+    "Next Month" : {
+      "comment" : "The name of the report of the chance that each artist or album is played in the month after the last whole month."
+    },
     "No album added during the history that is shown has enough months and plays to fit." : {
       "comment" : "Why how fast albums fade is empty."
     },
@@ -2431,6 +2510,9 @@
           }
         }
       }
+    },
+    "No Chances" : {
+      "comment" : "The title shown when the chances of a play in a month cannot be shown."
     },
     "No change in level: the plays a month stay about the same." : {
       "comment" : "Over the chart of the levels of the plays a month, when no level changes."
@@ -2506,6 +2588,9 @@
     },
     "Nothing Follows" : {
       "comment" : "The title shown when no artist or album tends to come right after another."
+    },
+    "Nothing has a dated play in the last %@." : {
+      "comment" : "Why there are no chances of a play in a month. The variable is a number of months, such as 12 months."
     },
     "Nothing to Compare" : {
       "comment" : "The title shown when kinds of day cannot be compared."
@@ -2703,6 +2788,20 @@
     },
     "Play time: %@" : {
       "comment" : "A line of a tooltip. The variable is a length of time, such as 3 days, 4 hours."
+    },
+    "Played" : {
+      "comment" : "The heading of the column of how often an artist or album was played in the months before a month."
+    },
+    "Played in %@ of the last %@, the last in %@." : {
+      "comment" : "How often an artist or album was played in the months before a month. The first variable is a number; the second a number of months, such as 12 months; the third a month, such as Nov 2026.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Played in %1$@ of the last %2$@, the last in %3$@."
+          }
+        }
+      }
     },
     "Played Less" : {
       "comment" : "The heading of the artists or albums played clearly less lately."
@@ -2910,6 +3009,20 @@
     },
     "Striped plays are an estimate. Music did not date them, so they are spread over the time since the snapshot before them, with more of them soon after a new song was added. Where snapshots are months or years apart, the months are the model and not what was played, and the seasons are flattened." : {
       "comment" : "A note under the chart of the plays of each month, with the estimate."
+    },
+    "Tested month by month over %@ of history, these chances did no better than a simple guess, so they are not shown." : {
+      "comment" : "Why the chances of a play in a month are not shown. The variable is a number of months, such as 100 months."
+    },
+    "Tested month by month over %@ of history, these chances scored %@ better than the best simple guess." : {
+      "comment" : "How the chances of a play in a month did on the months before. The first variable is a number of months, such as 100 months; the second a percentage.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Tested month by month over %1$@ of history, these chances scored %2$@ better than the best simple guess."
+          }
+        }
+      }
     },
     "The %lld most played albums of %@, and their plays in each month." : {
       "comment" : "The caption of the grid of the most played albums. The first variable is how many; the second is a year.",
@@ -3457,6 +3570,9 @@
           }
         }
       }
+    },
+    "Under %@" : {
+      "comment" : "The lowest band of chances. The variable is a percentage, such as 10%."
     },
     "Up %@ from the level before" : {
       "comment" : "How much a level of the plays a month rose. The variable is a percentage."
