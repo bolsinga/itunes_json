@@ -478,18 +478,28 @@ Over Time, the Grid and To Date have no version for additions: the counts are sm
 These stay in the document until an earlier step has shown that the data supports them.
 
 - **A forecast** of the plays of the library, of the top artists and albums for next month, and the chance of "will I play this album next month". It is tested by pretending to be at an earlier month, forecasting the next, and repeating that month after month, and it is scored against simple guesses (the same month last year, last month's rate). It is shown only if it wins. A seasonal smoothing method (Holt–Winters) and the Brier score of a chance are the tools.
-- **Eras of taste.** A matrix of artists by months, split into a few groups of artists that rise and fall together (non-negative matrix factorization). The number of groups is chosen by how well months that were left out are rebuilt.
 
 ### Tried and dropped: artists that go together
 
 "Not planned yet" had artists that are heard in the same month or session more often than chance would give (pointwise mutual information, issue #1108). For sessions it is What Follows (Step 6), which counts how often one artist follows another, across a pause too, against how often chance would have it. The month version, with no order, was measured on a real library and dropped, since each fairer chance took away what looked like a finding.
 
 - **The test.** An artist is heard in a measured month (snapshots no more than `yearEarlierSnapshotGap` days apart) when it has a dated play in it. A pair is two artists heard in at least 6 months each, and its months together are compared with chance by a one-sided test, with a Bonferroni correction for the number of pairs.
-- **Against all of the months**, thousands of pairs passed, nearly all of them eras: artists played only in the same years. That is Eras of taste, above, and not two artists that go together.
+- **Against all of the months**, thousands of pairs passed, nearly all of them eras: artists played only in the same years. Those are the years each artist was played, which Eras of taste looked at (below), and not two artists that go together.
 - **Against only the months when both were played**, from the later first month of the two to the earlier last, about as many passed, and shuffling each artist's months within its own span left almost none, so their timing was real. But about a fifth were artists of the same album, which are heard together whenever it is played, as What Follows also leaves out.
 - **Against chance that follows how many artists each month has**, none passed. The rest were busy months: a month of shuffle or of trying music has many artists that are seldom played, and any two of them are heard together in it. With a looser false discovery rate of 10%, a few dozen passed around a handful of artists when one play counted, and none when an artist needed two plays in a month.
 
 So by the month, artists that go together are eras, albums and busy months, which other reports show or which are not about the artists. What is left is too weak and changes too much with the settings to show as a finding.
+
+### Tried and dropped: eras of taste
+
+"Not planned yet" had eras of taste: a matrix of artists by months, split into a few groups of artists that rise and fall together (non-negative matrix factorization), with the number of groups chosen by how well months that were left out are rebuilt (issue #1108). It was measured on a real library and dropped, since one group rebuilt the months best.
+
+- **The matrix.** A row for each measured month (snapshots no more than `yearEarlierSnapshotGap` days apart) and a column for each artist with dated plays in at least 6 months and at least 30 dated plays, hundreds of artists. A cell is the artist's share of the month's dated plays, so a busy month does not count for more.
+- **The fit.** Non-negative matrix factorization with the Kullback–Leibler loss and multiplicative updates. The number of groups was chosen by hiding a tenth of the cells at random, fitting the rest, and scoring how well the hidden cells were rebuilt, for one group up to several.
+- **What it found.** One group rebuilt the hidden cells best, and each group added did worse. That held by months, quarters and half-years, and with a Euclidean loss on the square roots of the shares. The groups of a fit with two or three were not eras either: each was strong across nearly all of the years, with different top artists mixed in, and none rose in one stretch of years and fell in another.
+- **The check of the test.** On made-up histories with three planted eras, the same test chose three clearly, and still did when the made-up history was as sparse and bursty as the real one, or sparser. So the test can find eras of this kind, and the library has none.
+
+What looked like eras in the artists that go together was when each artist was played at all, its first and last months, and the earliest months against the later ones. Within the years they were played, the artists mix rather than take turns as groups. When an artist was played is in Over Time, and its rise and fall in Changes and Drift.
 
 ## Testing
 
@@ -527,6 +537,7 @@ RFCs 0006 and 0007 are changed when the reader gets its method and the window it
 - **An album added over days counts at its earliest** (Step 7). On a real archive very few span more than a day, and none more than a year.
 - **Purchased tracks keep their latest date** (Step 7). On a real archive no re-download put an old song in a recent year.
 - **Artists that go together by the month are not shown** (issue #1108). On a real library, once chance followed eras, albums and how many artists each month has, no pair was left (above). What Follows has them by the session.
+- **Eras of taste are not shown** (issue #1108). On a real library, one group of artists rebuilt months that were left out better than two or more, while the same test found eras planted in made-up histories as sparse (above).
 - **Albums fade by halving** (Step 5), with no power law. A test on held-back months kept halving on a real library, and a choice for the whole library cannot find the albums that fade differently.
 - **The day** is midnight to midnight to start with. A day that follows the listening is a later refinement (above).
 - **Only the dated play of a row is placed** (Step 1). The other plays of the row are counted and not placed until Step 2 estimates them. This is from the measure of the plays that are not dated (The data), where counting them at the last time makes a peak of a month of listening on one day.
