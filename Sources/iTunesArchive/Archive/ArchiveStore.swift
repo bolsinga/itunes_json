@@ -108,11 +108,13 @@ package actor ArchiveStore: ArchiveReading {
   }
 
   package func top(
-    _ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, limit: Int
+    _ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, released: Int?,
+    limit: Int
   ) async throws -> [RankedItem] {
     try await run(
       TopPlays(
-        subject: subject, measure: measure, period: period, limit: limit, timeZone: timeZone))
+        subject: subject, measure: measure, period: period, released: released, limit: limit,
+        timeZone: timeZone))
   }
 
   package func playYears() async throws -> [Int] {

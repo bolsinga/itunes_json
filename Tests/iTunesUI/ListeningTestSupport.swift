@@ -62,9 +62,10 @@ actor StubReader: ArchiveReading {
   func counts() async throws -> ArchiveCounts {
     ArchiveCounts(artists: 0, songs: 0, albums: 0, plays: 0)
   }
-  func top(_ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, limit: Int)
-    async throws -> [RankedItem]
-  { [] }
+  func top(
+    _ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, released: Int?,
+    limit: Int
+  ) async throws -> [RankedItem] { [] }
   func playYears() async throws -> [Int] { years }
   func playsPerYear() async throws -> [YearPlays] { [] }
 

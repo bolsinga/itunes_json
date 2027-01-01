@@ -13,13 +13,17 @@ struct TopPlays: ArchiveQuery {
   let limit: Int
   /// The range of `plays.date` of a year.
   private let range: (lower: String, upper: String)?
+  /// The year of the songs whose plays count, or nil for every song. It is the song's Year in
+  /// Music, `songs.year`.
+  let released: Int?
 
   init(
-    subject: RankingSubject, measure: RankingMeasure = .plays, period: PlayPeriod, limit: Int,
-    timeZone: TimeZone = .current
+    subject: RankingSubject, measure: RankingMeasure = .plays, period: PlayPeriod,
+    released: Int? = nil, limit: Int, timeZone: TimeZone = .current
   ) throws {
     self.subject = subject
     self.measure = measure
+    self.released = released
     self.limit = max(limit, 0)
     switch period {
     case .allTime:
@@ -64,7 +68,7 @@ struct TopPlays: ArchiveQuery {
       FROM plays p
       JOIN songs s ON s.itunesid = p.itunesid
       \(joins)
-      WHERE p.\(currentSongs)\(range == nil ? "" : " AND p.date >= :lower AND p.date < :upper")
+      WHERE p.\(currentSongs)\(range == nil ? "" : " AND p.date >= :lower AND p.date < :upper")\(released == nil ? "" : " AND s.year = :released")
       GROUP BY \(group)
       ORDER BY \(order), title, id
       LIMIT :limit
@@ -77,6 +81,7 @@ struct TopPlays: ArchiveQuery {
       arguments["lower"] = .string(range.lower)
       arguments["upper"] = .string(range.upper)
     }
+    if let released { arguments["released"] = .integer(Int64(released)) }
     return arguments
   }
 
