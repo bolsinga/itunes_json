@@ -1,4 +1,5 @@
 name: Retry macOS
+run-name: "Retry macOS: ${{ github.event.workflow_run.display_title }} (${{ github.event.workflow_run.head_branch }})"
 
 # GitHub does not always have a Mac for a job. It cancels the job after 15 minutes of waiting, and the
 # run fails: https://github.com/actions/runner-images/issues/15291
@@ -25,7 +26,25 @@ jobs:
         GH_REPO: ${{ github.repository }}
         RUN: ${{ github.event.workflow_run.id }}
         ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        TITLE: ${{ github.event.workflow_run.display_title }}
+        BRANCH: ${{ github.event.workflow_run.head_branch }}
+        SHA: ${{ github.event.workflow_run.head_sha }}
+        RUN_URL: ${{ github.event.workflow_run.html_url }}
+        WORKFLOW: ${{ github.event.workflow_run.name }}
+        PRS: ${{ toJSON(github.event.workflow_run.pull_requests) }}
       run: |
+        prs=$(jq -r --arg repo "$GH_REPO" 'map("[#\(.number)](https://github.com/\($repo)/pull/\(.number))") | join(", ")' <<< "$PRS")
+        {
+          echo "### $WORKFLOW: $TITLE"
+          echo
+          echo "| | |"
+          echo "|---|---|"
+          echo "| Pull request | ${prs:-none} |"
+          echo "| Branch | \`$BRANCH\` |"
+          echo "| Commit | [\`${SHA:0:7}\`](https://github.com/$GH_REPO/commit/$SHA) |"
+          echo "| Run | [attempt $ATTEMPT]($RUN_URL/attempts/$ATTEMPT) |"
+        } >> "$GITHUB_STEP_SUMMARY"
+
         retry=$(gh api "repos/$GH_REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs" --jq '
           [.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")]
           | length > 0 and all(
@@ -34,4 +53,7 @@ jobs:
         echo "Only macOS jobs that never got a runner: $retry"
         if [ "$retry" = true ]; then
           gh run rerun "$RUN" --failed
+          echo "| Result | ran the macOS jobs that never got a runner again |" >> "$GITHUB_STEP_SUMMARY"
+        else
+          echo "| Result | not run again: a job failed for another reason |" >> "$GITHUB_STEP_SUMMARY"
         fi
