@@ -14,7 +14,7 @@ The git history of `itunes.json` is the long-lived record of listening history. 
 
 ### Targets and build (Package.swift)
 
-- swift-tools-version 6.4. Platforms are macOS 27 and iOS 27.
+- swift-tools-version 6.4. Platforms are macOS 27, iOS 27 and tvOS 27.
 - Library `iTunesArchive` (`Sources/iTunesArchive`) has `Track`, the `Database` and the archive fold, and builds everywhere including Linux (RFC 0006). Library `iTunes` (`Sources/iTunes`) has the commands, the git code and the Music sources, and depends on it. Executable `tunes` (`Sources/tunes/Program.swift`) is only an `@main` shim that calls `Program.main()`.
 - The real root command is `Sources/iTunes/Program.swift` (`Program`, an `AsyncParsableCommand`). Its subcommands are `BackupCommand` and `ArchiveCommand`. `defaultSubcommand` is `BackupCommand`, so `tunes --json-git ...` and `tunes backup ...` are equivalent.
 - Dependencies are all pinned with `exact:`: swift-argument-parser, GitLibrary (bolsinga), PackageBuildInfo (bolsinga) and swift-collections.
@@ -35,7 +35,7 @@ The git history of `itunes.json` is the long-lived record of listening history. 
 - **`build-without-warnings`** runs `swift build --build-tests`, keeps its output, and fails if any line has `warning:`.
 - **Warnings in the app.** The `iTunesJson` project sets `SWIFT_TREAT_WARNINGS_AS_ERRORS` and `GCC_TREAT_WARNINGS_AS_ERRORS`, so a warning in the app fails the `build` job and the build in Xcode.
 
-The iOS build matters because the library must compile on iOS. That is why the iTunesLibrary code is wrapped in `#if canImport(iTunesLibrary)`. Dependabot proposes updates to the actions weekly.
+The iOS and tvOS builds matter because the library must compile on both. That is why the iTunesLibrary code is wrapped in `#if canImport(iTunesLibrary)`. Dependabot proposes updates to the actions weekly.
 
 ### Data flow
 
