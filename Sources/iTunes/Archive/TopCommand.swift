@@ -81,20 +81,18 @@ struct TopCommand: AsyncParsableCommand {
     of order: AlbumOrder, in period: PlayPeriod, timeZone: TimeZone, limit: Int,
     locale: Locale = .current
   ) throws -> [String] {
-    guard order.window != nil, order.split else {
+    let window: DateInterval
+    switch try PlayedThroughWindow(order: order, period: period, timeZone: timeZone) {
+    case .noSessions:
       return ["No sessions: too few plays have times to know the order they were played in."]
+    case .noDays:
+      let name = period == .allTime ? "the history" : period.name
+      return ["No plays with times in \(name), so the order they were played in is not known."]
+    case .days(let days): window = days
     }
-    guard let window = try order.days(in: period, timeZone: timeZone) else {
-      let year = if case .year(let year) = period { String(year) } else { "the history" }
-      return ["No plays with times in \(year), so the order they were played in is not known."]
-    }
-    var style = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale)
-    style.timeZone = timeZone
-    // The window ends at the start of the day after its last.
-    let last = max(window.start, window.end.addingTimeInterval(-1))
     let items = try order.mostPlayedThrough(in: period, timeZone: timeZone, limit: limit)
     return [
-      "Albums played through in order, from the plays with times, \(window.start.formatted(style)) to \(last.formatted(style))."
+      "Albums played through in order, from the plays with times, \(window.daysText(timeZone: timeZone, locale: locale))."
     ] + (items.isEmpty ? ["No albums played through."] : items.map { $0.playedThroughText })
   }
 }

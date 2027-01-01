@@ -38,6 +38,9 @@ package struct ListeningHistory: Sendable, Equatable {
     /// the songs of an album in order (RFC 0008, Step 6). 0 when the history does not read them.
     package var disc = 0
     package var track = 0
+    /// The year of the song, its Year in Music (`songs.year`), which tells the albums played
+    /// through of a year's music. 0 when the history does not read it.
+    package var year = 0
   }
 
   package struct Album: Sendable, Hashable {

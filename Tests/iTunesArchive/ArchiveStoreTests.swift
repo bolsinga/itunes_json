@@ -249,6 +249,43 @@ struct ArchiveStoreTests {
     await store.close()
   }
 
+  @Test func theTotalsOfAPeriodCountItsPlaysAndArtists() async throws {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = try ArchiveStore(
+      file: try await makeArchive(plays, in: directory), timeZone: .gmt)
+
+    // A has Big and Small, B has Old, D has Zed, and C has Comp, of 1 second each.
+    #expect(
+      try await store.totals(in: .allTime)
+        == PeriodTotals(period: .allTime, plays: 31, playTime: 31_000, artists: 4))
+    #expect(
+      try await store.totals(in: .year(2026))
+        == PeriodTotals(period: .year(2026), plays: 24, playTime: 24_000, artists: 3))
+    #expect(
+      try await store.totals(in: .month(year: 2026, month: 3))
+        == PeriodTotals(
+          period: .month(year: 2026, month: 3), plays: 10, playTime: 10_000, artists: 1))
+    #expect(
+      try await store.totals(in: .month(year: 2026, month: 1))
+        == PeriodTotals(period: .month(year: 2026, month: 1), plays: 0, playTime: 0, artists: 0))
+    await #expect(throws: ArchiveReadError.self) {
+      try await store.totals(in: .month(year: 2026, month: 13))
+    }
+    await store.close()
+  }
+
+  @Test func aRankingCanBeOfAMonth() async throws {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = try ArchiveStore(
+      file: try await makeArchive(plays, in: directory), timeZone: .gmt)
+    let february = try await store.top(.song, in: .month(year: 2026, month: 2), limit: 10)
+    #expect(february.map(\.title) == ["Small"] && february.map(\.plays) == [5])
+    #expect(try await store.top(.artist, in: .month(year: 2026, month: 5), limit: 10).count == 1)
+    await store.close()
+  }
+
   @Test func aMonthIsInTheTimeZoneOfTheStore() async throws {
     let directory = try makeDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
@@ -808,7 +845,7 @@ struct ArchiveStoreTests {
     _ = try await db.query(Counts().sql)
     for subject in RankingSubject.allCases {
       for measure in RankingMeasure.allCases {
-        for period in [PlayPeriod.allTime, .year(2026)] {
+        for period in [PlayPeriod.allTime, .year(2026), .month(year: 2026, month: 3)] {
           let query = try TopPlays(subject: subject, measure: measure, period: period, limit: 5)
           _ = try await db.query(query.sql, arguments: query.arguments)
         }
@@ -820,6 +857,10 @@ struct ArchiveStoreTests {
     for month in [nil, 3] {
       let period = try PlaysInPeriod(year: 2026, month: month)
       _ = try await db.query(period.sql, arguments: period.arguments)
+    }
+    for period in [PlayPeriod.allTime, .year(2026), .month(year: 2026, month: 3)] {
+      let totals = try TotalsInPeriod(period: period)
+      _ = try await db.query(totals.sql, arguments: totals.arguments)
     }
     _ = try await db.query(SnapshotsPerYear().sql)
     await db.close()

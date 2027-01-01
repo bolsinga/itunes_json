@@ -18,16 +18,12 @@ enum PlayedThroughDays: Hashable, Sendable {
   case days(DateInterval)
 
   init(order: AlbumOrder, period: PlayPeriod, timeZone: TimeZone) throws {
-    guard order.window != nil, order.split else {
-      self = .noSessions
-      return
-    }
-    if let days = try order.days(in: period, timeZone: timeZone) {
-      self = .days(days)
-    } else if case .year(let year) = period {
-      self = .noneIn(year: year)
-    } else {
-      self = .noSessions
+    switch try PlayedThroughWindow(order: order, period: period, timeZone: timeZone) {
+    case .noSessions: self = .noSessions
+    case .days(let days): self = .days(days)
+    case .noDays:
+      // The Top report has no months, so a period with no days with times is a year.
+      if case .year(let year) = period { self = .noneIn(year: year) } else { self = .noSessions }
     }
   }
 

@@ -160,37 +160,7 @@ struct TopListContent: View {
           .font(.callout).foregroundStyle(.secondary)
           .frame(maxWidth: .infinity, alignment: .leading)
       }
-      List(items) { item in
-        HStack {
-          Text(item.rank.formatted(.number.locale(locale))).monospacedDigit()
-            .foregroundStyle(.secondary)
-          VStack(alignment: .leading) {
-            Text(item.title)
-            if let detail = ReportWording.detail(
-              artist: item.artist, album: item.album, locale: locale)
-            {
-              Text(detail).font(.caption).foregroundStyle(.secondary)
-            }
-          }
-          Spacer()
-          VStack(alignment: .trailing) {
-            let plays = Text(item.plays.formatted(.number.locale(locale)))
-            let time = Text(item.formattedPlayTime(locale: locale))
-            switch selection.measure {
-            case .through:
-              // The times the album was played through. Its songs' play time is not read.
-              plays
-            case .plays:
-              plays
-              time.font(.caption).foregroundStyle(.secondary)
-            case .time:
-              time
-              plays.font(.caption).foregroundStyle(.secondary)
-            }
-          }
-          .monospacedDigit()
-        }
-      }
+      List(items) { RankedItemRow(item: $0, measure: selection.measure) }
     }
   }
 }

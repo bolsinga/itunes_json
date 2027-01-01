@@ -47,6 +47,17 @@ extension ArchiveQuery {
     return (start.formatted(style), end.formatted(style))
   }
 
+  /// The half-open range of `plays.date` of a period in a time zone, or nil for all time.
+  static func range(of period: PlayPeriod, in timeZone: TimeZone) throws -> (
+    lower: String, upper: String
+  )? {
+    switch period {
+    case .allTime: nil
+    case .year(let year): try range(of: year, in: timeZone)
+    case .month(let year, let month): try range(ofMonth: month, in: year, timeZone: timeZone)
+    }
+  }
+
   /// The songs that count: not the old songs that a successor replaced. The fold already writes a
   /// carried play under the successor, so counting the old song too would count it twice. Songs
   /// that Music no longer has count, because the archive keeps what it has seen.

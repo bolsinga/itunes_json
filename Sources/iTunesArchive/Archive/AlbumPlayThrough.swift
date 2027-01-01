@@ -17,11 +17,15 @@ package struct AlbumPlayThrough: Sendable, Hashable {
   package var artist: String?
   /// When the run started.
   package var start: Date
+  /// The year that most of the songs of the run are from, their Year in Music, or nil when the
+  /// history does not read it.
+  package var year: Int?
 
-  package init(album: Int, title: String, artist: String?, start: Date) {
+  package init(album: Int, title: String, artist: String?, start: Date, year: Int? = nil) {
     self.album = album
     self.title = title
     self.artist = artist
     self.start = start
+    self.year = year
   }
 }

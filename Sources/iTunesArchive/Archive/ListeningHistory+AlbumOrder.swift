@@ -90,7 +90,8 @@ extension ListeningHistory {
         order.whole += 1
         order.playThroughs.append(
           AlbumPlayThrough(
-            album: album, title: item.title, artist: item.artist, start: dates[first]))
+            album: album, title: item.title, artist: item.artist, start: dates[first],
+            year: Self.year(of: distinct.map { songs[$0].year })))
       }
       var runs =
         albumRuns[album]
@@ -136,6 +137,14 @@ extension ListeningHistory {
       $0.id < $1.id
     }
     return order
+  }
+
+  /// The year that most of `years` are, the latest of the ones tied, or nil when none is known
+  /// (0). An album played through counts for the year of most of its songs, so a reissue with a
+  /// few new songs is still of its own year.
+  static func year(of years: [Int]) -> Int? {
+    let counts = Dictionary(grouping: years.filter { $0 > 0 }, by: { $0 }).mapValues(\.count)
+    return counts.max { ($0.value, $0.key) < ($1.value, $1.key) }?.key
   }
 
   /// The chance that `songs` different songs of an album of `tracks` tracks, in a random order,

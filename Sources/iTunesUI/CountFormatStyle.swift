@@ -19,6 +19,7 @@ struct CountFormatStyle: FormatStyle {
     case plays
     case songs
     case albums
+    case artists
     case newArtists
     case days
     case years
@@ -54,6 +55,10 @@ struct CountFormatStyle: FormatStyle {
     case .albums:
       LocalizedStringResource(
         "\(value) albums", locale: locale, bundle: #bundle, comment: "A number of albums.")
+    case .artists:
+      LocalizedStringResource(
+        "\(value) artists", locale: locale, bundle: #bundle,
+        comment: "A number of artists, such as the artists played in a month.")
     case .newArtists:
       LocalizedStringResource(
         "\(value) new artists", locale: locale, bundle: #bundle,
@@ -90,6 +95,7 @@ extension FormatStyle where Self == CountFormatStyle {
   static var plays: Self { CountFormatStyle(noun: .plays) }
   static var songs: Self { CountFormatStyle(noun: .songs) }
   static var albums: Self { CountFormatStyle(noun: .albums) }
+  static var artists: Self { CountFormatStyle(noun: .artists) }
   static var newArtists: Self { CountFormatStyle(noun: .newArtists) }
   static var days: Self { CountFormatStyle(noun: .days) }
   static var years: Self { CountFormatStyle(noun: .years) }

@@ -107,19 +107,22 @@ package struct AlbumOrder: Sendable, Hashable {
   }
 
   /// The `limit` albums played through the most times, of the runs that started in `period`, a
-  /// year in `timeZone`. `plays` is the times each was played through. Albums played through the
-  /// same times share a rank, the place of the first of them, so 1, 2, 2, 4. The albums tied with
-  /// the last place are all kept, so the list can be longer than `limit`. Tied albums are listed
-  /// by the one played through latest, then by title, so the order is the same every time.
-  package func mostPlayedThrough(in period: PlayPeriod, timeZone: TimeZone, limit: Int) throws
-    -> [RankedItem]
-  {
-    let runs =
-      if let year = try period.interval(in: timeZone) {
-        playThroughs.filter { $0.start >= year.start && $0.start < year.end }
-      } else {
-        playThroughs
-      }
+  /// year or a month in `timeZone`. `plays` is the times each was played through. Albums played
+  /// through the same times share a rank, the place of the first of them, so 1, 2, 2, 4. The
+  /// albums tied with the last place are all kept, so the list can be longer than `limit`. Tied
+  /// albums are listed by the one played through latest, then by title, so the order is the same
+  /// every time.
+  /// - Parameter released: Only the runs whose songs are mostly from this year, their Year in
+  ///   Music, or every run when nil.
+  package func mostPlayedThrough(
+    in period: PlayPeriod, timeZone: TimeZone, released: Int? = nil, limit: Int
+  ) throws -> [RankedItem] {
+    let interval = try period.interval(in: timeZone)
+    let runs = playThroughs.filter { run in
+      if let interval, run.start < interval.start || run.start >= interval.end { return false }
+      if let released, run.year != released { return false }
+      return true
+    }
     let byAlbum = Dictionary(grouping: runs, by: \.album)
     let ranked = byAlbum.compactMap { album, runs -> (run: AlbumPlayThrough, times: Int)? in
       guard let latest = runs.max(by: { $0.start < $1.start }) else { return nil }

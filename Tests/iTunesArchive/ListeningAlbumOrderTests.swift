@@ -123,6 +123,37 @@ struct ListeningAlbumOrderTests {
     #expect(all.first?.plays == 60 && all.first?.rank == 1 && all.first?.artist == "X")
     #expect(try order.mostPlayedThrough(in: .year(2022), timeZone: .gmt, limit: 10) == all)
     #expect(try order.mostPlayedThrough(in: .year(2023), timeZone: .gmt, limit: 10).isEmpty)
+    // The songs of this history have no year, so none are of one.
+    #expect(
+      try order.mostPlayedThrough(in: .allTime, timeZone: .gmt, released: 2022, limit: 10)
+        .isEmpty)
+  }
+
+  @Test func theAlbumsPlayedThroughCanBeOfAMonthAndOfAYearOfSongs() throws {
+    let march = "2026-03-10T00:00:00Z".iso8601Date ?? .now
+    let order = AlbumOrder(
+      window: DateInterval(start: march, duration: 60 * 86_400), split: true,
+      playThroughs: [
+        AlbumPlayThrough(album: 0, title: "New", artist: "X", start: march, year: 2026),
+        AlbumPlayThrough(album: 1, title: "Old", artist: "Y", start: march, year: 1999),
+        AlbumPlayThrough(
+          album: 0, title: "New", artist: "X", start: march + 30 * 86_400, year: 2026),
+      ])
+    let inMarch = try order.mostPlayedThrough(
+      in: .month(year: 2026, month: 3), timeZone: .gmt, limit: 10)
+    // Once each on the same day, so they share first place, by title.
+    #expect(inMarch.map(\.title) == ["New", "Old"] && inMarch.map(\.rank) == [1, 1])
+    let new = try order.mostPlayedThrough(
+      in: .year(2026), timeZone: .gmt, released: 2026, limit: 10)
+    #expect(new.map(\.title) == ["New"] && new.map(\.plays) == [2])
+  }
+
+  @Test func aRunIsOfTheYearOfMostOfItsSongs() {
+    #expect(ListeningHistory.year(of: [2026, 2026, 2020]) == 2026)
+    // A tie is the latest, and an unknown year does not count.
+    #expect(ListeningHistory.year(of: [2020, 2026, 0, 0, 0]) == 2026)
+    #expect(ListeningHistory.year(of: [0, 0]) == nil)
+    #expect(ListeningHistory.year(of: []) == nil)
   }
 
   @Test func theAlbumsPlayedThroughRankByTimesThenLatestThenTitle() throws {

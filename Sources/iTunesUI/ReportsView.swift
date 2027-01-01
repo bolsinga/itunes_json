@@ -13,6 +13,7 @@ struct ReportsView: View {
   /// What a report is called and stored as.
   enum Report: String, CaseIterable {
     case top
+    case summary
     case years
     case months
     case onThisDate
@@ -59,6 +60,7 @@ struct ReportsView: View {
       .labelsHidden()
       switch Report(rawValue: selected) ?? .top {
       case .top: TopListView(reader: reader, history: history, counts: counts)
+      case .summary: SummaryView(reader: reader, history: history, counts: counts)
       case .years: PlaysPerYearView(reader: reader, history: history, counts: counts)
       case .months: PlaysByMonthView(reader: reader, history: history, counts: counts)
       case .onThisDate: OnThisDateView(history: history, counts: counts)
@@ -99,6 +101,12 @@ extension ReportsView.Report {
     case .top:
       LocalizedStringResource(
         "Top", bundle: #bundle, comment: "The name of the report of the most played.")
+    case .summary:
+      LocalizedStringResource(
+        "Summary", bundle: #bundle,
+        comment:
+          "The name of the report of the plays, play time and most played of all time, a year or a month."
+      )
     case .years:
       LocalizedStringResource(
         "By Year", bundle: #bundle, comment: "The name of the report of the plays of each year.")
