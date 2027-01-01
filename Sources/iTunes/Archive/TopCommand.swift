@@ -65,13 +65,19 @@ struct TopCommand: AsyncParsableCommand {
   }
 
   /// What `--by through` prints: the days whose plays have times, which are the only ones whose
-  /// order is known, and then the albums played through the most.
+  /// order is known, in the year when there is one, and then the albums played through the most.
   static func playedThroughLines(
     of order: AlbumOrder, in period: PlayPeriod, timeZone: TimeZone, limit: Int,
     locale: Locale = .current
   ) throws -> [String] {
-    guard let window = order.window, order.split else {
+    guard var window = order.window, order.split else {
       return ["No sessions: too few plays have times to know the order they were played in."]
+    }
+    if case .year(let number) = period, let year = try period.interval(in: timeZone) {
+      guard let days = window.intersection(with: year), days.duration > 0 else {
+        return ["No plays with times in \(number), so the order they were played in is not known."]
+      }
+      window = days
     }
     var style = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale)
     style.timeZone = timeZone
