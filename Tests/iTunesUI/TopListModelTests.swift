@@ -15,6 +15,8 @@ import Testing
 private final class RecordingReader: ArchiveReading, @unchecked Sendable {
   var years: [Int]
   var asked: [(RankingSubject, PlayPeriod, Int, RankingMeasure)] = []
+  /// The released year of each question.
+  var askedReleased: [Int?] = []
   var failure: (any Error)?
 
   init(years: [Int]) { self.years = years }
@@ -22,11 +24,13 @@ private final class RecordingReader: ArchiveReading, @unchecked Sendable {
   func counts() async throws -> ArchiveCounts {
     ArchiveCounts(artists: 0, songs: 0, albums: 0, plays: 0)
   }
-  func top(_ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, limit: Int)
-    async throws -> [RankedItem]
-  {
+  func top(
+    _ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, released: Int?,
+    limit: Int
+  ) async throws -> [RankedItem] {
     if let failure { throw failure }
     asked.append((subject, period, limit, measure))
+    askedReleased.append(released)
     return [RankedItem(id: 1, rank: 1, title: "Title", plays: 5)]
   }
   func playYears() async throws -> [Int] { years }
@@ -47,6 +51,32 @@ struct TopListSelectionTests {
       TopListSelection(subject: "song", measure: "minutes", year: 0, limit: 25).measure == .plays)
     #expect(
       TopListSelection(subject: "song", measure: "time", year: 0, limit: 25).measure == .time)
+  }
+
+  @Test func theSongsOfTheYearNeedAYearAndARankingOfTheArchive() {
+    #expect(
+      TopListSelection(subject: .song, year: 2026, sameYear: true, limit: 25).released == 2026)
+    #expect(TopListSelection(subject: .song, year: 0, sameYear: true, limit: 25).released == nil)
+    #expect(TopListSelection(subject: .song, year: 2026, limit: 25).released == nil)
+    let through = TopListSelection(
+      subject: .album, measure: .through, year: 2026, sameYear: true, limit: 25)
+    #expect(through.released == nil && !through.offersSameYear)
+    // A year with no plays is all time, which leaves out the songs of the year.
+    let restored = TopListSelection(subject: .song, year: 1999, sameYear: true, limit: 25)
+    #expect(restored.valid(in: [2026]).released == nil)
+  }
+
+  @Test func theTitleSaysOnlyTheSongsOfTheYearCount() {
+    let english = Locale(identifier: "en_US")
+    #expect(
+      TopListSelection(subject: .album, year: 2026, sameYear: true, limit: 25).title(
+        locale: english) == "Top 25 albums of 2026, only songs from that year")
+    #expect(
+      TopListSelection(subject: .song, measure: .time, year: 2025, sameYear: true, limit: 10)
+        .title(locale: english) == "Top 10 songs by play time of 2025, only songs from that year")
+    #expect(
+      TopListSelection(subject: .artist, year: 0, sameYear: true, limit: 10).title(
+        locale: english) == "Top 10 artists of all time")
   }
 
   @Test func onlyAlbumsAreRankedByThrough() {
@@ -106,6 +136,21 @@ struct TopListModelTests {
     #expect(
       reader.asked[0].0 == .album && reader.asked[0].1 == .year(2024) && reader.asked[0].2 == 10)
     #expect(reader.asked[0].3 == .plays)
+  }
+
+  @Test func theSongsOfTheYearAreAskedForOnlyWithAYear() async {
+    let reader = RecordingReader(years: [2025, 2026])
+    let model = TopListModel(reader: reader, history: ListeningHistoryStore(reader: reader))
+    await model.load(
+      TopListSelection(subject: .album, year: 2026, sameYear: true, limit: 25),
+      policy: .all(timeZone: .gmt), counts: nil)
+    await model.load(
+      TopListSelection(subject: .album, year: 0, sameYear: true, limit: 25),
+      policy: .all(timeZone: .gmt), counts: nil)
+    await model.load(
+      TopListSelection(subject: .album, year: 2026, limit: 25), policy: .all(timeZone: .gmt),
+      counts: nil)
+    #expect(reader.askedReleased == [2026, nil, nil])
   }
 
   @Test func theMeasureIsAskedFor() async {

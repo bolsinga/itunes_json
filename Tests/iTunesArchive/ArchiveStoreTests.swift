@@ -23,14 +23,14 @@ struct ArchiveStoreTests {
   private func track(
     id: UInt, name: String = "Song", album: String = "Album", artist: String = "Artist",
     compilation: Bool? = nil, trackNumber: Int? = nil, playCount: Int? = nil,
-    playDate: String? = nil, duration: Int = 1000
+    playDate: String? = nil, duration: Int = 1000, year: Int = 2000
   ) -> Track {
     Track(
       album: album, artist: artist, compilation: compilation,
       dateAdded: "2020-01-01T00:00:00Z", name: name, persistentID: id, playCount: playCount,
       playDateUTC: playDate, totalTime: duration, trackCount: 3,
       trackNumber: trackNumber ?? Int(id),
-      year: 2000)
+      year: year)
   }
 
   /// A file archive made by the fold from `snapshots`, closed so it can be read.
@@ -186,6 +186,45 @@ struct ArchiveStoreTests {
     #expect(try await store.top(.song, in: .allTime, limit: 2).map(\.title) == ["Big", "Old"])
     #expect(try await store.top(.song, in: .allTime, limit: 0).isEmpty)
     #expect(try await store.top(.song, in: .allTime, limit: -1).isEmpty)
+    await store.close()
+  }
+
+  @Test func aReleasedYearOnlyCountsTheSongsOfThatYear() async throws {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    // Big and Zed are from 2026, and Small, on Big's album, is from 2025.
+    let snapshots = [
+      (
+        "t1",
+        [
+          track(
+            id: 1, name: "Big", album: "X", artist: "A", playCount: 10,
+            playDate: "2026-03-01T10:21:22Z", year: 2026),
+          track(
+            id: 2, name: "Small", album: "X", artist: "A", playCount: 5,
+            playDate: "2026-02-03T10:11:12Z", year: 2025),
+          track(
+            id: 4, name: "Zed", album: "Z", artist: "D", playCount: 3,
+            playDate: "2026-04-01T10:41:42Z", year: 2026),
+        ]
+      )
+    ]
+    let store = try ArchiveStore(
+      file: try await makeArchive(snapshots, in: directory), timeZone: .gmt)
+
+    let albums = try await store.top(
+      .album, by: .plays, in: .year(2026), released: 2026, limit: 10)
+    #expect(albums.map(\.title) == ["X", "Z"] && albums.map(\.plays) == [10, 3])
+    #expect(
+      try await store.top(.song, by: .plays, in: .year(2026), released: 2025, limit: 10).map(
+        \.title) == ["Small"])
+    #expect(
+      try await store.top(.artist, by: .playTime, in: .allTime, released: 2026, limit: 10).map(
+        \.plays) == [10, 3])
+    #expect(
+      try await store.top(.album, by: .plays, in: .year(2026), released: 2024, limit: 10).isEmpty)
+    // Without a released year, every song counts.
+    #expect(try await store.top(.album, in: .year(2026), limit: 10).map(\.plays) == [15, 3])
     await store.close()
   }
 

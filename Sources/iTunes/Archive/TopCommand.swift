@@ -29,6 +29,13 @@ struct TopCommand: AsyncParsableCommand {
   @Option(help: "Only count the plays of this calendar year, in this machine's time zone.")
   var year: Int?
 
+  @Option(
+    help: """
+      Only count the plays of the songs from this year, their Year in Music. With --year of the \
+      same year, it ranks that year's music by its plays that year.
+      """)
+  var released: Int?
+
   @Option(help: "How many to print.")
   var limit: Int = 10
 
@@ -36,6 +43,9 @@ struct TopCommand: AsyncParsableCommand {
 
   func validate() throws {
     guard limit > 0 else { throw ValidationError("The limit must be more than 0.") }
+    guard released == nil || by != .through else {
+      throw ValidationError("The albums played through cannot be limited to a year of songs.")
+    }
     guard TopMeasure.measures(of: subject).contains(by) else {
       throw ValidationError("Only albums can be ranked by through.")
     }
@@ -47,7 +57,8 @@ struct TopCommand: AsyncParsableCommand {
     let store = try archive.store()
     switch by.ranking {
     case .some(let measure):
-      let items = try await store.top(subject, by: measure, in: period, limit: limit)
+      let items = try await store.top(
+        subject, by: measure, in: period, released: released, limit: limit)
       await store.close()
       if items.isEmpty { print("No plays.") }
       for item in items { print(item.text()) }

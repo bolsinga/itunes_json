@@ -26,6 +26,7 @@ struct TopListView: View {
   @SceneStorage("topList.subject") private var subject = RankingSubject.artist.rawValue
   @SceneStorage("topList.measure") private var measure = TopMeasure.plays.rawValue
   @SceneStorage("topList.year") private var year = 0
+  @SceneStorage("topList.sameYear") private var sameYear = false
   @SceneStorage("topList.limit") private var limit = TopListSelection.defaultLimit
 
   @Environment(\.copyMarkdown) private var copyMarkdown
@@ -42,7 +43,8 @@ struct TopListView: View {
   }
 
   private var selection: TopListSelection {
-    TopListSelection(subject: subject, measure: measure, year: year, limit: limit)
+    TopListSelection(
+      subject: subject, measure: measure, year: year, sameYear: sameYear, limit: limit)
   }
 
   private var policy: ListeningPolicy {
@@ -58,6 +60,7 @@ struct TopListView: View {
       // A measure that the subject cannot be ranked by shows as plays, and is kept for when the
       // subject can again.
       measure: $measure.showing { [selection] _ in selection.measure.rawValue }, year: $year,
+      sameYear: $sameYear,
       limit: $limit.showing {
         TopListSelection.limits.contains($0) ? $0 : TopListSelection.defaultLimit
       },
@@ -92,6 +95,8 @@ struct TopListContent: View {
   @Binding var subject: String
   @Binding var measure: String
   @Binding var year: Int
+  /// Whether only the songs from the year count.
+  @Binding var sameYear: Bool
   @Binding var limit: Int
   let copy: (() -> Void)?
   let export: (() -> Void)?
@@ -138,6 +143,15 @@ struct TopListContent: View {
         }
         MarkdownButtons(copy: copy, export: export)
       }
+      Toggle(isOn: $sameYear) {
+        Text(
+          "Only Songs from That Year", bundle: #bundle,
+          comment:
+            "A choice to count only the plays of the songs whose year is the year of the list, such as the year's new music."
+        )
+      }
+      .disabled(!selection.offersSameYear)
+      .frame(maxWidth: .infinity, alignment: .leading)
       if let failure {
         Text(failure).foregroundStyle(.red)
       }
@@ -192,7 +206,7 @@ struct TopListContent: View {
         id: 2, rank: 2, title: "Other", artist: "Artist", album: "Album", plays: 80,
         playTime: 16_800_000),
     ], playedThroughDays: nil, timeZone: .gmt, failure: nil, subject: .constant("song"),
-    measure: .constant("plays"), year: .constant(2024),
+    measure: .constant("plays"), year: .constant(2024), sameYear: .constant(false),
     limit: .constant(25),
     copy: {}, export: {})
 }
@@ -202,7 +216,8 @@ struct TopListContent: View {
     selection: TopListSelection(subject: .artist, year: 0, limit: 25), years: [], items: [],
     playedThroughDays: nil, timeZone: .gmt,
     failure: "The archive was left in the middle of an update.", subject: .constant("artist"),
-    measure: .constant("plays"), year: .constant(0), limit: .constant(25), copy: nil, export: nil)
+    measure: .constant("plays"), year: .constant(0), sameYear: .constant(false),
+    limit: .constant(25), copy: nil, export: nil)
 }
 
 #Preview("Albums played through") {
@@ -216,5 +231,5 @@ struct TopListContent: View {
     ],
     playedThroughDays: .days(DateInterval(start: start, duration: 358 * 86_400)), timeZone: .gmt,
     failure: nil, subject: .constant("album"), measure: .constant("through"),
-    year: .constant(2026), limit: .constant(10), copy: {}, export: {})
+    year: .constant(2026), sameYear: .constant(false), limit: .constant(10), copy: {}, export: {})
 }

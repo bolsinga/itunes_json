@@ -72,7 +72,8 @@ package struct RankedItem: Sendable, Hashable, Identifiable {
 
 package protocol ArchiveReading: Sendable {
   func counts() async throws -> ArchiveCounts
-  func top(_ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, limit: Int) async throws -> [RankedItem]
+  /// With `released`, only the plays of the songs whose year (`songs.year`) is that one count.
+  func top(_ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, released: Int?, limit: Int) async throws -> [RankedItem]
   func playYears() async throws -> [Int]
   func playsPerYear() async throws -> [YearPlays]
   func listeningHistory(policy: ListeningPolicy) async throws -> ListeningHistory
@@ -98,7 +99,7 @@ protocol ArchiveQuery: Sendable {
   func decode(_ rows: [Database.Row]) throws -> Output
 }
 
-struct TopPlays: ArchiveQuery { /* subject, period, limit */ }
+struct TopPlays: ArchiveQuery { /* subject, period, released, limit */ }
 struct Counts: ArchiveQuery { }
 struct PlayYears: ArchiveQuery { }
 struct PlaysPerYear: ArchiveQuery { /* years, time zone */ }

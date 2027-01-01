@@ -27,9 +27,10 @@ private final class FakeReader: ArchiveReading, @unchecked Sendable {
     asked += 1
     return try outcome.get()
   }
-  func top(_ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, limit: Int)
-    async throws -> [RankedItem]
-  { [] }
+  func top(
+    _ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, released: Int?,
+    limit: Int
+  ) async throws -> [RankedItem] { [] }
   func playYears() async throws -> [Int] { [] }
   func playsPerYear() async throws -> [YearPlays] { [] }
   func close() async { closed += 1 }

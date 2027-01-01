@@ -52,7 +52,8 @@ final class TopListModel {
       let days: PlayedThroughDays?
       if let measure = valid.measure.ranking {
         items = try await reader.top(
-          valid.subject, by: measure, in: valid.period, limit: valid.limit)
+          valid.subject, by: measure, in: valid.period, released: valid.released,
+          limit: valid.limit)
         days = nil
       } else {
         let order = try await albumOrder(policy: policy, counts: counts, now: now)

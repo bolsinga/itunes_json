@@ -2737,6 +2737,9 @@
         }
       }
     },
+    "Only Songs from That Year" : {
+      "comment" : "A choice to count only the plays of the songs whose year is the year of the list, such as the year's new music."
+    },
     "Only Songs Still in the Library" : {
       "comment" : "The label of an option of the report of the songs added: when it is on, songs that were removed from the library are left out."
     },
@@ -3495,6 +3498,17 @@
         }
       }
     },
+    "Top %lld albums by play time of %@, only songs from that year" : {
+      "comment" : "The title of a list of the albums played the longest in a year, counting only the songs whose year is that year. The first variable is how many are in the list; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Top %1$lld albums by play time of %2$@, only songs from that year"
+          }
+        }
+      }
+    },
     "Top %lld albums by play time of all time" : {
       "comment" : "The title of a list of the most played albums by how long they were played of all time. The variable is how many are in the list."
     },
@@ -3505,6 +3519,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Top %1$lld albums of %2$@"
+          }
+        }
+      }
+    },
+    "Top %lld albums of %@, only songs from that year" : {
+      "comment" : "The title of a list of the most played albums of a year, counting only the songs whose year is that year. The first variable is how many are in the list; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Top %1$lld albums of %2$@, only songs from that year"
           }
         }
       }
@@ -3537,6 +3562,17 @@
         }
       }
     },
+    "Top %lld artists by play time of %@, only songs from that year" : {
+      "comment" : "The title of a list of the artists played the longest in a year, counting only the songs whose year is that year. The first variable is how many are in the list; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Top %1$lld artists by play time of %2$@, only songs from that year"
+          }
+        }
+      }
+    },
     "Top %lld artists by play time of all time" : {
       "comment" : "The title of a list of the most played artists by how long they were played of all time. The variable is how many are in the list."
     },
@@ -3547,6 +3583,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Top %1$lld artists of %2$@"
+          }
+        }
+      }
+    },
+    "Top %lld artists of %@, only songs from that year" : {
+      "comment" : "The title of a list of the most played artists of a year, counting only the songs whose year is that year. The first variable is how many are in the list; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Top %1$lld artists of %2$@, only songs from that year"
           }
         }
       }
@@ -3565,6 +3612,17 @@
         }
       }
     },
+    "Top %lld songs by play time of %@, only songs from that year" : {
+      "comment" : "The title of a list of the songs played the longest in a year, counting only the songs whose year is that year. The first variable is how many are in the list; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Top %1$lld songs by play time of %2$@, only songs from that year"
+          }
+        }
+      }
+    },
     "Top %lld songs by play time of all time" : {
       "comment" : "The title of a list of the most played songs by how long they were played of all time. The variable is how many are in the list."
     },
@@ -3575,6 +3633,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Top %1$lld songs of %2$@"
+          }
+        }
+      }
+    },
+    "Top %lld songs of %@, only songs from that year" : {
+      "comment" : "The title of a list of the most played songs of a year, counting only the songs whose year is that year. The first variable is how many are in the list; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Top %1$lld songs of %2$@, only songs from that year"
           }
         }
       }

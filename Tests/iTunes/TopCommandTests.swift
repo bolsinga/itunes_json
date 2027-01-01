@@ -37,6 +37,15 @@ struct TopCommandTests {
     }
   }
 
+  @Test func topTakesAReleasedYear() throws {
+    let command = try #require(
+      try TopCommand.parseAsRoot(["album", "--year", "2026", "--released", "2026"]) as? TopCommand)
+    #expect(command.released == 2026 && command.year == 2026)
+    #expect(throws: (any Error).self) {
+      try TopCommand.parseAsRoot(["album", "--by", "through", "--released", "2026"])
+    }
+  }
+
   @Test func theMeasuresOfTheArchiveAreKept() throws {
     #expect(TopMeasure.plays.ranking == .plays)
     #expect(TopMeasure.time.ranking == .playTime)

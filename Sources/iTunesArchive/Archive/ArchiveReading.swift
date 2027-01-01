@@ -11,8 +11,11 @@ import Foundation
 package protocol ArchiveReading: Sendable {
   func counts() async throws -> ArchiveCounts
   /// The artists, albums or songs that were played the most, by count or by time, the most first.
-  func top(_ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, limit: Int)
-    async throws -> [RankedItem]
+  /// With `released`, only the plays of the songs whose year is that one count.
+  func top(
+    _ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, released: Int?,
+    limit: Int
+  ) async throws -> [RankedItem]
   /// The years from the first play to the last, oldest first.
   func playYears() async throws -> [Int]
   /// The plays, play time and snapshots of each year from the first play or snapshot to the last,
@@ -42,6 +45,13 @@ extension ArchiveReading {
   /// No songs, for a reader that has none.
   package func additionsHistory(timeZone: TimeZone) async throws -> ListeningHistory {
     ListeningHistory(policy: .all(timeZone: timeZone), measure: .additions)
+  }
+
+  /// The most played, of the songs of every year.
+  package func top(
+    _ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, limit: Int
+  ) async throws -> [RankedItem] {
+    try await top(subject, by: measure, in: period, released: nil, limit: limit)
   }
 
   /// The most played, by the number of plays.
