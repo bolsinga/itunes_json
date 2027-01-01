@@ -8,7 +8,7 @@
 import Foundation
 
 /// How often and for how long songs were played in a year or in one month of it.
-package struct PeriodPlays: Sendable, Hashable {
+package struct PeriodPlays: Sendable, Hashable, Codable {
   package var year: Int
   /// 1 for January to 12 for December, or nil for the whole year.
   package var month: Int?

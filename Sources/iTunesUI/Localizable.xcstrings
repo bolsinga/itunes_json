@@ -1646,6 +1646,17 @@
     "All Months" : {
       "comment" : "The heading of the column of the share of days with a play of each weekday."
     },
+    "All of %@: %@, %@" : {
+      "comment" : "Every play of a year in the archive and their play time. The first variable is a year; the second a number of plays, such as 1,204 plays; the third a length of time, such as 802h 14m.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "All of %1$@: %2$@, %3$@"
+          }
+        }
+      }
+    },
     "All plays that month" : {
       "comment" : "The name of the row of all the plays of each month, under the most played."
     },
@@ -2001,6 +2012,9 @@
     "Each month counts an album’s share of all your listening from the month it was added, so playing more music overall is not fading. The share is fitted to a part that halves every half-life and a part that stays." : {
       "comment" : "A note under how fast albums fade."
     },
+    "Each month counts every play on its date, with its play time. Where snapshots were far apart, a month can have plays of the months before it, since Music kept the time of only the last play." : {
+      "comment" : "A note under the totals of the plays of each month of a year."
+    },
     "Each month shows the place among all of the month, then in brackets the plays that have a time. A dash is a month with none." : {
       "comment" : "A note over the table of the places of the most played in each month."
     },
@@ -2066,6 +2080,9 @@
     },
     "Every one of these days has a play." : {
       "comment" : "Why there is nothing to show: the artist or album was played every day."
+    },
+    "Every play" : {
+      "comment" : "The heading of the table of every play of each month of a year in the archive, with its play time."
     },
     "Export…" : {
       "comment" : "A button that saves the report as Markdown."
@@ -2801,7 +2818,7 @@
       "comment" : "The heading of the column of the play time in a table of years."
     },
     "Play Time" : {
-      "comment" : "A choice to rank or chart by how long songs were played."
+      "comment" : "A choice to rank or chart by how long songs were played.\nThe heading of the column of the play time in a table of months."
     },
     "Play time per year" : {
       "comment" : "The title of the report of how long songs were played in each year."

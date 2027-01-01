@@ -60,7 +60,7 @@ struct ReportsView: View {
       switch Report(rawValue: selected) ?? .top {
       case .top: TopListView(reader: reader, history: history, counts: counts)
       case .years: PlaysPerYearView(reader: reader, history: history, counts: counts)
-      case .months: PlaysByMonthView(history: history, counts: counts)
+      case .months: PlaysByMonthView(reader: reader, history: history, counts: counts)
       case .onThisDate: OnThisDateView(history: history, counts: counts)
       case .overTime: OverTimeView(history: history, counts: counts)
       case .monthGrid: MonthGridView(history: history, counts: counts)

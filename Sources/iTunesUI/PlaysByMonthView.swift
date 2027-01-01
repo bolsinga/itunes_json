@@ -21,6 +21,12 @@ struct PlaysByMonthView: View {
     let estimate: Bool
   }
 
+  /// A change of the year shown or of the archive reads the totals again.
+  private struct TotalsID: Hashable {
+    let year: Int
+    let counts: ArchiveCounts?
+  }
+
   /// The start of the history is for the whole app, and is chosen in its settings.
   @AppStorage(ListeningSettings.sinceYearKey) private var sinceYear = ListeningSettings
     .defaultSinceYear
@@ -36,12 +42,14 @@ struct PlaysByMonthView: View {
   @Environment(\.locale) private var locale
 
   @State private var model: PlaysByMonthModel
+  @State private var totals: MonthTotalsModel
   @State private var typicalYear: SeasonalityModel
   @State private var levels: LevelsModel
   private let counts: ArchiveCounts?
 
-  init(history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
+  init(reader: any ArchiveReading, history: ListeningHistoryStore, counts: ArchiveCounts? = nil) {
     _model = State(initialValue: PlaysByMonthModel(store: history))
+    _totals = State(initialValue: MonthTotalsModel(reader: reader))
     _typicalYear = State(initialValue: SeasonalityModel(store: history))
     _levels = State(initialValue: LevelsModel(store: history))
     self.counts = counts
@@ -59,7 +67,9 @@ struct PlaysByMonthView: View {
     case .year:
       PlaysByMonthContent(
         year: model.year, years: model.years, busiestMonth: model.busiestMonth,
-        failure: model.failure, timeZone: policy.timeZone, selectedShown: selectedShown,
+        totals: totals.totals.flatMap { $0.year.year == model.year?.year ? $0 : nil },
+        failure: model.failure ?? totals.failure, timeZone: policy.timeZone,
+        selectedShown: selectedShown,
         selectedYear: $year.showing { [years = model.years] in
           years.contains($0) ? $0 : (years.last ?? 0)
         },
@@ -68,6 +78,11 @@ struct PlaysByMonthView: View {
       )
       .task(id: LoadID(policy: policy, counts: counts, year: year, estimate: estimatePlays)) {
         await model.load(policy: policy, counts: counts, year: year, estimate: estimatePlays)
+      }
+      // The totals are of the year that the chart shows, which is read again when the archive
+      // changes.
+      .task(id: TotalsID(year: model.year?.year ?? 0, counts: counts)) {
+        await totals.load(year: model.year?.year ?? 0)
       }
     case .typicalYear:
       // The typical year has the estimate whatever the settings say, so a change of it does not read
@@ -97,7 +112,9 @@ struct PlaysByMonthView: View {
   }
 
   private var markdown: String {
-    model.year.map { MonthsMarkdown(locale: locale).format($0) } ?? ""
+    model.year.map {
+      MonthsMarkdown(locale: locale, totals: totals.totals).format($0)
+    } ?? ""
   }
 
   private var levelsMarkdown: String {
