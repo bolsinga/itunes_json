@@ -106,6 +106,46 @@ struct ListeningAlbumOrderTests {
     #expect(second.inOrder == 30 && second.shuffled == 30 && second.inOrderShare == 0.5)
   }
 
+  @Test func eachRunPlayedThroughIsKept() throws {
+    let order = history().albumOrder(now: now)
+    // Album 0 from start to end each morning.
+    #expect(order.playThroughs.count == order.whole)
+    #expect(Set(order.playThroughs.map(\.album)) == [0])
+    #expect(order.playThroughs.map(\.start) == order.playThroughs.map(\.start).sorted())
+    let first = try #require(order.playThroughs.first)
+    #expect(first.title == "First" && first.artist == "X")
+  }
+
+  @Test func theAlbumsPlayedThroughTheMostAreRankedByYear() throws {
+    let order = history().albumOrder(now: now)
+    let all = try order.mostPlayedThrough(in: .allTime, timeZone: .gmt, limit: 10)
+    #expect(all.map(\.title) == ["First"])
+    #expect(all.first?.plays == 60 && all.first?.rank == 1 && all.first?.artist == "X")
+    #expect(try order.mostPlayedThrough(in: .year(2022), timeZone: .gmt, limit: 10) == all)
+    #expect(try order.mostPlayedThrough(in: .year(2023), timeZone: .gmt, limit: 10).isEmpty)
+  }
+
+  @Test func theAlbumsPlayedThroughRankByTimesThenLatestThenTitle() throws {
+    let day = 86_400.0
+    func run(_ album: Int, _ title: String, _ days: Double) -> AlbumPlayThrough {
+      AlbumPlayThrough(
+        album: album, title: title, artist: nil, start: start.addingTimeInterval(days * day))
+    }
+    let order = AlbumOrder(
+      window: nil,
+      playThroughs: [
+        run(0, "B", 1), run(1, "A", 2), run(2, "C", 3), run(0, "B", 4), run(3, "D", 3),
+        run(4, "E", 400),
+      ])
+    let ranked = try order.mostPlayedThrough(in: .allTime, timeZone: .gmt, limit: 4)
+    // B twice; then the latest, E; C and D tie on the latest, so by title; A is past the limit.
+    #expect(ranked.map(\.title) == ["B", "E", "C", "D"])
+    #expect(ranked.map(\.rank) == [1, 2, 3, 4])
+    #expect(ranked.map(\.plays) == [2, 1, 1, 1])
+    let year = try order.mostPlayedThrough(in: .year(2022), timeZone: .gmt, limit: 10)
+    #expect(year.map(\.title) == ["B", "C", "D", "A"])
+  }
+
   @Test func theListsRankByKind() {
     let order = history().albumOrder(now: now)
     #expect(order.albums(by: .inOrder, limit: 5).map(\.title) == ["First", "Second"])

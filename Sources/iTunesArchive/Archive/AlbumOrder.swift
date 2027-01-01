@@ -47,6 +47,8 @@ package struct AlbumOrder: Sendable, Hashable {
   package var unnumbered: Int
   /// The albums with at least `ListeningHistory.albumOrderMinimumRuns` runs.
   package var albums: [AlbumRuns]
+  /// Every run that played an album through, of every album, in the order they started.
+  package var playThroughs: [AlbumPlayThrough]
   /// The share, 0 to 1, of the plays of the window that have no time of their own.
   package var undatedShare: Double
 
@@ -54,7 +56,7 @@ package struct AlbumOrder: Sendable, Hashable {
     window: DateInterval?, days: Int = 0, split: Bool = false, songs: Int = 0, runs: Int = 0,
     inOrder: Int = 0, shuffled: Int = 0, whole: Int = 0, resumed: Int = 0, inOrderSongs: Int = 0,
     shuffledSongs: Int = 0, chanceInOrder: Double = 0, unnumbered: Int = 0,
-    albums: [AlbumRuns] = [], undatedShare: Double = 0
+    albums: [AlbumRuns] = [], playThroughs: [AlbumPlayThrough] = [], undatedShare: Double = 0
   ) {
     self.window = window
     self.days = days
@@ -70,6 +72,7 @@ package struct AlbumOrder: Sendable, Hashable {
     self.chanceInOrder = chanceInOrder
     self.unnumbered = unnumbered
     self.albums = albums
+    self.playThroughs = playThroughs
     self.undatedShare = undatedShare
   }
 
@@ -92,5 +95,38 @@ package struct AlbumOrder: Sendable, Hashable {
       }
     }
     return Array(ranked.prefix(limit))
+  }
+
+  /// The `limit` albums played through the most times, of the runs that started in `period`, a
+  /// year in `timeZone`. `plays` is the times each was played through. Ties go to the album played
+  /// through latest, then by title, so the order is the same every time. The rank is the position.
+  package func mostPlayedThrough(in period: PlayPeriod, timeZone: TimeZone, limit: Int) throws
+    -> [RankedItem]
+  {
+    let runs: [AlbumPlayThrough]
+    switch period {
+    case .allTime:
+      runs = playThroughs
+    case .year(let year):
+      var calendar = Calendar(identifier: .gregorian)
+      calendar.timeZone = timeZone
+      guard let start = calendar.date(from: DateComponents(year: year)),
+        let end = calendar.date(byAdding: .year, value: 1, to: start)
+      else { throw ArchiveReadError.invalidYear(year) }
+      runs = playThroughs.filter { $0.start >= start && $0.start < end }
+    }
+    let byAlbum = Dictionary(grouping: runs, by: \.album)
+    let ranked = byAlbum.compactMap { album, runs -> (run: AlbumPlayThrough, times: Int)? in
+      guard let latest = runs.max(by: { $0.start < $1.start }) else { return nil }
+      return (latest, runs.count)
+    }.sorted {
+      ($0.times, $0.run.start, $1.run.title, $1.run.album)
+        > ($1.times, $1.run.start, $0.run.title, $0.run.album)
+    }
+    return ranked.prefix(max(limit, 0)).enumerated().map { index, item in
+      RankedItem(
+        id: item.run.album, rank: index + 1, title: item.run.title, artist: item.run.artist,
+        plays: item.times)
+    }
   }
 }
