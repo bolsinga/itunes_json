@@ -81,12 +81,14 @@ struct TopCommand: AsyncParsableCommand {
     of order: AlbumOrder, in period: PlayPeriod, timeZone: TimeZone, limit: Int,
     locale: Locale = .current
   ) throws -> [String] {
-    guard order.window != nil, order.split else {
+    let window: DateInterval
+    switch try PlayedThroughWindow(order: order, period: period, timeZone: timeZone) {
+    case .noSessions:
       return ["No sessions: too few plays have times to know the order they were played in."]
-    }
-    guard let window = try order.days(in: period, timeZone: timeZone) else {
+    case .noDays:
       let name = period == .allTime ? "the history" : period.name
       return ["No plays with times in \(name), so the order they were played in is not known."]
+    case .days(let days): window = days
     }
     let items = try order.mostPlayedThrough(in: period, timeZone: timeZone, limit: limit)
     return [

@@ -42,7 +42,7 @@ struct ListeningHistoryQuery: Sendable {
       ),
       (
         """
-        SELECT itunesid, name, duration, artistid, albumid, tracknumber,
+        SELECT itunesid, name, duration, artistid, albumid, tracknumber, year,
           (SELECT al.discnumber FROM albums al WHERE al.id = songs.albumid) AS discnumber,
           (SELECT a.date FROM added a WHERE a.itunesid = songs.itunesid) AS added
         FROM songs
@@ -80,7 +80,7 @@ struct ListeningHistoryQuery: Sendable {
           artist: artistIndices[try row.int("artistid")] ?? 0,
           album: albumIndices[try row.int("albumid")] ?? 0,
           added: try row.optionalString("added")?.iso8601Date, disc: try row.int("discnumber"),
-          track: try row.int("tracknumber")))
+          track: try row.int("tracknumber"), year: try row.int("year")))
     }
 
     var snapshotIndices = [String: Int](minimumCapacity: snapshotRows.count)

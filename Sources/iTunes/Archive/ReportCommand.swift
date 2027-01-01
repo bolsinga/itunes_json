@@ -52,22 +52,12 @@ struct ReportCommand: AsyncParsableCommand {
 
   func run() async throws {
     let store = try archive.store()
-    let period = period
-    let totals = try await store.totals(in: period)
-    let albums = try await store.top(.album, by: .plays, in: period, released: nil, limit: top)
-    let artists = try await store.top(.artist, by: .plays, in: period, released: nil, limit: top)
-    var released: [RankedItem]?
-    if let year {
-      released = try await store.top(.album, by: .plays, in: period, released: year, limit: top)
-    }
     let policy = ListeningPolicy.all()
     let history = try await store.listeningHistory(policy: policy)
+    let summary = try await ListeningSummary.read(
+      from: store, period: period, top: top, order: history.albumOrder(),
+      timeZone: policy.timeZone)
     await store.close()
-    let report = ListeningReport(
-      totals: totals,
-      playedThrough: try .init(
-        order: history.albumOrder(), period: period, timeZone: policy.timeZone),
-      albums: albums, artists: artists, released: released)
-    print(report.markdown(timeZone: policy.timeZone))
+    print(summary.markdown(EnglishSummaryWording(timeZone: policy.timeZone)))
   }
 }

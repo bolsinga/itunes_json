@@ -232,7 +232,7 @@ struct ListeningHistoryStoreTests {
         columns([
           "itunesid": .string("1"), "name": .string("S"), "duration": .integer(1000),
           "artistid": .integer(1), "albumid": .integer(1), "tracknumber": .integer(1),
-          "discnumber": .integer(1), "added": .null,
+          "discnumber": .integer(1), "added": .null, "year": .integer(2024),
         ])
       ],
       [
@@ -262,6 +262,8 @@ struct ListeningHistoryStoreTests {
     let query = ListeningHistoryQuery(policy: .all(timeZone: .gmt))
     let history = try await query.history(from: results(play: play()))
     #expect(history.count == 1)
+    // The song's year is read, for the albums played through of a year's music.
+    #expect(history.songs.map(\.year) == [2024])
     for bad in [play(date: "yesterday"), play(id: "2"), play(tag: "other")] {
       await #expect(throws: DatabaseError.self) {
         try await query.history(from: results(play: bad))

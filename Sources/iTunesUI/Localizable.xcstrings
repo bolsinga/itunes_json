@@ -781,6 +781,29 @@
         }
       }
     },
+    "%lld artists" : {
+      "comment" : "A number of artists, such as the artists played in a month.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld artist"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld artists"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld days" : {
       "comment" : "A number of days.",
       "localizations" : {
@@ -1561,7 +1584,7 @@
       "comment" : "The label of the axis of a chart of how far the plays of each month are from the trend."
     },
     "Album" : {
-      "comment" : "The heading of the column of the albums in a table of the songs added."
+      "comment" : "The heading of the column of the albums in a table of the most played.\nThe heading of the column of the albums in a table of the songs added."
     },
     "Album after album, %@" : {
       "comment" : "The title of which album tends to be played right after another. The variable is a range of days."
@@ -1607,6 +1630,17 @@
     },
     "Albums played through most often: a run in order of at least %@ of the album’s tracks." : {
       "comment" : "Over the list of albums played from start to end. The variable is a percentage, such as 80%."
+    },
+    "Albums played: %@, %@, %@" : {
+      "comment" : "A line of the Summary report. The variables are a number of albums (such as 55 albums), the times they were played through (such as 61 times), and the days that have plays with times (such as Mar 1 – 31, 2026).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Albums played: %1$@, %2$@, %3$@"
+          }
+        }
+      }
     },
     "Albums that start and end the day, %@" : {
       "comment" : "The title of the albums played first and last on a day. The variable is a range of days."
@@ -1725,6 +1759,9 @@
           }
         }
       }
+    },
+    "Artist" : {
+      "comment" : "The heading of the column of the artists in a table of the most played."
     },
     "Artist after artist, %@" : {
       "comment" : "The title of which artist tends to be played right after another. The variable is a range of days."
@@ -2463,7 +2500,7 @@
       "comment" : "The heading of the column of the share of the plays of a month of songs first added more than a year before each play."
     },
     "Month" : {
-      "comment" : "A choice to show the places in each month of a year.\nThe heading of the column of the months in a table.\nThe heading of the column of the months.\nThe label of the months of a chart.\nThe label of the picker of the month of a date.\nThe label of the picker of the month of the day the years are compared through.\nThe name of the axis of the months of a chart."
+      "comment" : "A choice to show the places in each month of a year.\nThe heading of the column of the months in a table.\nThe heading of the column of the months.\nThe label of the months of a chart.\nThe label of the picker of the month of a date.\nThe label of the picker of the month of the Summary report.\nThe label of the picker of the month of the day the years are compared through.\nThe name of the axis of the months of a chart."
     },
     "Months" : {
       "comment" : "A choice of the report of the songs added: the songs added in each month of a year.\nThe heading of how likely each month is to have a play.\nThe heading of the column of the months of a level of the plays a month."
@@ -2519,6 +2556,9 @@
     "No albums are of this kind." : {
       "comment" : "Shown in place of a list of albums that is empty, in which albums are gone back to.\nShown in place of a list of albums that is empty, in which albums are played in order."
     },
+    "No albums played." : {
+      "comment" : "What a table of the albums of the Summary report says when it has no rows."
+    },
     "No Albums to Fit" : {
       "comment" : "The title shown when no album added during the history can be fitted."
     },
@@ -2572,11 +2612,14 @@
     "No plays have their times: in the history that is shown, the snapshots are too far apart and too many of the plays between them have no time." : {
       "comment" : "Why the sessions are empty."
     },
+    "No plays of %@ have times, so the albums played are not known." : {
+      "comment" : "A line of the Summary report. The variable is a year or a month, such as March 2026."
+    },
     "No plays of %@ have times, so the order they were played in is not known." : {
       "comment" : "Why there is no list of the albums played through in a year. The variable is the year."
     },
     "No plays." : {
-      "comment" : "What a year says when nothing was played on the date."
+      "comment" : "What a year says when nothing was played on the date.\nWhat the table of the artists of the Summary report says when it has no rows."
     },
     "No Runs of Albums" : {
       "comment" : "The title shown when no songs of one album were played one after another in a session."
@@ -2818,7 +2861,7 @@
       "comment" : "The heading of the column of the play time in a table of years."
     },
     "Play Time" : {
-      "comment" : "A choice to rank or chart by how long songs were played.\nThe heading of the column of the play time in a table of months."
+      "comment" : "A choice to rank or chart by how long songs were played.\nThe heading of the column of the play time in a table of months.\nThe heading of the column of the play time in a table."
     },
     "Play time per year" : {
       "comment" : "The title of the report of how long songs were played in each year."
@@ -2827,7 +2870,7 @@
       "comment" : "A line of a tooltip. The variable is a length of time, such as 3 days, 4 hours."
     },
     "Played" : {
-      "comment" : "The heading of the column of how often an artist or album was played in the months before a month."
+      "comment" : "The heading of the column of how often an artist or album was played in the months before a month.\nThe heading of the column of the times each album was played through in order, in a table."
     },
     "Played in %@ of the last %@, the last in %@." : {
       "comment" : "How often an artist or album was played in the months before a month. The first variable is a number; the second a number of months, such as 12 months; the third a month, such as Nov 2026.",
@@ -2856,7 +2899,7 @@
       "comment" : "How steadily an album is played: the part of its months with a play of each of its songs. The variable is a percentage."
     },
     "Plays" : {
-      "comment" : "A choice to rank or chart by the times that songs were played.\nThe heading of the column of the plays in a table of a date.\nThe heading of the column of the plays in a table of months.\nThe heading of the column of the plays in a table of years.\nThe heading of the column of the plays of a month of songs that have a date added.\nThe heading of the column of the plays of a year of songs that have a date added.\nThe heading of the column of the plays, in a table of drift.\nThe heading of the column of the plays, in a table of fading albums.\nThe label of the axis of a chart of the times that songs were played."
+      "comment" : "A choice to rank or chart by the times that songs were played.\nThe heading of the column of the plays in a table of a date.\nThe heading of the column of the plays in a table of months.\nThe heading of the column of the plays in a table of years.\nThe heading of the column of the plays in a table.\nThe heading of the column of the plays of a month of songs that have a date added.\nThe heading of the column of the plays of a year of songs that have a date added.\nThe heading of the column of the plays, in a table of drift.\nThe heading of the column of the plays, in a table of fading albums.\nThe label of the axis of a chart of the times that songs were played."
     },
     "Plays a Month" : {
       "comment" : "The heading of the column of the plays a month of a level."
@@ -2929,6 +2972,9 @@
     },
     "Range" : {
       "comment" : "The heading of the column of the range of the chance of a day."
+    },
+    "Rank" : {
+      "comment" : "The heading of the column of the places in a table of the most played."
     },
     "Report" : {
       "comment" : "The label of the picker of the report shown."
@@ -3046,6 +3092,15 @@
     },
     "Striped plays are an estimate. Music did not date them, so they are spread over the time since the snapshot before them, with more of them soon after a new song was added. Where snapshots are months or years apart, the months are the model and not what was played, and the seasons are flattened." : {
       "comment" : "A note under the chart of the plays of each month, with the estimate."
+    },
+    "Summary" : {
+      "comment" : "The name of the report of the plays, play time and most played of all time, a year or a month."
+    },
+    "Summary of %@" : {
+      "comment" : "The title of the Summary report of a month. The variable is the month and its year, such as March 2026.\nThe title of the Summary report of a year. The variable is the year."
+    },
+    "Summary of all time" : {
+      "comment" : "The title of the Summary report of the whole history."
     },
     "Tested month by month over %@ of history, these chances did no better than a simple guess, so they are not shown." : {
       "comment" : "Why the chances of a play in a month are not shown. The variable is a number of months, such as 100 months."
@@ -3668,6 +3723,15 @@
     "Top %lld songs of all time" : {
       "comment" : "The title of a list of the most played songs of all time. The variable is how many are in the list."
     },
+    "Top albums from %@ played" : {
+      "comment" : "The heading of the albums of the songs from a year, its new music, played through in order the most times, in the Summary report. The variable is the year."
+    },
+    "Top albums played" : {
+      "comment" : "The heading of the albums played through in order the most times in the Summary report."
+    },
+    "Top artists" : {
+      "comment" : "The heading of the most played artists in the Summary report."
+    },
     "Total" : {
       "comment" : "The heading of the column of the plays of an artist or album in the whole year."
     },
@@ -3720,6 +3784,9 @@
     "Update Archive Database" : {
       "comment" : "A button that updates the archive database with the newer snapshots."
     },
+    "Various Artists" : {
+      "comment" : "The artist of a compilation in a table of the most played albums."
+    },
     "Wait After Adding" : {
       "comment" : "The label of the picker of how long to wait after the first song of an artist or album is added before following it."
     },
@@ -3740,6 +3807,9 @@
     },
     "When added" : {
       "comment" : "The name of the parts of a bar: when the songs that were played were added."
+    },
+    "Whole Year" : {
+      "comment" : "A choice in the Summary report to show all the months of the year."
     },
     "Within a Year" : {
       "comment" : "The heading of the column of the share of the plays of a month of songs first added within the year before each play."

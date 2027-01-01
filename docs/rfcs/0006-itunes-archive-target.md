@@ -79,6 +79,8 @@ package protocol ArchiveReading: Sendable {
   func playsPerYear() async throws -> [YearPlays]
   /// The plays and play time of a year, or of one month of it.
   func plays(in year: Int, month: Int?) async throws -> PeriodPlays
+  /// The plays, play time and artists of all time, a year or a month.
+  func totals(in period: PlayPeriod) async throws -> PeriodTotals
   func listeningHistory(policy: ListeningPolicy) async throws -> ListeningHistory
   func additionsHistory(timeZone: TimeZone) async throws -> ListeningHistory
 }
@@ -111,7 +113,7 @@ struct TotalsInPeriod: ArchiveQuery { /* period, time zone */ }
 struct SnapshotsPerYear: ArchiveQuery { }
 ```
 
-`Counts`, `TopPlays`, `PlayYears`, `PlaysPerYear`, `PlaysInPeriod`, `TotalsInPeriod` and `SnapshotsPerYear` are built. `TotalsInPeriod` gives a `PeriodTotals`: the plays, play time and artists (of the songs, as a ranking of artists counts them) of all time, a year or a month. Only `tunes report` asks for it, so `totals(in:)` is on `ArchiveStore` and not on `ArchiveReading`. `MarkdownTable` is in this target too, so the window's reports and `tunes report` make the same tables. A new report is a new type with its SQL, its arguments and its decoder, and one method on `ArchiveStore` and `ArchiveReading`. The query types are internal: the other targets get reports from the store and do not add their own. `listeningHistory(policy:)` (RFC 0008) is the exception to one statement for a question: it reads five in one transaction (`Database.queries`) and makes columns from the rows, and a reader that has no plays gets an empty history from a default. `additionsHistory(timeZone:)` (RFC 0008, Step 7) is the same: `AdditionsHistoryQuery` reads four statements in one transaction and makes a history of the songs added, and a reader that has none gets an empty one.
+`Counts`, `TopPlays`, `PlayYears`, `PlaysPerYear`, `PlaysInPeriod`, `TotalsInPeriod` and `SnapshotsPerYear` are built. `TotalsInPeriod` gives a `PeriodTotals`: the plays, play time and artists (of the songs, as a ranking of artists counts them) of all time, a year or a month. `ListeningSummary` reads it with the most played artists, and ranks the albums by the times they were played through in order, of all of them and of the songs from the year of the period (`PlayedThroughWindow`, which `top album --by through` and the Top report share), and writes them as Markdown in one layout, with the words of a `ListeningSummaryWording`: English for `tunes report`, and the locale's for the window's Summary report. A reader that has no plays gets zeros from a default. `MarkdownTable` is in this target too, so the window's reports and `tunes report` make the same tables. A new report is a new type with its SQL, its arguments and its decoder, and one method on `ArchiveStore` and `ArchiveReading`. The query types are internal: the other targets get reports from the store and do not add their own. `listeningHistory(policy:)` (RFC 0008) is the exception to one statement for a question: it reads five in one transaction (`Database.queries`) and makes columns from the rows, and a reader that has no plays gets an empty history from a default. `additionsHistory(timeZone:)` (RFC 0008, Step 7) is the same: `AdditionsHistoryQuery` reads four statements in one transaction and makes a history of the songs added, and a reader that has none gets an empty one.
 
 **Maintaining.** The write side does not know where snapshots come from:
 

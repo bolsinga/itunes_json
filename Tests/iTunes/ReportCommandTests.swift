@@ -39,50 +39,57 @@ struct ReportCommandTests {
     #expect(PlayPeriod.month(year: 2026, month: 3).name == "March 2026")
   }
 
-  @Test func theAlbumsPlayedThroughAreOfTheDaysWithTimes() throws {
+  @Test func theAlbumsPlayedThroughAreOfTheDaysWithTimes() async throws {
     let start = "2026-03-02T00:00:00Z".iso8601Date ?? .now
     let order = AlbumOrder(
       window: DateInterval(start: start, duration: 40 * 86_400), split: true,
       playThroughs: [
-        AlbumPlayThrough(album: 0, title: "First", artist: "X", start: start),
-        AlbumPlayThrough(album: 0, title: "First", artist: "X", start: start + 86_400),
-        AlbumPlayThrough(album: 1, title: "Mix", artist: nil, start: start + 35 * 86_400),
+        AlbumPlayThrough(album: 0, title: "First", artist: "X", start: start, year: 2026),
+        AlbumPlayThrough(
+          album: 0, title: "First", artist: "X", start: start + 86_400, year: 2026),
+        AlbumPlayThrough(
+          album: 1, title: "Mix", artist: nil, start: start + 35 * 86_400, year: 2025),
+        AlbumPlayThrough(album: 2, title: "Old", artist: "Y", start: start + 2 * 86_400),
       ])
-    let march = try ListeningReport.PlayedThrough(
-      order: order, period: .month(year: 2026, month: 3), timeZone: .gmt)
-    guard case .albums(let albums, let times, let days) = march else {
+    let reader = RankingReader()
+    let march = try await ListeningSummary.read(
+      from: reader, period: .month(year: 2026, month: 3), top: 10, order: order, timeZone: .gmt)
+    #expect(march.playedThroughAlbums == 2 && march.playedThroughTimes == 3)
+    #expect(march.albums.map(\.title) == ["First", "Old"] && march.albums.map(\.plays) == [2, 1])
+    // Only the albums whose songs are from the year of the period.
+    #expect(march.released?.map(\.title) == ["First"])
+    #expect(march.artists.map(\.title) == ["artist"])
+    guard case .days(let days) = march.playedThroughWindow else {
       Issue.record("March has plays with times")
       return
     }
-    #expect(albums == 1 && times == 2)
     #expect(days.daysText(timeZone: .gmt, locale: locale) == "Mar 2, 2026 to Mar 31, 2026")
-    let all = try ListeningReport.PlayedThrough(order: order, period: .allTime, timeZone: .gmt)
-    if case .albums(let albums, let times, _) = all {
-      #expect(albums == 2 && times == 3)
-    } else {
-      Issue.record("All time has plays with times")
-    }
-    #expect(
-      try ListeningReport.PlayedThrough(
-        order: order, period: .month(year: 2026, month: 1), timeZone: .gmt) == .noDays)
-    #expect(
-      try ListeningReport.PlayedThrough(
-        order: AlbumOrder(window: order.window), period: .allTime, timeZone: .gmt) == .noSessions)
+    let all = try await ListeningSummary.read(
+      from: reader, period: .allTime, top: 10, order: order, timeZone: .gmt)
+    #expect(all.playedThroughAlbums == 3 && all.playedThroughTimes == 4)
+    #expect(all.released == nil)
+    let january = try await ListeningSummary.read(
+      from: reader, period: .month(year: 2026, month: 1), top: 10, order: order, timeZone: .gmt)
+    #expect(january.playedThroughWindow == .noDays && january.playedThroughAlbums == 0)
+    #expect(january.albums.isEmpty && january.released == [])
+    let unsplit = try await ListeningSummary.read(
+      from: reader, period: .allTime, top: 10, order: AlbumOrder(window: order.window),
+      timeZone: .gmt)
+    #expect(unsplit.playedThroughWindow == .noSessions)
   }
 
   @Test func theReportHasTheTotalsAndTheTables() throws {
     let days = DateInterval(
       start: "2026-03-02T00:00:00Z".iso8601Date ?? .now, duration: 30 * 86_400)
-    let album = RankedItem(
-      id: 1, rank: 1, title: "We | They", artist: "A", plays: 1_204, playTime: 3_720_000)
-    let mix = RankedItem(id: 2, rank: 2, title: "Mix", artist: nil, plays: 3, playTime: 240_000)
+    let album = RankedItem(id: 1, rank: 1, title: "We | They", artist: "A", plays: 1_204)
+    let mix = RankedItem(id: 2, rank: 2, title: "Mix", artist: nil, plays: 3)
     let artist = RankedItem(id: 1, rank: 1, title: "A", plays: 1_204, playTime: 3_720_000)
-    let report = ListeningReport(
+    let summary = ListeningSummary(
       totals: PeriodTotals(
         period: .month(year: 2026, month: 3), plays: 1_207, playTime: 3_960_000, artists: 2),
-      playedThrough: .albums(1, times: 2, days: days), albums: [album, mix], artists: [artist],
-      released: [])
-    let lines = report.markdown(timeZone: .gmt, locale: locale)
+      playedThroughWindow: .days(days), playedThroughAlbums: 1, playedThroughTimes: 2,
+      albums: [album, mix], artists: [artist], released: [])
+    let lines = summary.markdown(EnglishSummaryWording(timeZone: .gmt, locale: locale))
       .split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
     #expect(
       lines == [
@@ -90,28 +97,43 @@ struct ReportCommandTests {
         "- Plays: 1,207",
         "- Play time: 1h 6m",
         "- Artists: 2",
-        "- Albums played through in order: 1 album(s), 2 time(s), Mar 2, 2026 to Mar 31, 2026.",
-        "", "## Top albums", "",
-        "| Rank | Album | Artist | Plays | Play Time |",
-        "|---:|---|---|---:|---:|",
-        "| 1 | We \\| They | A | 1,204 | 1h 2m |",
-        "| 2 | Mix | Various Artists | 3 | 4m |",
+        "- Albums played: 1 album(s), 2 time(s), Mar 2, 2026 to Mar 31, 2026.",
+        "", "## Top albums played", "",
+        "| Rank | Album | Artist | Played |",
+        "|---:|---|---|---:|",
+        "| 1 | We \\| They | A | 1,204 |",
+        "| 2 | Mix | Various Artists | 3 |",
         "", "## Top artists", "",
         "| Rank | Artist | Plays | Play Time |",
         "|---:|---|---:|---:|",
         "| 1 | A | 1,204 | 1h 2m |",
-        "", "## Top albums from 2026", "",
-        "No plays.",
+        "", "## Top albums from 2026 played", "",
+        "No albums played.",
       ])
   }
 
   @Test func allTimeHasNoAlbumsOfAYear() {
-    let report = ListeningReport(
+    let summary = ListeningSummary(
       totals: PeriodTotals(period: .allTime, plays: 0, playTime: 0, artists: 0),
-      playedThrough: .noSessions, albums: [], artists: [], released: nil)
-    let markdown = report.markdown(timeZone: .gmt, locale: locale)
+      playedThroughWindow: .noSessions, albums: [], artists: [], released: nil)
+    let markdown = summary.markdown(EnglishSummaryWording(timeZone: .gmt, locale: locale))
     #expect(markdown.hasPrefix("# Listening report, all time"))
     #expect(!markdown.contains("from 2"))
-    #expect(markdown.contains("- Albums played through in order: not known"))
+    #expect(markdown.contains("- Albums played: not known"))
   }
+}
+
+/// A reader with one album and one artist.
+private actor RankingReader: ArchiveReading {
+  func counts() async throws -> ArchiveCounts {
+    ArchiveCounts(artists: 0, songs: 0, albums: 0, plays: 0)
+  }
+  func top(
+    _ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, released: Int?,
+    limit: Int
+  ) async throws -> [RankedItem] {
+    released == nil ? [RankedItem(id: 1, rank: 1, title: "\(subject)", plays: 3)] : []
+  }
+  func playYears() async throws -> [Int] { [2026] }
+  func playsPerYear() async throws -> [YearPlays] { [] }
 }

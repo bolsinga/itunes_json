@@ -21,16 +21,13 @@ final class TopListModel {
   private(set) var failure: String?
 
   private let reader: any ArchiveReading
-  private let history: ListeningHistoryStore
-  /// The runs of the albums of the last history, which a change of the year or the limit uses
-  /// again.
-  @ObservationIgnored private var order: (source: ListeningHistoryStore.Source, order: AlbumOrder)?
+  private let orders: AlbumOrders
   /// The number of the last call of `load`. A call that is not the last does not show its result.
   @ObservationIgnored private var latest = 0
 
   init(reader: any ArchiveReading, history: ListeningHistoryStore) {
     self.reader = reader
-    self.history = history
+    orders = AlbumOrders(history: history)
   }
 
   /// Reads the years and then the items. Returns the selection with a year that has no plays
@@ -56,7 +53,7 @@ final class TopListModel {
           limit: valid.limit)
         days = nil
       } else {
-        let order = try await albumOrder(policy: policy, counts: counts, now: now)
+        let order = try await orders.order(policy: policy, counts: counts, now: now)
         items = try order.mostPlayedThrough(
           in: valid.period, timeZone: policy.timeZone, limit: valid.limit)
         days = try PlayedThroughDays(order: order, period: valid.period, timeZone: policy.timeZone)
@@ -74,23 +71,5 @@ final class TopListModel {
       failure = String(describing: error)
       return selection
     }
-  }
-
-  /// The runs of the albums of the history, found again only for another history.
-  private func albumOrder(policy: ListeningPolicy, counts: ArchiveCounts?, now: Date)
-    async throws -> AlbumOrder
-  {
-    let source = ListeningHistoryStore.Source(policy: policy, counts: counts)
-    if let order, order.source == source { return order.order }
-    let history = try await history.history(policy: policy, counts: counts)
-    let found = await Self.order(of: history, now: now)
-    order = (source, found)
-    return found
-  }
-
-  /// Finds the runs off the main actor.
-  @concurrent
-  private static func order(of history: ListeningHistory, now: Date) async -> AlbumOrder {
-    history.albumOrder(now: now)
   }
 }
