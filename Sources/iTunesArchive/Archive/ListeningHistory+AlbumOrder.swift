@@ -43,7 +43,7 @@ extension ListeningHistory {
   /// is of the same album and follows the last one played, however long the pause. A run is in
   /// order when each song follows the one before on the album, skipping at most
   /// `albumOrderSkip` tracks, and shuffled otherwise. A run in order that plays at least
-  /// `albumOrderWhole` of the album's tracks plays it through.
+  /// `albumOrderWhole` of the album's tracks plays it through, and is kept in `playThroughs`.
   package func albumOrder(now: Date = .now) -> AlbumOrder {
     guard let split = sessionSplit(now: now) else { return AlbumOrder(window: nil) }
     var order = AlbumOrder(
@@ -85,8 +85,13 @@ extension ListeningHistory {
         order.shuffled += 1
         order.shuffledSongs += run.count
       }
-      if whole { order.whole += 1 }
       let item = item(at: album, plays: 0, by: .album)
+      if whole {
+        order.whole += 1
+        order.playThroughs.append(
+          AlbumPlayThrough(
+            album: album, title: item.title, artist: item.artist, start: dates[first]))
+      }
       var runs =
         albumRuns[album]
         ?? AlbumRuns(
