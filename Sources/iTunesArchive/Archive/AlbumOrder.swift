@@ -97,9 +97,20 @@ package struct AlbumOrder: Sendable, Hashable {
     return Array(ranked.prefix(limit))
   }
 
+  /// The days whose plays have times, of the year of `period` in `timeZone` when it is one, or nil
+  /// when there are none.
+  package func days(in period: PlayPeriod, timeZone: TimeZone) throws -> DateInterval? {
+    guard let window else { return nil }
+    guard let year = try period.interval(in: timeZone) else { return window }
+    guard let days = window.intersection(with: year), days.duration > 0 else { return nil }
+    return days
+  }
+
   /// The `limit` albums played through the most times, of the runs that started in `period`, a
-  /// year in `timeZone`. `plays` is the times each was played through. Ties go to the album played
-  /// through latest, then by title, so the order is the same every time. The rank is the position.
+  /// year in `timeZone`. `plays` is the times each was played through. Albums played through the
+  /// same times share a rank, the place of the first of them, so 1, 2, 2, 4. The albums tied with
+  /// the last place are all kept, so the list can be longer than `limit`. Tied albums are listed
+  /// by the one played through latest, then by title, so the order is the same every time.
   package func mostPlayedThrough(in period: PlayPeriod, timeZone: TimeZone, limit: Int) throws
     -> [RankedItem]
   {
@@ -117,10 +128,17 @@ package struct AlbumOrder: Sendable, Hashable {
       ($0.times, $0.run.start, $1.run.title, $1.run.album)
         > ($1.times, $1.run.start, $0.run.title, $0.run.album)
     }
-    return ranked.prefix(max(limit, 0)).enumerated().map { index, item in
-      RankedItem(
-        id: item.run.album, rank: index + 1, title: item.run.title, artist: item.run.artist,
-        plays: item.times)
+    var items = [RankedItem]()
+    for (index, item) in ranked.enumerated() {
+      let tied = items.last.map { $0.plays == item.times } ?? false
+      // Past the limit, only the albums tied with the last one are kept.
+      guard index < limit || (tied && limit > 0) else { break }
+      let rank = tied ? (items.last?.rank ?? index + 1) : index + 1
+      items.append(
+        RankedItem(
+          id: item.run.album, rank: rank, title: item.run.title, artist: item.run.artist,
+          plays: item.times))
     }
+    return items
   }
 }

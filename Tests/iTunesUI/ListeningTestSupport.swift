@@ -41,6 +41,8 @@ actor StubReader: ArchiveReading {
   var histories: [ListeningPolicy: ListeningHistory] = [:]
   var gates: [ListeningPolicy: Gate] = [:]
   var failure: (any Error)?
+  /// The years that `playYears` gives.
+  var years: [Int] = []
   private(set) var asked: [ListeningPolicy] = []
   /// The history of the songs added, with a gate of its own that holds only the next read. A read
   /// gives the history that was set when it was asked for.
@@ -50,6 +52,7 @@ actor StubReader: ArchiveReading {
   private(set) var askedAdditions: [TimeZone] = []
 
   func set(_ history: ListeningHistory, for policy: ListeningPolicy) { histories[policy] = history }
+  func setYears(_ years: [Int]) { self.years = years }
   func hold(_ policy: ListeningPolicy, at gate: Gate) { gates[policy] = gate }
   func setAdditions(_ history: ListeningHistory) { additions = history }
   func holdAdditions(at gate: Gate) { additionsGate = gate }
@@ -62,7 +65,7 @@ actor StubReader: ArchiveReading {
   func top(_ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, limit: Int)
     async throws -> [RankedItem]
   { [] }
-  func playYears() async throws -> [Int] { [] }
+  func playYears() async throws -> [Int] { years }
   func playsPerYear() async throws -> [YearPlays] { [] }
 
   func listeningHistory(policy: ListeningPolicy) async throws -> ListeningHistory {

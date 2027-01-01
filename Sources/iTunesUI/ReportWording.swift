@@ -45,6 +45,14 @@ enum ReportWording {
     }
   }
 
+  /// "Plays", "Play Time" or "Played Through", the choices of what the top list ranks by.
+  static func topMeasure(_ measure: TopMeasure, locale: Locale = .current) -> String {
+    guard let ranking = measure.ranking else {
+      return ReturnsWording.words(OrderWording.name(of: .whole), locale: locale)
+    }
+    return self.measure(ranking, locale: locale)
+  }
+
   /// The name of a month, as "December". A calendar that has no locale names a month "M12".
   static func monthName(_ month: Int, locale: Locale = .current) -> String {
     var calendar = Calendar(identifier: .gregorian)
