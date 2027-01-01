@@ -228,6 +228,43 @@ struct ArchiveStoreTests {
     await store.close()
   }
 
+  @Test func theTotalOfAYearOrAMonthCountsItsPlays() async throws {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = try ArchiveStore(
+      file: try await makeArchive(plays, in: directory), timeZone: .gmt)
+
+    // Big 10 in March, Small 5 in February, Zed 5 in April and Comp 4 in May, of 1 second each.
+    #expect(
+      try await store.plays(in: 2026) == PeriodPlays(year: 2026, plays: 24, playTime: 24_000))
+    #expect(
+      try await store.plays(in: 2026, month: 3)
+        == PeriodPlays(year: 2026, month: 3, plays: 10, playTime: 10_000))
+    #expect(try await store.plays(in: 2026, month: 1).plays == 0)
+    #expect(try await store.plays(in: 2025).plays == 7)
+    var months = 0
+    for month in 1...12 { months += try await store.plays(in: 2026, month: month).plays }
+    #expect(months == 24)
+    await #expect(throws: ArchiveReadError.self) { try await store.plays(in: 2026, month: 13) }
+    await store.close()
+  }
+
+  @Test func aMonthIsInTheTimeZoneOfTheStore() async throws {
+    let directory = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = try await makeArchive(
+      [("t1", [track(id: 1, name: "Late", playCount: 1, playDate: "2026-04-01T03:00:00Z")])],
+      in: directory)
+    // 03:00 on April 1 in UTC is still March 31 in Los Angeles.
+    let utc = try ArchiveStore(file: url, timeZone: .gmt)
+    #expect(try await utc.plays(in: 2026, month: 4).plays == 1)
+    await utc.close()
+    let pacific = try ArchiveStore(file: url, timeZone: Self.pacific)
+    #expect(try await pacific.plays(in: 2026, month: 3).plays == 1)
+    #expect(try await pacific.plays(in: 2026, month: 4).plays == 0)
+    await pacific.close()
+  }
+
   @Test func aYearOnlyCountsItsPlays() async throws {
     let directory = try makeDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
@@ -780,6 +817,10 @@ struct ArchiveStoreTests {
     _ = try await db.query(PlayYears().sql)
     let perYear = try PlaysPerYear(years: 2024...2026)
     _ = try await db.query(perYear.sql, arguments: perYear.arguments)
+    for month in [nil, 3] {
+      let period = try PlaysInPeriod(year: 2026, month: month)
+      _ = try await db.query(period.sql, arguments: period.arguments)
+    }
     _ = try await db.query(SnapshotsPerYear().sql)
     await db.close()
   }

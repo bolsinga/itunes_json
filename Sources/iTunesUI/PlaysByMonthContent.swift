@@ -15,6 +15,8 @@ struct PlaysByMonthContent: View {
   let years: [Int]
   /// The top of the axis, which is the same for every year.
   let busiestMonth: Int
+  /// Every play of the year and of its months in the archive, or nil until they are read.
+  var totals: MonthTotals? = nil
   let failure: String?
   let timeZone: TimeZone
   @Binding var selectedShown: String
@@ -157,6 +159,7 @@ struct PlaysByMonthContent: View {
         .frame(minHeight: 200)
         if year.isEstimated { estimateNote }
         caption(of: year)
+        if let totals { MonthTotalsGrid(totals: totals) }
       } else if failure == nil {
         NoPlaysView(systemImage: "music.note")
       }
@@ -274,6 +277,48 @@ struct PlaysByMonthContent: View {
   }
 }
 
+/// Every play of the year and of each of its months in the archive, with its play time, in four
+/// columns of three months.
+private struct MonthTotalsGrid: View {
+  let totals: MonthTotals
+
+  @Environment(\.locale) private var locale
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text(totals.summary(locale: locale)).font(.callout)
+      LazyVGrid(
+        columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 4),
+        alignment: .leading, spacing: 4
+      ) {
+        ForEach(totals.months, id: \.month) { month in
+          VStack(alignment: .leading, spacing: 0) {
+            Text(ReportWording.shortMonthName(month.month ?? 1, locale: locale))
+              .foregroundStyle(.secondary)
+            Text(month.plays.formatted(.plays.locale(locale)))
+            Text(month.formattedPlayTime(locale: locale)).foregroundStyle(.secondary)
+          }
+          .font(.caption)
+          .monospacedDigit()
+          .accessibilityElement(children: .combine)
+        }
+      }
+      Text(MonthTotals.note(locale: locale)).font(.caption).foregroundStyle(.secondary)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+private func totals(_ plays: [Int], year: Int = 2016) -> MonthTotals {
+  MonthTotals(
+    year: PeriodPlays(
+      year: year, plays: plays.reduce(0, +), playTime: plays.reduce(0, +) * 240_000),
+    months: plays.enumerated().map {
+      PeriodPlays(
+        year: year, month: $0.offset + 1, plays: $0.element, playTime: $0.element * 240_000)
+    })
+}
+
 private func months(_ plays: [Int], year: Int = 2016) -> YearMonths {
   var calendar = Calendar(identifier: .gregorian)
   calendar.timeZone = .gmt
@@ -290,7 +335,9 @@ private func months(_ plays: [Int], year: Int = 2016) -> YearMonths {
 #Preview("A year") {
   PlaysByMonthContent(
     year: months([210, 180, 240, 300, 260, 190, 150, 170, 230, 280, 310, 120]),
-    years: [2015, 2016], busiestMonth: 310, failure: nil, timeZone: .gmt,
+    years: [2015, 2016], busiestMonth: 310,
+    totals: totals([250, 220, 280, 340, 300, 230, 190, 210, 270, 320, 350, 160]), failure: nil,
+    timeZone: .gmt,
     selectedShown: .constant(ByMonthPicker.Shown.year.rawValue), selectedYear: .constant(2016),
     copy: {}, export: {})
 }

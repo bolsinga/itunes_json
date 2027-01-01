@@ -14,9 +14,13 @@ import iTunesArchive
 ///     year.formatted(.markdown())
 struct MonthsMarkdown: FormatStyle, Sendable {
   var locale: Locale
+  /// Every play of the year and its months in the archive, with the play time, added as a second
+  /// table when there are some.
+  var totals: MonthTotals?
 
-  init(locale: Locale = .current) {
+  init(locale: Locale = .current, totals: MonthTotals? = nil) {
     self.locale = locale
+    self.totals = totals
   }
 
   func format(_ year: YearMonths) -> String {
@@ -87,7 +91,48 @@ struct MonthsMarkdown: FormatStyle, Sendable {
       lines.append(
         ReportWording.inNoMonth(dated: year.datedPlays, undated: year.undated, locale: locale))
     }
+    if let totals, totals.year.year == year.year { lines += self.lines(of: totals) }
     return lines.joined(separator: "\n")
+  }
+
+  /// A heading, the total of the year, a table of every play of each month with its play time, and
+  /// what the table counts.
+  private func lines(of totals: MonthTotals) -> [String] {
+    let number = IntegerFormatStyle<Int>.number.locale(locale)
+    var table = MarkdownTable(columns: [
+      .init(
+        words(
+          LocalizedStringResource(
+            "Month", bundle: #bundle, comment: "The heading of the column of the months in a table."
+          ))),
+      .init(
+        words(
+          LocalizedStringResource(
+            "Plays", bundle: #bundle,
+            comment: "The heading of the column of the plays in a table of months.")),
+        alignment: .trailing),
+      .init(
+        words(
+          LocalizedStringResource(
+            "Play Time", bundle: #bundle,
+            comment: "The heading of the column of the play time in a table of months.")),
+        alignment: .trailing),
+    ])
+    for month in totals.months {
+      table.append([
+        ReportWording.monthName(month.month ?? 1, locale: locale), month.plays.formatted(number),
+        month.formattedPlayTime(locale: locale),
+      ])
+    }
+    let heading = words(
+      LocalizedStringResource(
+        "Every play", bundle: #bundle,
+        comment:
+          "The heading of the table of every play of each month of a year in the archive, with its play time."
+      ))
+    return ["", "## \(heading)", "", totals.summary(locale: locale), ""] + table.lines + [
+      "", MonthTotals.note(locale: locale),
+    ]
   }
 
   /// The words of a resource in `locale`.

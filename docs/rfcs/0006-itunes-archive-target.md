@@ -76,6 +76,8 @@ package protocol ArchiveReading: Sendable {
   func top(_ subject: RankingSubject, by measure: RankingMeasure, in period: PlayPeriod, released: Int?, limit: Int) async throws -> [RankedItem]
   func playYears() async throws -> [Int]
   func playsPerYear() async throws -> [YearPlays]
+  /// The plays and play time of a year, or of one month of it.
+  func plays(in year: Int, month: Int?) async throws -> PeriodPlays
   func listeningHistory(policy: ListeningPolicy) async throws -> ListeningHistory
   func additionsHistory(timeZone: TimeZone) async throws -> ListeningHistory
 }
@@ -103,10 +105,11 @@ struct TopPlays: ArchiveQuery { /* subject, period, released, limit */ }
 struct Counts: ArchiveQuery { }
 struct PlayYears: ArchiveQuery { }
 struct PlaysPerYear: ArchiveQuery { /* years, time zone */ }
+struct PlaysInPeriod: ArchiveQuery { /* year, month, time zone */ }
 struct SnapshotsPerYear: ArchiveQuery { }
 ```
 
-`Counts`, `TopPlays`, `PlayYears`, `PlaysPerYear` and `SnapshotsPerYear` are built. A new report is a new type with its SQL, its arguments and its decoder, and one method on `ArchiveStore` and `ArchiveReading`. The query types are internal: the other targets get reports from the store and do not add their own. `listeningHistory(policy:)` (RFC 0008) is the exception to one statement for a question: it reads five in one transaction (`Database.queries`) and makes columns from the rows, and a reader that has no plays gets an empty history from a default. `additionsHistory(timeZone:)` (RFC 0008, Step 7) is the same: `AdditionsHistoryQuery` reads four statements in one transaction and makes a history of the songs added, and a reader that has none gets an empty one.
+`Counts`, `TopPlays`, `PlayYears`, `PlaysPerYear`, `PlaysInPeriod` and `SnapshotsPerYear` are built. A new report is a new type with its SQL, its arguments and its decoder, and one method on `ArchiveStore` and `ArchiveReading`. The query types are internal: the other targets get reports from the store and do not add their own. `listeningHistory(policy:)` (RFC 0008) is the exception to one statement for a question: it reads five in one transaction (`Database.queries`) and makes columns from the rows, and a reader that has no plays gets an empty history from a default. `additionsHistory(timeZone:)` (RFC 0008, Step 7) is the same: `AdditionsHistoryQuery` reads four statements in one transaction and makes a history of the songs added, and a reader that has none gets an empty one.
 
 **Maintaining.** The write side does not know where snapshots come from:
 

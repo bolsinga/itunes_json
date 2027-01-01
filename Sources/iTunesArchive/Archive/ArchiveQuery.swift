@@ -32,6 +32,21 @@ extension ArchiveQuery {
     return (start.formatted(style), end.formatted(style))
   }
 
+  /// The half-open range of `plays.date` of a month, 1 to 12, of a year in a time zone, as for a
+  /// year.
+  package static func range(ofMonth month: Int, in year: Int, timeZone: TimeZone) throws -> (
+    lower: String, upper: String
+  ) {
+    guard (1...12).contains(month) else { throw ArchiveReadError.invalidMonth(month) }
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = timeZone
+    guard let start = calendar.date(from: DateComponents(year: year, month: month)),
+      let end = calendar.date(byAdding: .month, value: 1, to: start)
+    else { throw ArchiveReadError.invalidYear(year) }
+    let style = Date.ISO8601FormatStyle(timeZone: .gmt)
+    return (start.formatted(style), end.formatted(style))
+  }
+
   /// The songs that count: not the old songs that a successor replaced. The fold already writes a
   /// carried play under the successor, so counting the old song too would count it twice. Songs
   /// that Music no longer has count, because the archive keeps what it has seen.
