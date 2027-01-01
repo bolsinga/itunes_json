@@ -8,40 +8,41 @@
 import Foundation
 
 /// A Markdown table, from columns and rows of cells that are already formatted. A `|` in a cell is
-/// escaped, so a name with one does not split its row.
+/// escaped, so a name with one does not split its row. The window's reports and `tunes report`
+/// share it.
 ///
 ///     var table = MarkdownTable(columns: [.init("Year"), .init("Songs", alignment: .trailing)])
 ///     table.append(["2004", "1,204"])
 ///     lines += table.lines
-struct MarkdownTable {
-  enum Alignment {
+package struct MarkdownTable {
+  package enum Alignment {
     case leading
     case trailing
   }
 
-  struct Column {
-    var title: String
-    var alignment: Alignment
+  package struct Column {
+    package var title: String
+    package var alignment: Alignment
 
-    init(_ title: String, alignment: Alignment = .leading) {
+    package init(_ title: String, alignment: Alignment = .leading) {
       self.title = title
       self.alignment = alignment
     }
   }
 
-  var columns: [Column]
-  private(set) var rows: [[String]] = []
+  package var columns: [Column]
+  package private(set) var rows: [[String]] = []
 
-  init(columns: [Column]) {
+  package init(columns: [Column]) {
     self.columns = columns
   }
 
-  mutating func append(_ cells: [String]) {
+  package mutating func append(_ cells: [String]) {
     rows.append(cells)
   }
 
   /// The heading, the line of the alignments, and a line for each row.
-  var lines: [String] {
+  package var lines: [String] {
     [Self.line(columns.map(\.title))]
       + [
         "|"

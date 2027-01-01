@@ -11,7 +11,7 @@ struct TopPlays: ArchiveQuery {
   let subject: RankingSubject
   let measure: RankingMeasure
   let limit: Int
-  /// The range of `plays.date` of a year.
+  /// The range of `plays.date` of a year or a month.
   private let range: (lower: String, upper: String)?
   /// The year of the songs whose plays count, or nil for every song. It is the song's Year in
   /// Music, `songs.year`.
@@ -25,12 +25,7 @@ struct TopPlays: ArchiveQuery {
     self.measure = measure
     self.released = released
     self.limit = max(limit, 0)
-    switch period {
-    case .allTime:
-      range = nil
-    case .year(let year):
-      range = try Self.range(of: year, in: timeZone)
-    }
+    range = try Self.range(of: period, in: timeZone)
   }
 
   var sql: String {

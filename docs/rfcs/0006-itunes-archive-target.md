@@ -59,6 +59,7 @@ package enum RankingMeasure: String, Sendable, CaseIterable, Codable { case play
 package enum PlayPeriod: Sendable, Hashable {
   case allTime
   case year(Int)             // a calendar year in the machine's time zone
+  case month(year: Int, month: Int)  // a month, 1 to 12, of a calendar year, for `tunes report`
 }
 
 package struct RankedItem: Sendable, Hashable, Identifiable {
@@ -106,10 +107,11 @@ struct Counts: ArchiveQuery { }
 struct PlayYears: ArchiveQuery { }
 struct PlaysPerYear: ArchiveQuery { /* years, time zone */ }
 struct PlaysInPeriod: ArchiveQuery { /* year, month, time zone */ }
+struct TotalsInPeriod: ArchiveQuery { /* period, time zone */ }
 struct SnapshotsPerYear: ArchiveQuery { }
 ```
 
-`Counts`, `TopPlays`, `PlayYears`, `PlaysPerYear`, `PlaysInPeriod` and `SnapshotsPerYear` are built. A new report is a new type with its SQL, its arguments and its decoder, and one method on `ArchiveStore` and `ArchiveReading`. The query types are internal: the other targets get reports from the store and do not add their own. `listeningHistory(policy:)` (RFC 0008) is the exception to one statement for a question: it reads five in one transaction (`Database.queries`) and makes columns from the rows, and a reader that has no plays gets an empty history from a default. `additionsHistory(timeZone:)` (RFC 0008, Step 7) is the same: `AdditionsHistoryQuery` reads four statements in one transaction and makes a history of the songs added, and a reader that has none gets an empty one.
+`Counts`, `TopPlays`, `PlayYears`, `PlaysPerYear`, `PlaysInPeriod`, `TotalsInPeriod` and `SnapshotsPerYear` are built. `TotalsInPeriod` gives a `PeriodTotals`: the plays, play time and artists (of the songs, as a ranking of artists counts them) of all time, a year or a month. Only `tunes report` asks for it, so `totals(in:)` is on `ArchiveStore` and not on `ArchiveReading`. `MarkdownTable` is in this target too, so the window's reports and `tunes report` make the same tables. A new report is a new type with its SQL, its arguments and its decoder, and one method on `ArchiveStore` and `ArchiveReading`. The query types are internal: the other targets get reports from the store and do not add their own. `listeningHistory(policy:)` (RFC 0008) is the exception to one statement for a question: it reads five in one transaction (`Database.queries`) and makes columns from the rows, and a reader that has no plays gets an empty history from a default. `additionsHistory(timeZone:)` (RFC 0008, Step 7) is the same: `AdditionsHistoryQuery` reads four statements in one transaction and makes a history of the songs added, and a reader that has none gets an empty one.
 
 **Maintaining.** The write side does not know where snapshots come from:
 

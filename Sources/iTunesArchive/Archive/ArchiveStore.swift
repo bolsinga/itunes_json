@@ -126,6 +126,11 @@ package actor ArchiveStore: ArchiveReading {
     try await run(PlaysInPeriod(year: year, month: month, timeZone: timeZone))
   }
 
+  /// The plays, play time and artists of all time, a year or a month, in the store's time zone.
+  package func totals(in period: PlayPeriod) async throws -> PeriodTotals {
+    try await run(TotalsInPeriod(period: period, timeZone: timeZone))
+  }
+
   /// The years are the years of the plays and of the snapshots, read first, so a play added
   /// between the reads is left out until the next question.
   package func playsPerYear() async throws -> [YearPlays] {
