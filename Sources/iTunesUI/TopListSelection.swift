@@ -8,35 +8,37 @@
 import Foundation
 import iTunesArchive
 
-/// What the top list shows: a subject, a period and how many. It is built from what `@SceneStorage`
-/// keeps, so any value can be one that no longer fits.
+/// What the top list shows: a subject, what it is ranked by, a period and how many. It is built
+/// from what `@SceneStorage` keeps, so any value can be one that no longer fits.
 struct TopListSelection: Hashable, Sendable {
   static let limits = [10, 25, 50, 100]
   static let defaultLimit = 25
 
   var subject: RankingSubject
-  var measure: RankingMeasure
+  /// Only albums are ranked by the times they were played through.
+  var measure: TopMeasure
   /// 0 is all time, and any other value is a year.
   var year: Int
   var limit: Int
 
+  /// A measure that the subject cannot be ranked by is plays.
   init(
-    subject: RankingSubject, measure: RankingMeasure = .plays, year: Int, limit: Int
+    subject: RankingSubject, measure: TopMeasure = .plays, year: Int, limit: Int
   ) {
     self.subject = subject
-    self.measure = measure
+    self.measure = TopMeasure.measures(of: subject).contains(measure) ? measure : .plays
     self.year = year
     self.limit = limit
   }
 
   /// The stored values. A subject or measure that is not one, and a limit that is not offered, are
-  /// replaced.
+  /// replaced. A measure stored as `RankingMeasure`'s raw value is the same one.
   init(
-    subject: String, measure: String = RankingMeasure.plays.rawValue, year: Int, limit: Int
+    subject: String, measure: String = TopMeasure.plays.rawValue, year: Int, limit: Int
   ) {
     self.init(
       subject: RankingSubject(rawValue: subject) ?? .artist,
-      measure: RankingMeasure(rawValue: measure) ?? .plays, year: max(year, 0),
+      measure: TopMeasure(rawValue: measure) ?? .plays, year: max(year, 0),
       limit: Self.limits.contains(limit) ? limit : Self.defaultLimit)
   }
 
@@ -57,12 +59,27 @@ struct TopListSelection: Hashable, Sendable {
     return options.sorted(by: >)
   }
 
-  /// For example "Top 25 artists of 2024", "Top 10 songs of all time", or "Top 10 songs by play time
-  /// of 2024", in the words of `locale`.
+  /// For example "Top 25 artists of 2024", "Top 10 songs of all time", "Top 10 songs by play time
+  /// of 2024", or "Top 10 albums played through of 2024", in the words of `locale`.
   func title(locale: Locale = .current) -> String {
     let year = String(year)
     let allTime = self.year == 0
-    return switch (subject, measure, allTime) {
+    guard let ranking = measure.ranking else {
+      return allTime
+        ? String(
+          localized: LocalizedStringResource(
+            "Top \(limit) albums played through of all time", locale: locale, bundle: #bundle,
+            comment:
+              "The title of a list of the albums played through in order the most times, of all time. The variable is how many are in the list."
+          ))
+        : String(
+          localized: LocalizedStringResource(
+            "Top \(limit) albums played through of \(year)", locale: locale, bundle: #bundle,
+            comment:
+              "The title of a list of the albums played through in order the most times, of a year. The first variable is how many are in the list; the second is a year."
+          ))
+    }
+    return switch (subject, ranking, allTime) {
     case (.artist, .plays, true):
       String(
         localized: LocalizedStringResource(

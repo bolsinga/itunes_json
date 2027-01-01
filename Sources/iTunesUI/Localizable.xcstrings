@@ -1337,6 +1337,17 @@
         }
       }
     },
+    "%lld. %@ (played through %@)" : {
+      "comment" : "A line of a list of the albums played through the most. The variables are the place, the album and its artist, and the times it was played through, such as 3 times.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld. %2$@ (played through %3$@)"
+          }
+        }
+      }
+    },
     "%lld. %@, %@" : {
       "comment" : "What VoiceOver reads for a row of an album. The first variable is its place; the second is the album; the third is its artist.",
       "localizations" : {
@@ -1590,6 +1601,9 @@
     },
     "Albums played %@" : {
       "comment" : "The title of which albums are gone back to. The variable is a range of months, such as Jan 2020 – Jun 2022."
+    },
+    "Albums played through in order, from the plays with times, %@." : {
+      "comment" : "What a list of the albums played through covers. The variable is a range of days, such as Jan 1 – Dec 24, 2026."
     },
     "Albums played through most often: a run in order of at least %@ of the album’s tracks." : {
       "comment" : "Over the list of albums played from start to end. The variable is a percentage, such as 80%."
@@ -2541,6 +2555,9 @@
     "No plays have their times: in the history that is shown, the snapshots are too far apart and too many of the plays between them have no time." : {
       "comment" : "Why the sessions are empty."
     },
+    "No plays of %@ have times, so the order they were played in is not known." : {
+      "comment" : "Why there is no list of the albums played through in a year. The variable is the year."
+    },
     "No plays." : {
       "comment" : "What a year says when nothing was played on the date."
     },
@@ -3461,6 +3478,9 @@
     "Today" : {
       "comment" : "A choice that the latest days end today."
     },
+    "Too few plays have times to know the order they were played in." : {
+      "comment" : "Why there is no list of the albums played through: too few plays have a time of their own."
+    },
     "Top" : {
       "comment" : "The label of the picker of how many albums are shown.\nThe label of the picker of how many are shown.\nThe label of the picker of how many artists or albums are shown.\nThe label of the picker of how many of each list are shown.\nThe label of the picker of how many pairs of artists or albums are shown.\nThe name of the report of the most played."
     },
@@ -3491,6 +3511,20 @@
     },
     "Top %lld albums of all time" : {
       "comment" : "The title of a list of the most played albums of all time. The variable is how many are in the list."
+    },
+    "Top %lld albums played through of %@" : {
+      "comment" : "The title of a list of the albums played through in order the most times, of a year. The first variable is how many are in the list; the second is a year.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Top %1$lld albums played through of %2$@"
+          }
+        }
+      }
+    },
+    "Top %lld albums played through of all time" : {
+      "comment" : "The title of a list of the albums played through in order the most times, of all time. The variable is how many are in the list."
     },
     "Top %lld artists by play time of %@" : {
       "comment" : "The title of a list of the most played artists by how long they were played of a year. The first variable is how many are in the list; the second is a year.",

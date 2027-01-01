@@ -46,7 +46,27 @@ struct TopListSelectionTests {
     #expect(
       TopListSelection(subject: "song", measure: "minutes", year: 0, limit: 25).measure == .plays)
     #expect(
-      TopListSelection(subject: "song", measure: "time", year: 0, limit: 25).measure == .playTime)
+      TopListSelection(subject: "song", measure: "time", year: 0, limit: 25).measure == .time)
+  }
+
+  @Test func onlyAlbumsAreRankedByThrough() {
+    #expect(
+      TopListSelection(subject: "album", measure: "through", year: 0, limit: 25).measure == .through
+    )
+    #expect(
+      TopListSelection(subject: "song", measure: "through", year: 0, limit: 25).measure == .plays)
+    #expect(
+      TopListSelection(subject: .artist, measure: .through, year: 0, limit: 25).measure == .plays)
+  }
+
+  @Test func theTitleNamesTheAlbumsPlayedThrough() {
+    let english = Locale(identifier: "en_US")
+    #expect(
+      TopListSelection(subject: .album, measure: .through, year: 0, limit: 10).title(
+        locale: english) == "Top 10 albums played through of all time")
+    #expect(
+      TopListSelection(subject: .album, measure: .through, year: 2026, limit: 25).title(
+        locale: english) == "Top 25 albums played through of 2026")
   }
 
   @Test func storedValuesThatFitAreKept() {
@@ -75,8 +95,10 @@ struct TopListSelectionTests {
 struct TopListModelTests {
   @Test func loadsTheItemsAndTheYears() async {
     let reader = RecordingReader(years: [2023, 2024])
-    let model = TopListModel(reader: reader)
-    let valid = await model.load(TopListSelection(subject: .album, year: 2024, limit: 10))
+    let model = TopListModel(reader: reader, history: ListeningHistoryStore(reader: reader))
+    let valid = await model.load(
+      TopListSelection(subject: .album, year: 2024, limit: 10), policy: .all(timeZone: .gmt),
+      counts: nil)
     #expect(valid.year == 2024)
     #expect(model.years == [2023, 2024])
     #expect(model.items.count == 1)
@@ -88,16 +110,19 @@ struct TopListModelTests {
 
   @Test func theMeasureIsAskedFor() async {
     let reader = RecordingReader(years: [])
-    let model = TopListModel(reader: reader)
+    let model = TopListModel(reader: reader, history: ListeningHistoryStore(reader: reader))
     await model.load(
-      TopListSelection(subject: .song, measure: .playTime, year: 0, limit: 25))
+      TopListSelection(subject: .song, measure: .time, year: 0, limit: 25),
+      policy: .all(timeZone: .gmt), counts: nil)
     #expect(reader.asked[0].3 == .playTime)
   }
 
   @Test func aRestoredYearWithNoPlaysIsAskedForAsAllTime() async {
     let reader = RecordingReader(years: [2024])
-    let model = TopListModel(reader: reader)
-    let valid = await model.load(TopListSelection(subject: .song, year: 1999, limit: 25))
+    let model = TopListModel(reader: reader, history: ListeningHistoryStore(reader: reader))
+    let valid = await model.load(
+      TopListSelection(subject: .song, year: 1999, limit: 25), policy: .all(timeZone: .gmt),
+      counts: nil)
     #expect(valid.year == 0)
     #expect(reader.asked[0].1 == .allTime)
   }
@@ -105,8 +130,10 @@ struct TopListModelTests {
   @Test func aFailureIsShownAndKeepsNoItems() async {
     let reader = RecordingReader(years: [])
     reader.failure = ArchiveReadError.interruptedUpdate(path: "/tmp/none.db")
-    let model = TopListModel(reader: reader)
-    await model.load(TopListSelection(subject: .artist, year: 0, limit: 25))
+    let model = TopListModel(reader: reader, history: ListeningHistoryStore(reader: reader))
+    await model.load(
+      TopListSelection(subject: .artist, year: 0, limit: 25), policy: .all(timeZone: .gmt),
+      counts: nil)
     #expect(model.failure?.contains("middle of an update") == true)
     #expect(model.items.isEmpty)
   }
@@ -133,5 +160,98 @@ struct PlaysPerYearModelTests {
     await model.load()
     #expect(model.failure == nil)
     #expect(model.years.count == 1)
+  }
+}
+
+/// January 2, 2022.
+private let firstDay = Date(timeIntervalSince1970: 1_641_081_600)
+
+/// The albums played through, which the listening history gives.
+@MainActor
+struct TopListPlayedThroughTests {
+  private let policy = ListeningPolicy(timeZone: .gmt, sinceYear: 2015)
+  private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+  /// Daily snapshots through March 2022, and an album of 6 tracks played in order each morning and
+  /// evening for 60 days.
+  private func history() -> ListeningHistory {
+    let snapshots = (-1..<89).map { firstDay.addingTimeInterval(Double($0) * 86_400) }
+    var builder = ListeningHistory.Builder(
+      policy: policy,
+      songs: (1...6).map {
+        ListeningHistory.Song(
+          id: "\($0)", name: "S\($0)", duration: 200_000, artist: 0, album: 0, disc: 1, track: $0)
+      },
+      albums: [ListeningHistory.Album(name: "A", owner: 0, compilation: false, trackCount: 6)],
+      artists: ["Artist"], snapshotDates: snapshots)
+    for day in 0..<60 {
+      for hour in [9, 21] {
+        for song in 0..<6 {
+          // Gaps of 3 to 33 seconds inside a session.
+          let offset = Double(song) * 200 + Double(song * (3 + (day + song) % 31))
+          builder.append(
+            date: firstDay.addingTimeInterval(
+              Double(day) * 86_400 + Double(hour) * 3_600 + Double(day % 7) * 300 + offset),
+            song: song, plays: 1, snapshot: snapshots.count - 1)
+        }
+      }
+    }
+    return builder.finish()
+  }
+
+  private func model(years: [Int]) async -> (TopListModel, StubReader) {
+    let reader = StubReader()
+    await reader.set(history(), for: policy)
+    await reader.setYears(years)
+    return (TopListModel(reader: reader, history: ListeningHistoryStore(reader: reader)), reader)
+  }
+
+  @Test func theAlbumsPlayedThroughComeFromTheHistory() async throws {
+    let (model, reader) = await model(years: [2022])
+    let selection = TopListSelection(subject: .album, measure: .through, year: 0, limit: 10)
+    await model.load(selection, policy: policy, counts: nil, now: now)
+    #expect(model.failure == nil)
+    #expect(model.items.map(\.title) == ["A"])
+    #expect(model.items.first?.plays == 120 && model.items.first?.artist == "Artist")
+    guard case .days(let days) = try #require(model.playedThroughDays) else {
+      Issue.record("The days are not shown.")
+      return
+    }
+    #expect(days.start >= firstDay.addingTimeInterval(-86_400))
+    #expect(await reader.asked == [policy])
+  }
+
+  @Test func aYearWithNoPlaysWithTimesSaysSo() async {
+    let (model, _) = await model(years: [2021, 2022])
+    let selection = TopListSelection(subject: .album, measure: .through, year: 2021, limit: 10)
+    let valid = await model.load(selection, policy: policy, counts: nil, now: now)
+    #expect(valid.year == 2021)
+    #expect(model.items.isEmpty)
+    #expect(model.playedThroughDays == .noneIn(year: 2021))
+  }
+
+  @Test func theOtherMeasuresShowNoDays() async {
+    let (model, _) = await model(years: [2022])
+    await model.load(
+      TopListSelection(subject: .album, measure: .through, year: 0, limit: 10), policy: policy,
+      counts: nil, now: now)
+    await model.load(
+      TopListSelection(subject: .album, year: 0, limit: 10), policy: policy, counts: nil, now: now)
+    #expect(model.playedThroughDays == nil)
+  }
+
+  @Test func theDaysSayWhatTheListCovers() {
+    let english = Locale(identifier: "en_US")
+    let days = DateInterval(start: firstDay, duration: 3 * 86_400)
+    #expect(
+      PlayedThroughDays.days(days).text(timeZone: .gmt, locale: english)
+        == "Albums played through in order, from the plays with times, Jan 2\u{2009}–\u{2009}4, 2022."
+    )
+    #expect(
+      PlayedThroughDays.noneIn(year: 2015).text(timeZone: .gmt, locale: english)
+        == "No plays of 2015 have times, so the order they were played in is not known.")
+    #expect(
+      PlayedThroughDays.noSessions.text(timeZone: .gmt, locale: english)
+        == "Too few plays have times to know the order they were played in.")
   }
 }

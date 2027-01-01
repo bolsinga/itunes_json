@@ -36,7 +36,7 @@ struct TopCommand: AsyncParsableCommand {
 
   func validate() throws {
     guard limit > 0 else { throw ValidationError("The limit must be more than 0.") }
-    guard by != .through || subject == .album else {
+    guard TopMeasure.measures(of: subject).contains(by) else {
       throw ValidationError("Only albums can be ranked by through.")
     }
   }
@@ -70,14 +70,12 @@ struct TopCommand: AsyncParsableCommand {
     of order: AlbumOrder, in period: PlayPeriod, timeZone: TimeZone, limit: Int,
     locale: Locale = .current
   ) throws -> [String] {
-    guard var window = order.window, order.split else {
+    guard order.window != nil, order.split else {
       return ["No sessions: too few plays have times to know the order they were played in."]
     }
-    if case .year(let number) = period, let year = try period.interval(in: timeZone) {
-      guard let days = window.intersection(with: year), days.duration > 0 else {
-        return ["No plays with times in \(number), so the order they were played in is not known."]
-      }
-      window = days
+    guard let window = try order.days(in: period, timeZone: timeZone) else {
+      let year = if case .year(let year) = period { String(year) } else { "the history" }
+      return ["No plays with times in \(year), so the order they were played in is not known."]
     }
     var style = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale)
     style.timeZone = timeZone
@@ -90,22 +88,5 @@ struct TopCommand: AsyncParsableCommand {
   }
 }
 
-/// What `top` ranks by: a measure of the archive's plays, or the times an album was played through
-/// in order (RFC 0008, Step 6).
-enum TopMeasure: String, CaseIterable, ExpressibleByArgument {
-  case plays
-  case time
-  case through
-
-  /// The measure of the archive's ranking, or nil for `through`, which the listening history
-  /// counts.
-  var ranking: RankingMeasure? {
-    switch self {
-    case .plays: .plays
-    case .time: .playTime
-    case .through: nil
-    }
-  }
-}
-
+extension TopMeasure: ExpressibleByArgument {}
 extension RankingSubject: ExpressibleByArgument {}

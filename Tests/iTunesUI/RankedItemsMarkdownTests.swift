@@ -33,6 +33,26 @@ struct RankedItemsMarkdownTests {
         """)
   }
 
+  @Test func theAlbumsPlayedThroughHaveTheirTimesAndANote() {
+    let items = [
+      RankedItem(id: 1, rank: 1, title: "Album", artist: "Artist", plays: 3),
+      RankedItem(id: 2, rank: 2, title: "Mix", plays: 1),
+    ]
+    #expect(
+      items.formatted(
+        .markdown(
+          title: "Top 10 albums played through of 2026", note: "Some days.", playedThrough: true,
+          locale: english))
+          == """
+          # Top 10 albums played through of 2026
+
+          Some days.
+
+          1. Album, Artist (played through 3 times)
+          2. Mix (played through 1 time)
+          """)
+  }
+
   @Test func anArtistHasOnlyItsName() {
     let items = [RankedItem(id: 1, rank: 1, title: "Artist", plays: 3, playTime: 360_000_000)]
     #expect(
@@ -42,7 +62,7 @@ struct RankedItemsMarkdownTests {
 
   @Test func theTitleNamesATimeRanking() {
     #expect(
-      TopListSelection(subject: .song, measure: .playTime, year: 2024, limit: 10).title(
+      TopListSelection(subject: .song, measure: .time, year: 2024, limit: 10).title(
         locale: Locale(identifier: "en_US"))
         == "Top 10 songs by play time of 2024")
   }

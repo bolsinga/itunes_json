@@ -138,12 +138,34 @@ struct ListeningAlbumOrderTests {
         run(4, "E", 400),
       ])
     let ranked = try order.mostPlayedThrough(in: .allTime, timeZone: .gmt, limit: 4)
-    // B twice; then the latest, E; C and D tie on the latest, so by title; A is past the limit.
-    #expect(ranked.map(\.title) == ["B", "E", "C", "D"])
-    #expect(ranked.map(\.rank) == [1, 2, 3, 4])
-    #expect(ranked.map(\.plays) == [2, 1, 1, 1])
+    // B twice; then the latest, E; C and D tie on the latest, so by title; then A, which is past
+    // the limit but tied with the last place. The four played through once share rank 2.
+    #expect(ranked.map(\.title) == ["B", "E", "C", "D", "A"])
+    #expect(ranked.map(\.rank) == [1, 2, 2, 2, 2])
+    #expect(ranked.map(\.plays) == [2, 1, 1, 1, 1])
     let year = try order.mostPlayedThrough(in: .year(2022), timeZone: .gmt, limit: 10)
     #expect(year.map(\.title) == ["B", "C", "D", "A"])
+    #expect(year.map(\.rank) == [1, 2, 2, 2])
+  }
+
+  @Test func aListStopsAtTheLimitWhenTheLastPlaceIsNotTied() throws {
+    func run(_ album: Int, _ days: Double) -> AlbumPlayThrough {
+      AlbumPlayThrough(
+        album: album, title: "\(album)", artist: nil, start: start.addingTimeInterval(days * 86_400)
+      )
+    }
+    // Album 0 three times, album 1 twice, albums 2 and 3 once.
+    let order = AlbumOrder(
+      window: nil,
+      playThroughs: [
+        run(0, 1), run(0, 2), run(0, 3), run(1, 4), run(1, 5), run(2, 6), run(3, 7),
+      ])
+    let two = try order.mostPlayedThrough(in: .allTime, timeZone: .gmt, limit: 2)
+    #expect(two.map(\.title) == ["0", "1"] && two.map(\.rank) == [1, 2])
+    // The third place is tied with the fourth, so both are kept.
+    let three = try order.mostPlayedThrough(in: .allTime, timeZone: .gmt, limit: 3)
+    #expect(three.map(\.title) == ["0", "1", "3", "2"] && three.map(\.rank) == [1, 2, 3, 3])
+    #expect(try order.mostPlayedThrough(in: .allTime, timeZone: .gmt, limit: 0).isEmpty)
   }
 
   @Test func theListsRankByKind() {

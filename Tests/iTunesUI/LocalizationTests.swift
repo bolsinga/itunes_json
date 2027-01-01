@@ -58,7 +58,7 @@ struct LocalizationTests {
   }
 
   @Test func theTopTitleHasItsSubjectMeasureAndPeriod() {
-    let title = TopListSelection(subject: .album, measure: .playTime, year: 0, limit: 10)
+    let title = TopListSelection(subject: .album, measure: .time, year: 0, limit: 10)
       .title(locale: english)
     #expect(title == "Top 10 albums by play time of all time")
   }
