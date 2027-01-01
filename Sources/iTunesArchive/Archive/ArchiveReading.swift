@@ -21,6 +21,8 @@ package protocol ArchiveReading: Sendable {
   /// The plays, play time and snapshots of each year from the first play or snapshot to the last,
   /// oldest first. A year with none is 0.
   func playsPerYear() async throws -> [YearPlays]
+  /// The plays and play time of a year, or of one month, 1 to 12, of it.
+  func plays(in year: Int, month: Int?) async throws -> PeriodPlays
   /// The plays that the policy gives, as the columns that the analyses of RFC 0008 read. They are
   /// read in one transaction, so they are one state of the archive.
   func listeningHistory(policy: ListeningPolicy) async throws -> ListeningHistory
@@ -40,6 +42,11 @@ extension ArchiveReading {
   /// No plays, for a reader that has none.
   package func listeningHistory(policy: ListeningPolicy) async throws -> ListeningHistory {
     ListeningHistory(policy: policy)
+  }
+
+  /// No plays, for a reader that has none.
+  package func plays(in year: Int, month: Int?) async throws -> PeriodPlays {
+    PeriodPlays(year: year, month: month, plays: 0, playTime: 0)
   }
 
   /// No songs, for a reader that has none.
