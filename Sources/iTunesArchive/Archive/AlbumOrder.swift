@@ -103,18 +103,12 @@ package struct AlbumOrder: Sendable, Hashable {
   package func mostPlayedThrough(in period: PlayPeriod, timeZone: TimeZone, limit: Int) throws
     -> [RankedItem]
   {
-    let runs: [AlbumPlayThrough]
-    switch period {
-    case .allTime:
-      runs = playThroughs
-    case .year(let year):
-      var calendar = Calendar(identifier: .gregorian)
-      calendar.timeZone = timeZone
-      guard let start = calendar.date(from: DateComponents(year: year)),
-        let end = calendar.date(byAdding: .year, value: 1, to: start)
-      else { throw ArchiveReadError.invalidYear(year) }
-      runs = playThroughs.filter { $0.start >= start && $0.start < end }
-    }
+    let runs =
+      if let year = try period.interval(in: timeZone) {
+        playThroughs.filter { $0.start >= year.start && $0.start < year.end }
+      } else {
+        playThroughs
+      }
     let byAlbum = Dictionary(grouping: runs, by: \.album)
     let ranked = byAlbum.compactMap { album, runs -> (run: AlbumPlayThrough, times: Int)? in
       guard let latest = runs.max(by: { $0.start < $1.start }) else { return nil }
