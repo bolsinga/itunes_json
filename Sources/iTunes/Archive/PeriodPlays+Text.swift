@@ -10,7 +10,7 @@ import iTunesArchive
 
 extension PeriodPlays {
   /// The year, or the month and the year, the plays and the play time. For example
-  /// "March 2026: 120 play(s), 7h 0m". The command line is English, so the month is too.
+  /// "March 2026: 120 play(s), 7h 2m". The command line is English, so the month is too.
   func text(locale: Locale = .current) -> String {
     var period = String(year)
     if let month {
