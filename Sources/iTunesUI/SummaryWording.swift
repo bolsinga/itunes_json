@@ -185,7 +185,9 @@ struct SummaryWording: ListeningSummaryWording {
 
   func number(_ value: Int) -> String { value.formatted(.number.locale(locale)) }
 
+  /// In days, hours and minutes, such as "33 days, 8 hr, 9 min", since a year's plays run to
+  /// hundreds of hours.
   func duration(milliseconds: Int) -> String {
-    PlayTime.format(milliseconds: milliseconds, locale: locale)
+    milliseconds.formatted(.playTime.locale(locale))
   }
 }

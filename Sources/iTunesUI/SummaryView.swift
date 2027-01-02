@@ -164,7 +164,7 @@ struct SummaryContent: View {
       }
       // An album and an artist can have the same id, and the sections share one list, so a row is
       // known by all of its values.
-      ForEach(items, id: \.self) { RankedItemRow(item: $0, measure: measure) }
+      ForEach(items, id: \.self) { RankedItemRow(item: $0, measure: measure, inDays: true) }
     } header: {
       Text(title)
     }

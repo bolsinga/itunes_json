@@ -13,6 +13,9 @@ import iTunesArchive
 struct RankedItemRow: View {
   let item: RankedItem
   let measure: TopMeasure
+  /// Whether the play time is in days, hours and minutes, as the Summary report has it, and not
+  /// in hours and minutes.
+  var inDays = false
 
   @Environment(\.locale) private var locale
 
@@ -30,7 +33,10 @@ struct RankedItemRow: View {
       Spacer()
       VStack(alignment: .trailing) {
         let plays = Text(item.plays.formatted(.number.locale(locale)))
-        let time = Text(item.formattedPlayTime(locale: locale))
+        let time = Text(
+          inDays
+            ? item.playTime.formatted(.playTime.locale(locale))
+            : item.formattedPlayTime(locale: locale))
         switch measure {
         case .through:
           // The times the album was played through. Its songs' play time is not read.

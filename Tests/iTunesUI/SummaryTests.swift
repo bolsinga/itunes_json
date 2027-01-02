@@ -75,7 +75,7 @@ struct SummaryWordingTests {
       .split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
     #expect(lines[0] == "# Summary of March 2026")
     #expect(lines[2] == "- 1,207 plays")
-    #expect(lines[3] == "- Play time: 1h 6m")
+    #expect(lines[3] == "- Play time: 1 hr, 6 min")
     #expect(lines[4] == "- 1 artist")
     let days = "Mar 2\u{2009}–\u{2009}31, 2026"
     #expect(lines[5] == "- Albums played: 1 album, 2 times, \(days)")
@@ -98,6 +98,20 @@ struct SummaryWordingTests {
     #expect(
       SummaryWording(timeZone: .gmt, locale: Locale(identifier: "fr_FR")).monthName(3, of: 2026)
         == "mars 2026")
+  }
+
+  @Test func aPlayTimeIsInDaysHoursAndMinutes() {
+    let wording = SummaryWording(timeZone: .gmt, locale: locale)
+    // 800 hours and 9 minutes.
+    #expect(wording.duration(milliseconds: 2_880_540_000) == "33 days, 8 hr, 9 min")
+    #expect(wording.duration(milliseconds: 11_280_000) == "3 hr, 8 min")
+    #expect(wording.duration(milliseconds: 86_400_000) == "1 day")
+    #expect(
+      wording.playTime(milliseconds: 2_880_540_000) == "Play time: 33 days, 8 hr, 9 min")
+    // In the words of the locale, whose spaces may not be plain ones.
+    let french = SummaryWording(timeZone: .gmt, locale: Locale(identifier: "fr_FR"))
+      .duration(milliseconds: 2_880_540_000)
+    #expect(french.contains("j") && french.contains("et") && !french.contains("days"))
   }
 }
 
