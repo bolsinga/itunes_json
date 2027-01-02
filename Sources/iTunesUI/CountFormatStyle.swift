@@ -129,3 +129,30 @@ struct MusicTimeFormatStyle: FormatStyle {
 extension FormatStyle where Self == MusicTimeFormatStyle {
   static var musicTime: Self { MusicTimeFormatStyle() }
 }
+
+/// A play time in whole days, hours and minutes, short, in a locale: "33 days, 8 hr, 9 min". A unit
+/// that is 0 is left out, so "3 hr, 8 min".
+///
+///     totals.playTime.formatted(.playTime.locale(locale))
+struct PlayTimeFormatStyle: FormatStyle {
+  var locale: Locale = .current
+
+  func locale(_ locale: Locale) -> Self {
+    var style = self
+    style.locale = locale
+    return style
+  }
+
+  /// - Parameter milliseconds: The length of the plays.
+  func format(_ milliseconds: Int) -> String {
+    Duration.milliseconds(milliseconds).formatted(
+      .units(
+        allowed: [.days, .hours, .minutes], width: .abbreviated,
+        fractionalPart: .hide(rounded: .towardZero)
+      ).locale(locale))
+  }
+}
+
+extension FormatStyle where Self == PlayTimeFormatStyle {
+  static var playTime: Self { PlayTimeFormatStyle() }
+}
